@@ -77,7 +77,7 @@ h1{font:800 30px/1.05 "Barlow Condensed",sans-serif;letter-spacing:-.01em;margin
 .ballfx{position:absolute;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#f2ff8a,var(--ball) 55%,#9db21a);pointer-events:none;opacity:0}
 .ballfx.go{animation:pop .5s ease-out}
 @keyframes pop{0%{opacity:1;transform:scale(.4)}60%{opacity:1;transform:scale(1.2)}100%{opacity:0;transform:scale(1)}}
-@media(prefers-reduced-motion:reduce){.ballfx.go,.court.gold,.court.spin{animation:none}}
+@media(prefers-reduced-motion:reduce){.ballfx.go,.court.gold,.court.spin,.court.slide .lab,.board.slide .row{animation:none}}
 .done{position:absolute;inset:0;background:color-mix(in srgb,var(--bg) 88%,transparent);display:grid;place-content:center;text-align:center;gap:10px;padding:20px;z-index:3}
 .done h2{font:800 40px/1.05 "Barlow Condensed";margin:0;color:var(--ball)}
 .done p{margin:0;font:700 24px/1.2 "Barlow Condensed"}
@@ -85,6 +85,16 @@ h1{font:800 30px/1.05 "Barlow Condensed",sans-serif;letter-spacing:-.01em;margin
 .bar button.b{font-size:15px;padding:0 6px;line-height:1.1}
 .court.spin{animation:spin .45s ease-out}
 @keyframes spin{from{transform:rotate(180deg)}to{transform:none}}
+.court.slide .top .lab{animation:fromR .5s cubic-bezier(.2,.8,.2,1)}
+.court.slide .bot .lab{animation:fromL .5s cubic-bezier(.2,.8,.2,1)}
+@keyframes fromR{from{transform:translateX(48vw);opacity:.2}to{transform:none;opacity:1}}
+@keyframes fromL{from{transform:translateX(-48vw);opacity:.2}to{transform:none;opacity:1}}
+.board.slide .row{animation:rowIn .5s cubic-bezier(.2,.8,.2,1)}
+.board.slide .row:first-child{--dy:100%}.board.slide .row+.row{--dy:-100%}
+@keyframes rowIn{from{transform:translateY(var(--dy));opacity:.3}to{transform:none;opacity:1}}
+.status{display:flex;align-items:center;gap:8px}.status>span{flex:1;min-width:0}
+.clk{font:600 14px/1 "Barlow Condensed",sans-serif;color:#9aa3b2;letter-spacing:.04em;font-variant-numeric:tabular-nums}
+[data-estilo=dia] .clk{color:#5b6576}
 button.b{font:600 16px Barlow,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--edge);border-radius:12px;min-height:50px;padding:0 10px;cursor:pointer}
 button.b:active{background:var(--edge)}
 button.b:disabled{opacity:.4}
@@ -147,6 +157,10 @@ header,.note{display:none}
 .lab b{font-size:clamp(36px,14vh,64px)}
 .lab{padding:4px 10px;background:none}
 .sv{position:absolute;top:calc(100% + 4px);left:50%;transform:translateX(-50%);white-space:nowrap;font-size:13px;padding:5px 10px;margin:0}
+.sheet{align-items:center;padding:8px}
+#sheet>div{max-width:min(980px,100%);border-radius:18px;grid-template-columns:1fr 1fr;column-gap:22px;row-gap:12px;align-items:start;align-content:start;max-height:100%;padding:14px 18px}
+#sheet>div>h2,#sheet>div>.note,#sheet>div>.two:last-child{grid-column:1/-1}
+#whoSheet>div{border-radius:18px;max-height:100%}
 }
 </style>
 
@@ -264,7 +278,7 @@ function gameWon(i){
 }
 function point(i){
   if(S.win!==null)return;
-  H.push(JSON.stringify(S));S.ex=false;S.chg=false;
+  H.push(JSON.stringify(S));S.ex=false;S.chg=false;if(!S.t0)S.t0=Date.now();
   const pv={g:S.g[0]+S.g[1],s:S.sets.length};
   const j=1-i;
   if(S.tb){
@@ -329,6 +343,12 @@ function setStatus(lbl){
   if(lbl)return cl+lbl;
   return cl+'Set '+k+(k===3&&S.cfg.dec==='largo'?' · sin tie-break':'');
 }
+function clockTxt(){
+  const ms=(S.win!==null&&S.t1?S.t1:Date.now())-S.t0,m=Math.max(0,Math.floor(ms/60000)),h=Math.floor(m/60);
+  return h?h+' h '+String(m%60).padStart(2,'0')+' min':m+' min';
+}
+function tick(){const e=document.getElementById('clk');if(e&&S.t0){if(S.win!==null&&!S.t1)S.t1=Date.now();if(S.win===null)S.t1=0;e.textContent=clockTxt()}}
+setInterval(tick,15000);
 function render(){
   const L=ptLabels(),n=S.cfg.names;
   document.documentElement.dataset.estilo=S.cfg.estilo==='dia'?'dia':'noche';
@@ -344,7 +364,7 @@ function render(){
   $('board').innerHTML=ORD().map(i=>`<div class="row">
     <div class="name"><i class="srv ${S.srv===i&&S.win===null?'on':''}"></i><span>${esc(n[i])}</span></div>
     <div class="pts">${S.win!==null?'':L[i]}</div>
-    <div class="sets">${S.sets.map(s=>`<span class="set ${s.w===i?'w':''}">${s.sup?s.t[i]:s.g[i]}${s.t&&!s.sup&&s.w!==i?`<sup>${s.t[i]}</sup>`:''}</span>`).join('')}${S.win===null&&(!S.tb||S.tb==='tb7')?`<span class="set cur">${S.g[i]}</span>`:''}</div></div>`).join('')+`<div class="status">${esc(setStatus(L[2]))}</div>`;
+    <div class="sets">${S.sets.map(s=>`<span class="set ${s.w===i?'w':''}">${s.sup?s.t[i]:s.g[i]}${s.t&&!s.sup&&s.w!==i?`<sup>${s.t[i]}</sup>`:''}</span>`).join('')}${S.win===null&&(!S.tb||S.tb==='tb7')?`<span class="set cur">${S.g[i]}</span>`:''}</div></div>`).join('')+`<div class="status"><span>${esc(setStatus(L[2]))}</span>${S.t0?'<b class="clk" id="clk"></b>':''}</div>`;tick();
   const si=srvInfo();
   [0,1].forEach(k=>{const i=ORD()[k];$('p'+k).textContent=S.win!==null?'':L[i];$('n'+k).textContent=n[i];
     const e=$('s'+k);e.hidden=!si||si.t!==i;if(si&&si.t===i)e.textContent='Saca '+si.who+' · '+si.side});
@@ -366,7 +386,9 @@ function fx(i,e){
 }
 [0,1].forEach(k=>$('h'+k).addEventListener('click',e=>{fx(k,e);point(ORD()[k])}));
 const undo=()=>{if(!H.length)return;const f=!!S.flip;S=JSON.parse(H.pop());if(S.cfg.lado!=='auto')S.flip=f;norm();render();save()};
-const spin=()=>{const c=$('court');c.classList.remove('spin');void c.offsetWidth;c.classList.add('spin')};
+const spin=()=>{const c=$('court'),b=$('board'),k=LAND.matches?'slide':'spin';
+  c.classList.remove('spin','slide');b.classList.remove('slide');void c.offsetWidth;c.classList.add(k);if(k==='slide')b.classList.add('slide');
+  clearTimeout(spin.t);spin.t=setTimeout(()=>{c.classList.remove(k);b.classList.remove('slide')},600)};
 $('flip').onclick=()=>{S.flip=!S.flip;S.chg=false;render();save();spin()};
 $('undo').onclick=undo;$('dUndo').onclick=undo;
 $('swap').onclick=()=>{if(S.win!==null)return;
@@ -399,6 +421,7 @@ function syncSheet(){
   document.querySelectorAll('#adv button').forEach(b=>b.classList.toggle('on',b.dataset.v===c.adv));
   $('advTxt').textContent={star:'Reglamento FIP 2026: hasta 2 ventajas; al tercer iguales, punto decisivo.',oro:'El primer 40-40 ya se define con un solo punto.',ilim:'Ventajas sin límite, el sistema clásico.'}[c.adv];
 }
+if(window.Android)$('fs').closest('label').hidden=true;
 $('open').onclick=()=>{syncSheet();$('sheet').hidden=false};
 $('close').onclick=()=>{$('sheet').hidden=true};
 $('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')$('sheet').hidden=true});
