@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#04060b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Marcador">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Marcador de pádel</title>
+<meta name="claude:search" content="Marcador para anotar partidos de pádel desde el teléfono. Tocas la mitad de la pista del equipo que gana el punto y el marcador lleva puntos, juegos, sets, tie-break, star point, punto de oro y saque, y canta el resultado en voz alta al ganar cada juego. Muestra cuántas ventajas se jugaron y la pista se pone dorada en el punto de oro. Avisa los cambios de lado y admite mini sets, tercer set sin tie-break y tie-break o súper tie-break decisivo. Funciona en vertical y en horizontal, con la pista acostada, el tablero arriba y pantalla completa, y mantiene la pantalla encendida. La pista y el tablero giran cuando las parejas cambian de lado, con un botón o de forma automática. Tiene estilo noche, con paredes de cristal, y estilo día claro para leer al sol. Indica qué jugador saca y desde qué lado, siguiendo la rotación del pádel. Pista azul vista desde arriba con red al centro y tablero de resultados arriba. Similar a un marcador electrónico de pista o una app de scoreboard.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="fonts.css" rel="stylesheet">
+<style>
+/* VOICE everyday, sport at the court side
+   IDEA the electronic scoreboard beside a padel court, plus the court itself as the button
+   PICTURE the court seen from above: tap your half to win the point
+   COLOUR night navy ground, padel-court blue, white lines, ball yellow for the server and leader
+   TYPE Barlow Condensed for figures + Barlow for text
+   LAYOUT one screen: scoreboard top, court fills the middle, action bar bottom; wide screens put board left and court right */
+:root{color-scheme:dark;--bg:#04060b;--panel:#0d1220;--court:#0f4fa8;--court2:#0d4693;--line:#e9f0fa;--ink:#f4f7fb;--mute:#9fb3cf;--ball:#c8ff2e;--edge:#24324f}
+:root[data-estilo=dia]{color-scheme:light;--bg:#eef2f7;--panel:#fff;--ink:#0b1a33;--mute:#4b5b73;--edge:#cfd8e3;--court:#1d5fae;--court2:#1a559c;--ball:#d4f01c}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Barlow,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;user-select:none}
+.app{height:100%;display:grid;grid-template-rows:auto auto 1fr auto;gap:10px;padding:calc(10px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));max-width:1240px;margin:0 auto}
+header{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+h1{font:800 30px/1.05 "Barlow Condensed",sans-serif;letter-spacing:-.01em;margin:0;flex:1}
+.mode{font-size:14px;color:var(--mute);white-space:nowrap}
+.note{font-size:13px;color:var(--mute);margin:-4px 0 0}
+.board{background:linear-gradient(#2c2f36,#1c1e23);border-radius:6px;overflow:hidden;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:stretch;height:52px}
+.row+.row{border-top:1px solid #3a3e46}
+.name{display:flex;align-items:center;gap:9px;padding:0 12px 0 10px;font:700 20px/1 "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.03em;color:#eef1f5;overflow:hidden;white-space:nowrap}
+.name span{overflow:hidden;text-overflow:ellipsis}
+.srv{flex:none;width:9px;height:9px;border-radius:50%;background:#35d07f;visibility:hidden}
+.srv.on{visibility:visible}
+.sets{display:flex}
+.set{width:38px;display:grid;place-items:center;font:700 29px/1 "Barlow Condensed";color:#8d939c;position:relative;border-left:1px solid #4a4f58;font-variant-numeric:tabular-nums}
+.sets .set:first-child{border-left:0}
+.set.w{color:#e8dc4c}
+.set.cur{color:#fff}
+.set sup{position:absolute;top:4px;right:3px;font-size:12px;color:#8d939c}
+.games{font:800 30px/1 "Barlow Condensed";width:40px;height:40px;display:grid;place-items:center;background:var(--bg);border-radius:8px;font-variant-numeric:tabular-nums}
+.pts{font:800 30px/1 "Barlow Condensed";width:58px;display:grid;place-items:center;background:#35d07f;color:#0d2416;margin:3px 4px 3px 0;border-radius:2px;font-variant-numeric:tabular-nums}
+.status{text-align:center;font:700 15px/1 "Barlow Condensed";letter-spacing:.02em;color:var(--ball);min-height:15px;margin:0;padding:8px 10px;border-top:1px solid #3a3e46;background:#16181b}
+.court{position:relative;background:var(--court);border:3px solid var(--line);border-radius:6px;display:grid;grid-template-rows:1fr 1fr;overflow:hidden;min-height:260px;padding:11px}
+.half{all:unset;position:relative;display:grid;place-items:center;cursor:pointer;transition:background .15s}
+.half:active,.half.flash{background:var(--court2)}
+.half:focus-visible{outline:3px solid var(--ball);outline-offset:-6px}
+.half .sl{position:absolute;left:0;right:0;border-top:2px solid var(--line)}
+.half .cl{position:absolute;left:50%;width:0;border-left:2px solid var(--line)}
+.top{grid-template-rows:7fr 3fr}.bot{grid-template-rows:3fr 7fr}
+.top .lab{grid-row:1;align-self:center;margin:0}.bot .lab{grid-row:2;align-self:center;margin:0}
+.top .sl{bottom:30%}.top .cl{bottom:0;height:30%}
+.bot .sl{top:30%}.bot .cl{top:0;height:30%}
+.lab{position:relative;text-align:center;z-index:1;padding:0;border-radius:10px;text-shadow:0 2px 10px rgba(0,0,0,.25)}
+.lab b{display:block;font:800 clamp(40px,8.5vh,72px)/1 "Barlow Condensed";font-variant-numeric:tabular-nums}
+.lab small{font-size:15px;font-weight:600;color:var(--line)}
+.sv{display:block;margin-top:8px;font:700 16px/1 Barlow,sans-serif;font-style:normal;background:var(--ball);color:#13240a;border-radius:999px;padding:7px 12px;white-space:nowrap;text-shadow:none}
+.sv::before{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;background:#13240a;margin-right:7px;vertical-align:1px}
+.who{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.who button{min-height:64px;line-height:1.2}
+.who small{display:block;font-weight:500;font-size:13px;opacity:.75}
+.court.gold{--court:#c89b1e;--court2:rgba(120,80,0,.3);--line:#fff6d6;background:linear-gradient(120deg,#b8871a,#e9c65a 35%,#fff1b8 50%,#e9c65a 65%,#b8871a);background-size:250% 100%;animation:shine 2.4s linear infinite;border-color:#fff1b8}
+.court.gold .lab{background:rgba(70,45,0,.55)}
+@keyframes shine{0%{background-position:100% 0}100%{background-position:-150% 0}}
+.advb{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;background:var(--bg);color:var(--ink);border:2px solid var(--line);border-radius:999px;padding:5px 12px;font:700 16px/1 "Barlow Condensed";display:flex;align-items:center;gap:6px;pointer-events:none;white-space:nowrap}
+.advb i{width:11px;height:11px;border-radius:50%;border:2px solid var(--ball)}
+.advb i.on{background:var(--ball)}
+.net{position:absolute;left:11px;right:11px;top:50%;height:6px;margin-top:-3px;background:repeating-linear-gradient(90deg,#fff 0 3px,#9fb3cf 3px 6px);box-shadow:0 2px 0 rgba(0,0,0,.25);pointer-events:none}
+.ballfx{position:absolute;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#f2ff8a,var(--ball) 55%,#9db21a);pointer-events:none;opacity:0}
+.ballfx.go{animation:pop .5s ease-out}
+@keyframes pop{0%{opacity:1;transform:scale(.4)}60%{opacity:1;transform:scale(1.2)}100%{opacity:0;transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.ballfx.go,.court.gold,.court.spin{animation:none}}
+.done{position:absolute;inset:0;background:color-mix(in srgb,var(--bg) 88%,transparent);display:grid;place-content:center;text-align:center;gap:10px;padding:20px;z-index:3}
+.done h2{font:800 40px/1.05 "Barlow Condensed";margin:0;color:var(--ball)}
+.done p{margin:0;font:700 24px/1.2 "Barlow Condensed"}
+.bar{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
+.bar button.b{font-size:15px;padding:0 6px;line-height:1.1}
+.court.spin{animation:spin .45s ease-out}
+@keyframes spin{from{transform:rotate(180deg)}to{transform:none}}
+button.b{font:600 16px Barlow,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--edge);border-radius:12px;min-height:50px;padding:0 10px;cursor:pointer}
+button.b:active{background:var(--edge)}
+button.b:disabled{opacity:.4}
+button.b.y{background:var(--ball);color:#13240a;border-color:var(--ball)}
+.sheet{position:fixed;inset:0;background:rgba(3,10,24,.7);display:grid;align-items:end;justify-items:center;z-index:5}
+.sheet>div{background:var(--panel);border:1px solid var(--edge);border-radius:18px 18px 0 0;width:100%;max-width:560px;padding:18px max(16px,env(safe-area-inset-left,0px)) calc(18px + env(safe-area-inset-bottom,0px));display:grid;gap:14px;max-height:92%;overflow:auto;user-select:text}
+.sheet h2{font:800 28px/1 "Barlow Condensed";margin:0}
+.fld{display:grid;gap:6px;font-size:14px;color:var(--mute)}
+.fld input{font:16px Barlow;color:var(--ink);background:var(--bg);border:1px solid var(--edge);border-radius:10px;padding:12px;width:100%}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;background:var(--bg);padding:4px;border-radius:12px}
+.seg button{font:600 16px Barlow;color:var(--mute);background:none;border:0;border-radius:9px;min-height:42px;cursor:pointer}
+.seg.g2{grid-auto-flow:row;grid-template-columns:1fr 1fr}
+.seg button.on{background:var(--court);color:var(--ink)}
+.tg{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:16px;color:var(--ink)}
+.tg small{display:block;color:var(--mute);font-size:13px}
+.tg input{width:24px;height:24px;accent-color:var(--ball);flex:none}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.court{border:0;border-radius:10px;box-shadow:0 0 0 1px #2b3b5c,0 12px 30px rgba(0,0,0,.5)}
+.court::after{content:'';position:absolute;inset:0;border:9px solid rgba(190,225,255,.16);border-radius:10px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.55),inset 0 0 40px rgba(120,190,255,.25);pointer-events:none;z-index:2}
+.board{border:1px solid #2b3b5c}
+[data-estilo=dia] .court{box-shadow:0 8px 22px rgba(11,26,51,.22)}
+[data-estilo=dia] .board{background:#fff;border-color:#dfe5ee;box-shadow:0 4px 16px rgba(11,26,51,.12)}
+[data-estilo=dia] .row+.row{border-top-color:#e3e8ef}
+[data-estilo=dia] .name{color:#0b1a33}
+[data-estilo=dia] .set{color:#8a94a3;border-left-color:#e3e8ef}
+[data-estilo=dia] .set.w{color:#a07800}
+[data-estilo=dia] .set.cur{color:#0b1a33}
+[data-estilo=dia] .set sup{color:#8a94a3}
+[data-estilo=dia] .status{background:#f4f6fa;border-top-color:#e3e8ef;color:#1d5fae}
+[data-estilo=dia] .pts{background:#1fb760;color:#fff}
+[data-estilo=dia] .srv{background:#1fb760}
+[data-estilo=dia] .lab{color:#fff}
+[data-estilo=dia] .advb i{border-color:#7f9400}
+[data-estilo=dia] .advb i.on{background:#7f9400}
+[data-estilo=dia] .seg button.on{color:#fff}
+[data-estilo=dia] .done h2{color:#1d5fae}
+[data-estilo=dia] .sheet{background:rgba(11,26,51,.45)}
+@media(min-width:900px){.app{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);grid-template-rows:auto 1fr auto;column-gap:24px}header{grid-column:1/-1}.note{grid-column:1/-1}.left{grid-row:2;display:grid;align-content:start;gap:12px}.court{grid-row:2/4;grid-column:2}.bar{grid-row:3;grid-column:1}}
+@media(max-height:620px){h1{font-size:24px}.row{height:44px}.pts{font-size:26px}.set{font-size:25px}.lab b{font-size:44px}.sv{font-size:14px;padding:5px 10px;margin-top:4px}}
+@media(orientation:landscape) and (max-height:620px){
+.app{grid-template-columns:minmax(0,1fr) minmax(0,.6fr);grid-template-rows:auto minmax(0,1fr);gap:8px;column-gap:10px;padding-top:calc(6px + env(safe-area-inset-top,0px));padding-bottom:calc(6px + env(safe-area-inset-bottom,0px))}
+header,.note{display:none}
+.left{grid-column:1;grid-row:1;align-content:stretch}
+.row{height:clamp(34px,11vh,46px)}
+.name{font-size:clamp(17px,5vh,22px)}
+.pts,.set{font-size:clamp(22px,7.5vh,30px)}
+.status{padding:4px 10px;font-size:14px}
+.court{grid-column:1/-1;grid-row:2;min-height:0;grid-template-rows:1fr;grid-template-columns:1fr 1fr}
+.bar{grid-column:2;grid-row:1;grid-auto-flow:row;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(0,1fr);grid-auto-columns:auto;gap:6px}
+.bar button.b{min-height:0}
+.bar.tres>button:last-child{grid-column:1/-1}
+.half .sl{top:0;bottom:0;left:auto;right:auto;border-top:0;border-left:2px solid var(--line)}
+.top .sl{right:30%}.bot .sl{left:30%}
+.half .cl{left:auto;width:30%;height:0;border-left:0;border-top:2px solid var(--line);top:50%;bottom:auto}
+.top .cl{right:0}.bot .cl{left:0}
+.net{left:50%;right:auto;top:11px;bottom:11px;width:6px;height:auto;margin:0 0 0 -3px;background:repeating-linear-gradient(180deg,#fff 0 3px,#9fb3cf 3px 6px)}
+.top{grid-template-columns:7fr 3fr}.bot{grid-template-columns:3fr 7fr}.top,.bot{grid-template-rows:1fr}
+.top .lab{grid-column:1;grid-row:1;align-self:center;justify-self:center;margin:0}
+.bot .lab{grid-column:2;grid-row:1;align-self:center;justify-self:center;margin:0}
+.lab b{font-size:clamp(36px,14vh,64px)}
+.lab{padding:4px 10px;background:none}
+.sv{position:absolute;top:calc(100% + 4px);left:50%;transform:translateX(-50%);white-space:nowrap;font-size:13px;padding:5px 10px;margin:0}
+}
+</style>
+
+<div class="app">
+  <header><h1>Marcador</h1><span class="mode" id="mode"></span></header>
+  <div class="left"><p class="note" id="note"></p>
+    <div class="board" id="board"></div>
+  </div>
+  <div class="court" id="court">
+    <button class="half top" id="h0" aria-label="Punto equipo 1"><i class="sl"></i><i class="cl"></i><div class="lab"><b id="p0"></b><small id="n0"></small><em class="sv" id="s0" hidden></em></div></button>
+    <button class="half bot" id="h1" aria-label="Punto equipo 2"><i class="sl"></i><i class="cl"></i><div class="lab"><b id="p1"></b><small id="n1"></small><em class="sv" id="s1" hidden></em></div></button>
+    <div class="net"></div>
+    <div class="advb" id="advb" hidden></div>
+    <div class="ballfx" id="fx"></div>
+    <div class="done" id="done" hidden><h2 id="dw"></h2><p id="ds"></p><div class="two"><button class="b" id="dUndo">Deshacer</button><button class="b y" id="dNew">Nuevo partido</button></div></div>
+  </div>
+  <div class="bar">
+    <button class="b" id="undo">Deshacer</button>
+    <button class="b" id="swap">Saque</button>
+    <button class="b" id="flip">Cambiar lado</button>
+    <button class="b" id="open">Ajustes</button>
+  </div>
+</div>
+
+<div class="sheet" id="sheet" hidden><div>
+  <h2>Ajustes del partido</h2>
+  <div class="two">
+    <div class="fld"><label for="j00">Pareja 1</label><input id="j00" maxlength="18" autocomplete="off" placeholder="Jugador 1" aria-label="Jugador 1 equipo de arriba"><input id="j01" maxlength="18" autocomplete="off" placeholder="Jugador 2" aria-label="Jugador 2 equipo de arriba"></div>
+    <div class="fld"><label for="j10">Pareja 2</label><input id="j10" maxlength="18" autocomplete="off" placeholder="Jugador 1" aria-label="Jugador 1 equipo de abajo"><input id="j11" maxlength="18" autocomplete="off" placeholder="Jugador 2" aria-label="Jugador 2 equipo de abajo"></div>
+  </div>
+  <div class="fld">Estilo<div class="seg" id="estilo"><button data-v="noche">Noche</button><button data-v="dia">Día (para el sol)</button></div></div>
+  <div class="fld">Cambio de lado<div class="seg" id="lado"><button data-v="manual">Manual (con botón)</button><button data-v="auto">Automático</button></div><span id="ladoTxt"></span></div>
+  <div class="fld">Juegos por set<div class="seg" id="mini"><button data-v="0">6 juegos</button><button data-v="1">Mini set · 4</button></div></div>
+  <div class="fld">Tercer set (si quedan 1 a 1)<div class="seg g2" id="decf"><button data-v="set">Set normal</button><button data-v="largo">Sin tie-break</button><button data-v="tbd">Tie-break a 7</button><button data-v="super">Súper tie-break</button></div><span id="decTxt"></span></div>
+  <div class="fld">En 40-40 (iguales)<div class="seg" id="adv"><button data-v="star">Star point</button><button data-v="oro">Punto de oro</button><button data-v="ilim">Sin límite</button></div><span id="advTxt"></span></div>
+  <label class="tg"><span>Pantalla siempre encendida<small>Evita que el teléfono se bloquee durante el partido</small></span><input type="checkbox" id="awake"></label>
+  <label class="tg"><span>Pantalla completa en horizontal<small>Al tocar la pantalla con el teléfono acostado</small></span><input type="checkbox" id="fs"></label>
+  <label class="tg"><span>Cantar el marcador<small>Dice el resultado en voz alta al ganar cada juego</small></span><input type="checkbox" id="voz"></label>
+  <p class="note" style="margin:0">Los nombres y el saque se cambian en cualquier momento. El resto de reglas se aplican desde el siguiente juego.</p>
+  <div class="two"><button class="b" id="newm">Nuevo partido</button><button class="b y" id="close">Listo</button></div>
+</div></div>
+
+<div class="sheet" id="whoSheet" hidden><div>
+  <h2>¿Quién saca ahora?</h2>
+  <div class="who" id="whoList"></div>
+  <p class="note" style="margin:0">Después la app sigue sola la rotación: saca un jugador de cada pareja, alternando.</p>
+  <button class="b" id="whoClose">Cancelar</button>
+</div></div>
+
+<script src="NoSleep.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+let wl=null,ns=null,native=null;
+async function natLock(){try{wl=await navigator.wakeLock.request('screen');native=true;wl.addEventListener('release',()=>{wl=null})}catch(e){native=false;try{delete Navigator.prototype.wakeLock}catch(_){}}}
+function awake(){
+  if(!S||S.cfg.awake===false)return;
+  if(window.Android){Android.keep(true);return}
+  if(native!==false&&'wakeLock' in navigator){if(!wl)natLock();return}
+  try{if(!ns&&window.NoSleep)ns=new NoSleep();if(ns&&!ns.isEnabled)ns.enable()}catch(e){}
+}
+function sleepOk(){try{if(window.Android)Android.keep(false);if(wl)wl.release();wl=null;if(ns&&ns.isEnabled)ns.disable()}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&native)awake()});
+document.addEventListener('click',()=>awake(),true);
+const LAND=matchMedia('(orientation:landscape) and (max-height:620px)');
+function goFull(){if(window.Android)return;
+  if(!S||S.cfg.fs===false||!LAND.matches||document.fullscreenElement||document.webkitFullscreenElement)return;
+  const el=document.documentElement;
+  try{const r=el.requestFullscreen?el.requestFullscreen({navigationUI:'hide'}):el.webkitRequestFullscreen&&el.webkitRequestFullscreen();if(r&&r.catch)r.catch(()=>{})}catch(e){}
+}
+function exitFull(){try{if(document.fullscreenElement){const r=document.exitFullscreen();if(r&&r.catch)r.catch(()=>{})}else if(document.webkitFullscreenElement)document.webkitExitFullscreen()}catch(e){}}
+document.addEventListener('click',()=>goFull(),true);
+try{LAND.addEventListener('change',e=>{if(!e.matches)exitFull()})}catch(e){}
+const LBL=['0','15','30','40'];
+const cfg0={sport:'padel',adv:'star',best:3,dec:'set',mini:false,names:['Nosotros','Ellos'],players:[['',''],['','']]};
+const TBN={tb7:'Tie-break',super:'Súper tie-break',tbd:'Tie-break decisivo'};
+const norm=()=>{if(!S.ps)S.ps=[0,0];const c=S.cfg;c.best=3;if(!c.dec)c.dec=c.stb===false?'set':'super';c.mini=!!c.mini;if(!S.cfg.players)S.cfg.players=[['',''],['','']];S.cfg.names=[0,1].map(t=>S.cfg.players[t].filter(Boolean).join(' / ')||'Pareja '+(t+1))};
+const ORD=()=>S.flip?[1,0]:[0,1];
+const pName=(t,k)=>(S.cfg.players&&S.cfg.players[t][k])||('Jugador '+(k+1));
+function srvInfo(){
+  if(S.win!==null)return null;
+  const t=S.srv,k=(S.ps||[0,0])[t],gold=!S.tb&&S.p[0]===3&&S.p[1]===3&&dec();
+  return{t,who:pName(t,k),side:gold?'el resto elige lado':((S.p[0]+S.p[1])%2?'desde la izquierda':'desde la derecha')};
+}
+const dec=()=>{const d=S.dc||0,m=S.cfg.adv;return m==='oro'?d>=1:m==='star'?d>=3:false};
+const fresh=c=>({cfg:c,sets:[],g:[0,0],p:[0,0],tb:null,srv:0,tbSrv:0,win:null,ex:false,dc:0,ps:[0,0]});
+const sample=()=>Object.assign(fresh({...cfg0}),{sets:[{g:[6,4],t:null,w:0}],g:[3,2],p:[2,3],srv:1,ex:true});
+let S,H=[];
+
+const save=()=>{try{localStorage.setItem('marcador',JSON.stringify({S,H:H.slice(-300)}))}catch(e){}};
+const load=d=>{
+  if(d&&d.S){S=d.S;H=d.H||[];return}
+  try{const r=JSON.parse(localStorage.getItem('marcador'));if(r&&r.S){S=r.S;H=r.H||[];return}}catch(e){}
+  S=sample();H=[];
+};
+
+const setsWon=i=>S.sets.filter(s=>s.w===i).length;
+const need=()=>2;
+const decisive=()=>setsWon(0)===1&&setsWon(1)===1;
+
+function endSet(i,t,sup){
+  const s={g:sup?[i===0?1:0,i===1?1:0]:S.g.slice(),t,w:i,sup:!!sup};
+  S.sets.push(s);
+  S.g=[0,0];S.p=[0,0];S.tb=null;
+  if(!sup&&(s.g[0]+s.g[1])%2===1)S.chg=true;
+  if(setsWon(i)>=need()){S.win=i;S.chg=false;return}
+  if(decisive()&&(S.cfg.dec==='super'||S.cfg.dec==='tbd')){S.tb=S.cfg.dec;S.tbSrv=S.srv}
+}
+function gameWon(i){
+  const j=1-i;S.g[i]++;S.p=[0,0];S.dc=0;S.ps[S.srv]=1-S.ps[S.srv];S.srv=1-S.srv;
+  const a=S.g[i],b=S.g[j],G=S.cfg.mini?4:6;
+  if(a>=G&&a-b>=2){endSet(i,null,false);return}
+  if((a+b)%2===1)S.chg=true;
+  if(a===G&&b===G&&!(decisive()&&S.cfg.dec==='largo')){S.tb='tb7';S.tbSrv=S.srv}
+}
+function point(i){
+  if(S.win!==null)return;
+  H.push(JSON.stringify(S));S.ex=false;S.chg=false;
+  const pv={g:S.g[0]+S.g[1],s:S.sets.length};
+  const j=1-i;
+  if(S.tb){
+    S.p[i]++;
+    if((S.p[0]+S.p[1])%2===1){S.ps[S.srv]=1-S.ps[S.srv];S.srv=1-S.srv}
+    const tgt=S.tb==='super'?10:7;
+    if(S.p[i]>=tgt&&S.p[i]-S.p[j]>=2){
+      const t=S.p.slice(),sup=S.tb!=='tb7';
+      S.srv=1-S.tbSrv;
+      if(!sup)S.g[i]++;
+      endSet(i,t,sup);
+    }else if((S.p[0]+S.p[1])%6===0)S.chg=true;
+  }else{
+    const d=S.p[0]===3&&S.p[1]===3&&dec();
+    S.p[i]++;
+    if(S.p[i]>=4&&(d||S.p[i]-S.p[j]>=2))gameWon(i);
+    else{while(S.p[0]>3&&S.p[1]>3){S.p[0]--;S.p[1]--}if(S.p[0]===3&&S.p[1]===3)S.dc=(S.dc||0)+1}
+  }
+  try{navigator.vibrate&&navigator.vibrate(15)}catch(e){}
+  const af=S.chg&&S.cfg.lado==='auto'&&S.win===null;if(af)S.flip=!S.flip;
+  render();save();announce(i,pv);if(af)spin();
+}
+function say(t){
+  if(S.cfg.voz===false)return;
+  if(window.Android){try{Android.speak(t)}catch(e){}return}
+  try{const sp=window.speechSynthesis;if(!sp)return;sp.cancel();
+    const u=new SpeechSynthesisUtterance(t),vs=sp.getVoices().filter(v=>/^es/i.test(v.lang));
+    u.lang='es-AR';u.rate=1;
+    const v=['es-AR','es-419','es-US','es-MX','es-ES'].map(l=>vs.find(x=>x.lang.replace('_','-')===l)).find(Boolean)||vs[0];
+    if(v){u.voice=v;u.lang=v.lang}
+    sp.speak(u)}catch(e){}
+}
+function announce(i,pv){
+  const n=S.cfg.names,si=srvInfo(),sq=si?` Saca ${si.who}.`:'',cl=S.chg?' Cambio de lado.':'';
+  const[A,B]=ORD();
+  if(S.win!==null){say('Fin del partido. '+S.sets.map(s=>{const v=s.sup?s.t:s.g;return`${v[A]} a ${v[B]}`}).join(', ')+'.');return}
+  if(S.sets.length>pv.s){const s=S.sets[S.sets.length-1];say(`Set terminado, ${s.g[A]} a ${s.g[B]}. Sets, ${setsWon(A)} a ${setsWon(B)}.`+(S.tb?` ${TBN[S.tb]}.`:'')+cl+sq);return}
+  if(S.g[0]+S.g[1]>pv.g)say(`${S.g[A]} a ${S.g[B]}.`+(S.tb==='tb7'?' Tie-break.':'')+cl+sq);
+  else if(!S.tb&&S.p[0]===3&&S.p[1]===3&&dec())say('Iguales. Punto de oro.');
+  else if(S.chg)say(`${S.p[A]} a ${S.p[B]}. Cambio de lado.`);
+}
+function ptLabels(){
+  const[a,b]=S.p;
+  if(S.tb)return[String(a),String(b),TBN[S.tb]];
+  if(a>=3&&b>=3){
+    const m=S.cfg.adv,dc=S.dc||0;
+    if(a===b){
+      const pl=Math.max(0,dc-1);
+      if(dec())return['40','40','Punto de oro · el resto elige lado'];
+      return['40','40',m==='star'?`Iguales · ventajas jugadas: ${pl} de 2`:(pl?`Iguales · ${pl} ventaja${pl>1?'s':''} jugada${pl>1?'s':''}`:'Iguales')];
+    }
+    const t=m==='star'?` · ${dc} de 2`:(dc>1?` · ${dc}ª`:'');
+    return a>b?['AD','40','Ventaja '+S.cfg.names[0]+t]:['40','AD','Ventaja '+S.cfg.names[1]+t];
+  }
+  return[LBL[a],LBL[b],''];
+}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function setStatus(lbl){
+  if(S.win!==null)return'Partido terminado';
+  const k=S.sets.length+1,[a,b]=S.g,cl=S.chg?'Cambio de lado · ':'';
+  if(!S.tb&&a+b===0&&S.p[0]+S.p[1]===0)return cl+(k===1?'Empieza el partido':'Empieza el set '+k)+' · elijan quién saca';
+  if(lbl)return cl+lbl;
+  return cl+'Set '+k+(k===3&&S.cfg.dec==='largo'?' · sin tie-break':'');
+}
+function render(){
+  const L=ptLabels(),n=S.cfg.names;
+  document.documentElement.dataset.estilo=S.cfg.estilo==='dia'?'dia':'noche';
+  const deu=!S.tb&&S.win===null&&S.p[0]>=3&&S.p[1]>=3,gold=deu&&S.p[0]===S.p[1]&&dec();
+  $('court').classList.toggle('gold',gold);
+  const ab=$('advb'),dc=S.dc||0,pl=deu?(S.p[0]===S.p[1]?Math.max(0,dc-1):dc):0;
+  ab.hidden=!deu||S.cfg.adv==='oro';
+  if(!ab.hidden)ab.innerHTML='Ventajas '+(S.cfg.adv==='star'?[0,1].map(k=>`<i class="${k<Math.min(pl,2)?'on':''}"></i>`).join(''):pl);
+  else if(S.chg&&S.win===null){ab.hidden=false;ab.textContent='Cambio de lado'}
+  $('mode').textContent='Pádel · al mejor de 3'+(S.cfg.mini?' · mini sets':'');
+  $('note').textContent=S.ex?'Partido de ejemplo. Abre Ajustes y toca Nuevo partido para empezar el tuyo.':'Toca la mitad de la pista del equipo que gana el punto.';
+  $('flip').classList.toggle('y',!!S.chg&&S.win===null);$('flip').hidden=S.cfg.lado==='auto';document.querySelector('.bar').classList.toggle('tres',S.cfg.lado==='auto');
+  $('board').innerHTML=ORD().map(i=>`<div class="row">
+    <div class="name"><i class="srv ${S.srv===i&&S.win===null?'on':''}"></i><span>${esc(n[i])}</span></div>
+    <div class="pts">${S.win!==null?'':L[i]}</div>
+    <div class="sets">${S.sets.map(s=>`<span class="set ${s.w===i?'w':''}">${s.sup?s.t[i]:s.g[i]}${s.t&&!s.sup&&s.w!==i?`<sup>${s.t[i]}</sup>`:''}</span>`).join('')}${S.win===null&&(!S.tb||S.tb==='tb7')?`<span class="set cur">${S.g[i]}</span>`:''}</div></div>`).join('')+`<div class="status">${esc(setStatus(L[2]))}</div>`;
+  const si=srvInfo();
+  [0,1].forEach(k=>{const i=ORD()[k];$('p'+k).textContent=S.win!==null?'':L[i];$('n'+k).textContent=n[i];
+    const e=$('s'+k);e.hidden=!si||si.t!==i;if(si&&si.t===i)e.textContent='Saca '+si.who+' · '+si.side});
+  $('undo').disabled=$('dUndo').disabled=!H.length;
+  $('undo').textContent=H.length?'Deshacer':'Deshacer';
+  const d=$('done');d.hidden=S.win===null;
+  if(S.win!==null){
+    $('dw').textContent='Ganan '+n[S.win];
+    const[A,B]=ORD();
+    $('ds').textContent=S.sets.map(s=>s.sup?`${s.t[A]}-${s.t[B]}`:`${s.g[A]}-${s.g[B]}`).join('  ');
+  }
+}
+function fx(i,e){
+  const f=$('fx'),r=$('court').getBoundingClientRect();
+  let x=r.width/2,y=r.height*(i?0.75:0.25);
+  if(e&&e.clientX){x=e.clientX-r.left;y=e.clientY-r.top}
+  f.style.left=(x-11)+'px';f.style.top=(y-11)+'px';
+  f.classList.remove('go');void f.offsetWidth;f.classList.add('go');
+}
+[0,1].forEach(k=>$('h'+k).addEventListener('click',e=>{fx(k,e);point(ORD()[k])}));
+const undo=()=>{if(!H.length)return;const f=!!S.flip;S=JSON.parse(H.pop());if(S.cfg.lado!=='auto')S.flip=f;norm();render();save()};
+const spin=()=>{const c=$('court');c.classList.remove('spin');void c.offsetWidth;c.classList.add('spin')};
+$('flip').onclick=()=>{S.flip=!S.flip;S.chg=false;render();save();spin()};
+$('undo').onclick=undo;$('dUndo').onclick=undo;
+$('swap').onclick=()=>{if(S.win!==null)return;
+  $('whoList').innerHTML=[0,1].flatMap(t=>[0,1].map(k=>`<button class="b ${S.srv===t&&S.ps[t]===k?'y':''}" data-t="${t}" data-k="${k}">${esc(pName(t,k))}<small>${esc(S.cfg.names[t])}</small></button>`)).join('');
+  $('whoSheet').hidden=false};
+$('whoList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const t=+b.dataset.t,k=+b.dataset.k;
+  H.push(JSON.stringify(S));if(S.tb&&t!==S.srv)S.tbSrv=1-S.tbSrv;S.srv=t;S.ps[t]=k;$('whoSheet').hidden=true;render();save()});
+$('whoClose').onclick=()=>{$('whoSheet').hidden=true};
+$('whoSheet').addEventListener('click',e=>{if(e.target.id==='whoSheet')$('whoSheet').hidden=true});
+
+function newMatch(){S=fresh(JSON.parse(JSON.stringify(S.cfg)));H=[];render();save()}
+$('dNew').onclick=newMatch;
+let armed=0;
+$('newm').onclick=()=>{
+  const b=$('newm');
+  if(Date.now()-armed<3000){armed=0;b.textContent='Nuevo partido';newMatch();$('sheet').hidden=true;return}
+  armed=Date.now();b.textContent='¿Seguro? Toca otra vez';
+  setTimeout(()=>{if(Date.now()-armed>=2900)b.textContent='Nuevo partido'},3000);
+};
+function syncSheet(){
+  const c=S.cfg;
+  [0,1].forEach(t=>[0,1].forEach(k=>{$('j'+t+k).value=c.players[t][k]}));
+  document.querySelectorAll('#lado button').forEach(b=>b.classList.toggle('on',b.dataset.v===(c.lado==='auto'?'auto':'manual')));
+  $('ladoTxt').textContent=c.lado==='auto'?'La pista gira sola cada vez que corresponde cambiar de lado.':'Aparece el botón Cambiar lado; se pone amarillo cuando corresponde.';
+  $('voz').checked=c.voz!==false;$('awake').checked=c.awake!==false;$('fs').checked=c.fs!==false;
+  document.querySelectorAll('#estilo button').forEach(b=>b.classList.toggle('on',b.dataset.v===(c.estilo==='dia'?'dia':'noche')));
+  document.querySelectorAll('#mini button').forEach(b=>b.classList.toggle('on',+b.dataset.v===+c.mini));
+  document.querySelectorAll('#decf button').forEach(b=>b.classList.toggle('on',b.dataset.v===c.dec));
+  $('decTxt').textContent={set:'Se juega un tercer set completo, con tie-break en '+(c.mini?'4-4':'6-6')+'.',largo:'Tercer set sin tie-break: se sigue hasta sacar 2 juegos de diferencia.',tbd:'El tercer set se reemplaza por un tie-break a 7 puntos, diferencia de 2.',super:'El tercer set se reemplaza por un tie-break a 10 puntos, diferencia de 2.'}[c.dec];
+  document.querySelectorAll('#adv button').forEach(b=>b.classList.toggle('on',b.dataset.v===c.adv));
+  $('advTxt').textContent={star:'Reglamento FIP 2026: hasta 2 ventajas; al tercer iguales, punto decisivo.',oro:'El primer 40-40 ya se define con un solo punto.',ilim:'Ventajas sin límite, el sistema clásico.'}[c.adv];
+}
+$('open').onclick=()=>{syncSheet();$('sheet').hidden=false};
+$('close').onclick=()=>{$('sheet').hidden=true};
+$('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')$('sheet').hidden=true});
+[0,1].forEach(t=>[0,1].forEach(k=>$('j'+t+k).addEventListener('input',e=>{S.cfg.players[t][k]=e.target.value.trim();norm();render();save()})));
+
+$('adv').addEventListener('click',e=>{const v=e.target.dataset.v;if(!v)return;S.cfg.adv=v;syncSheet();render();save()});
+$('lado').addEventListener('click',e=>{const v=e.target.dataset.v;if(!v)return;S.cfg.lado=v;syncSheet();render();save()});
+$('fs').onchange=e=>{S.cfg.fs=e.target.checked;save();if(!S.cfg.fs)exitFull()};
+$('awake').onchange=e=>{S.cfg.awake=e.target.checked;save();if(S.cfg.awake)awake();else sleepOk()};
+$('estilo').addEventListener('click',e=>{const v=e.target.dataset.v;if(!v)return;S.cfg.estilo=v;syncSheet();render();save()});
+$('mini').addEventListener('click',e=>{const v=e.target.dataset.v;if(v==null)return;S.cfg.mini=v==='1';syncSheet();render();save()});
+$('decf').addEventListener('click',e=>{const v=e.target.dataset.v;if(!v)return;S.cfg.dec=v;syncSheet();render();save()});
+$('voz').onchange=e=>{S.cfg.voz=e.target.checked;save();if(S.cfg.voz){const[A,B]=ORD();say(`${S.g[A]} a ${S.g[B]}.`)}};
+const start=d=>{load(d);norm();if(window.Android)Android.keep(S.cfg.awake!==false);if(S.cfg.sport==='tenis')S.cfg.adv='star';if(!S.cfg.adv)S.cfg.adv='star';S.cfg.sport='padel';render();if(S.cfg.awake!==false&&'wakeLock' in navigator)natLock()};
+window.claude?.hot?.snapshot?.(()=>({S,H}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>location.protocol==='https:'&&navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
+</html>

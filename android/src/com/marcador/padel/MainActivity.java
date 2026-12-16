@@ -1,0 +1,111 @@
+package com.marcador.padel;
+
+import android.app.Activity;
+import android.graphics.Color;
+import android.os.Build;
+import android.os.Bundle;
+import android.speech.tts.TextToSpeech;
+import android.view.View;
+import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import java.util.Locale;
+
+public class MainActivity extends Activity implements TextToSpeech.OnInitListener {
+  private WebView web;
+  private TextToSpeech tts;
+  private boolean ttsOk = false;
+  static final String REMOTE = "https://franciscolarocca.github.io/marcador-padel/";
+  static final String LOCAL = "file:///android_asset/index.html";
+  private long pausedAt = 0;
+
+  @Override protected void onCreate(Bundle b) {
+    super.onCreate(b);
+    getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+    if (Build.VERSION.SDK_INT >= 28) {
+      WindowManager.LayoutParams lp = getWindow().getAttributes();
+      try { WindowManager.LayoutParams.class.getField("layoutInDisplayCutoutMode").setInt(lp, 1); } catch (Exception e) {}
+      getWindow().setAttributes(lp);
+    }
+    web = new WebView(this);
+    web.setBackgroundColor(Color.BLACK);
+    WebSettings s = web.getSettings();
+    s.setJavaScriptEnabled(true);
+    s.setDomStorageEnabled(true);
+    s.setDatabaseEnabled(true);
+    s.setAllowFileAccess(true);
+    s.setMediaPlaybackRequiresUserGesture(false);
+    s.setTextZoom(100);
+    s.setCacheMode(WebSettings.LOAD_DEFAULT);
+    web.setWebViewClient(new WebViewClient() {
+      @Override public boolean shouldOverrideUrlLoading(WebView v, String url) {
+        return !(url.startsWith("file:") || url.startsWith(REMOTE));
+      }
+      // Sin internet y sin copia guardada: usa la versión que viene dentro de la app.
+      @Override public void onReceivedError(WebView v, int code, String desc, String url) {
+        if (url != null && url.startsWith(REMOTE)) v.loadUrl(LOCAL);
+      }
+      @Override public void onReceivedError(WebView v, android.webkit.WebResourceRequest req, android.webkit.WebResourceError err) {
+        if (req.isForMainFrame() && req.getUrl().toString().startsWith(REMOTE)) v.loadUrl(LOCAL);
+      }
+      @Override public void onReceivedHttpError(WebView v, android.webkit.WebResourceRequest req, android.webkit.WebResourceResponse res) {
+        if (req.isForMainFrame() && res.getStatusCode() >= 400) v.loadUrl(LOCAL);
+      }
+    });
+    web.addJavascriptInterface(new Bridge(), "Android");
+    setContentView(web);
+    tts = new TextToSpeech(this, this);
+    web.loadUrl(REMOTE);
+    immersive();
+  }
+
+  @Override public void onInit(int status) {
+    if (status != TextToSpeech.SUCCESS) return;
+    Locale[] ls = { new Locale("es", "AR"), new Locale("es", "US"), new Locale("es", "MX"), new Locale("es", "ES"), new Locale("es") };
+    for (Locale l : ls) {
+      int r = tts.isLanguageAvailable(l);
+      if (r >= TextToSpeech.LANG_AVAILABLE) { tts.setLanguage(l); ttsOk = true; return; }
+    }
+  }
+
+  private void immersive() {
+    web.setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+        | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+        | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
+  }
+
+  @Override protected void onPause() { super.onPause(); pausedAt = System.currentTimeMillis(); }
+
+  // Si la app estuvo en segundo plano más de 10 minutos, recarga para traer la última versión.
+  // El partido no se pierde: queda guardado en el teléfono.
+  @Override protected void onResume() {
+    super.onResume();
+    if (pausedAt > 0 && System.currentTimeMillis() - pausedAt > 10 * 60 * 1000) web.loadUrl(REMOTE);
+  }
+
+  @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) immersive(); }
+
+  @Override public void onBackPressed() {
+    // Cierra la hoja de ajustes si está abierta; si no, sale.
+    web.evaluateJavascript("(function(){var o=document.querySelector('.sheet:not([hidden])');if(o){o.hidden=true;return 1}return 0})()",
+      new android.webkit.ValueCallback<String>() {
+        public void onReceiveValue(String v) { if (!"1".equals(v)) MainActivity.super.onBackPressed(); }
+      });
+  }
+
+  @Override protected void onDestroy() { if (tts != null) tts.shutdown(); super.onDestroy(); }
+
+  class Bridge {
+    @JavascriptInterface public void speak(String t) {
+      if (tts != null && ttsOk) tts.speak(t, TextToSpeech.QUEUE_FLUSH, null, "m");
+    }
+    @JavascriptInterface public void keep(final boolean on) {
+      runOnUiThread(new Runnable() { public void run() {
+        if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+      }});
+    }
+  }
+}
