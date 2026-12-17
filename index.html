@@ -413,11 +413,11 @@ const undo=()=>{if(!H.length)return;const f=!!S.flip;S=JSON.parse(H.pop());if(S.
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),1300)}
 const hasRemote=()=>!!(window.Android&&typeof Android.remote==='function');
 function ctrlSync(){if(hasRemote())try{Android.remote(S.cfg.ctrl||'off')}catch(e){}}
-// Llamado por la app de Android: 'a' = pareja de arriba/izquierda, 'b' = abajo/derecha, 'u' = deshacer.
+// Llamado por la app de Android: 'a' = Pareja 1, 'b' = Pareja 2 (siempre, aunque cambien de lado), 'u' = deshacer.
 window.remoteKey=k=>{
   if(!S||!$('sheet').hidden||!$('whoSheet').hidden)return;
   if(k==='u'){if(H.length){undo();toast('Punto deshecho')}else toast('Nada para deshacer');return}
-  const v=k==='a'?0:1;if(S.win!==null)return;fx(v);point(ORD()[v]);
+  const t=k==='a'?0:1;if(S.win!==null)return;fx(ORD().indexOf(t));point(t);
 };
 const spin=()=>{const c=$('court'),b=$('board'),k=LAND.matches?'slide':'spin';
   c.classList.remove('spin','slide');b.classList.remove('slide');void c.offsetWidth;c.classList.add(k);
@@ -448,7 +448,7 @@ function syncSheet(){
   $('ladoTxt').textContent=c.lado==='auto'?'La pista gira sola cada vez que corresponde cambiar de lado.':'Aparece el botón Cambiar lado; se pone amarillo cuando corresponde.';
   $('ctrlF').hidden=!hasRemote();
   document.querySelectorAll('#ctrl button').forEach(b=>b.classList.toggle('on',b.dataset.v===(c.ctrl||'off')));
-  $('ctrlTxt').textContent={off:'Los botones de volumen funcionan normal.',dos:'Botón grande (volumen +): pareja de arriba (izquierda en horizontal). Botón chico (Enter) o volumen −: pareja de abajo (derecha). Mantener apretado: deshacer.',uno:'Cualquier botón. 1 toque: pareja de arriba (izquierda). 2 toques rápidos: pareja de abajo (derecha). Mantener apretado: deshacer.'}[c.ctrl||'off']+(c.ctrl&&c.ctrl!=='off'?' Los botones de volumen del teléfono también anotan.':'');
+  $('ctrlTxt').textContent={off:'Los botones de volumen funcionan normal.',dos:'Botón grande (volumen +): Pareja 1. Botón chico (Enter) o volumen −: Pareja 2. Aunque cambien de lado, cada botón sigue con su pareja. Mantener apretado: deshacer.',uno:'Cualquier botón. 1 toque: Pareja 1. 2 toques rápidos: Pareja 2. Mantener apretado: deshacer.'}[c.ctrl||'off']+(c.ctrl&&c.ctrl!=='off'?' Los botones de volumen del teléfono también anotan.':'');
   $('voz').checked=c.voz!==false;$('awake').checked=c.awake!==false;$('fs').checked=c.fs!==false;
   document.querySelectorAll('#estilo button').forEach(b=>b.classList.toggle('on',b.dataset.v===(c.estilo==='dia'?'dia':'noche')));
   document.querySelectorAll('#mini button').forEach(b=>b.classList.toggle('on',+b.dataset.v===+c.mini));
@@ -480,7 +480,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 
 <script>
 // Versión publicada. Al subir un cambio se incrementa acá y en version.json.
-const VER='12';
+const VER='13';
 // Al abrir la app o volver a ella, se fija si hay una versión nueva y recarga (el partido queda guardado).
 function checkUpdate(){
   if(location.protocol!=='https:'||document.visibilityState!=='visible')return;
