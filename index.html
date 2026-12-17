@@ -346,8 +346,10 @@ function announce(i,pv){
   else if(!S.tb&&S.p[0]===3&&S.p[1]===3&&(S.dc||0)>=1)say('Iguales.');
   else if(S.chg&&au)say(`${S.p[A]} a ${S.p[B]}. Cambio de lado.`);
   else if(S.cfg.vozPts){
-    if(S.tb)say(`${S.p[A]} a ${S.p[B]}.`);
-    else{const L=['0','15','30','40'];say(S.p[0]===S.p[1]?`${L[S.p[0]]} iguales.`:`${L[S.p[A]]} a ${L[S.p[B]]}.`)}
+    // El tanteo se canta primero el de la pareja que saca.
+    const X=S.srv,Y=1-S.srv;
+    if(S.tb)say(`${S.p[X]} a ${S.p[Y]}.`);
+    else{const L=['0','15','30','40'];say(S.p[0]===S.p[1]?`${L[S.p[0]]} iguales.`:`${L[S.p[X]]} a ${L[S.p[Y]]}.`)}
   }
 }
 function ptLabels(){
@@ -487,7 +489,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 
 <script>
 // Versión publicada. Al subir un cambio se incrementa acá y en version.json.
-const VER='17';
+const VER='18';
 // Al abrir la app o volver a ella, se fija si hay una versión nueva y recarga (el partido queda guardado).
 function checkUpdate(){
   if(location.protocol!=='https:'||document.visibilityState!=='visible')return;
