@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#04060b">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Marcador en vivo · pádel</title>
+<meta name="description" content="Seguí el partido de pádel en vivo: marcador punto a punto, quién saca, estadísticas y ritmo del partido.">
+<meta property="og:title" content="Marcador de pádel en vivo">
+<meta property="og:description" content="Seguí el partido punto a punto desde el navegador.">
+<meta property="og:image" content="icon-512.png">
+<link href="fonts.css" rel="stylesheet">
+<style>
+/* Página del espectador: la misma estética del marcador (tablero de TV + pista azul), pensada para mirar.
+   Teléfono: todo en una columna. Pantalla grande o TV del club: marcador a la izquierda y estadísticas a la derecha. */
+:root{color-scheme:dark;--bg:#04060b;--panel:#0d1220;--card:rgba(255,255,255,.035);--court:#0f4fa8;--line:#e9f0fa;--ink:#f4f7fb;--mute:#9fb3cf;--ball:#c8ff2e;--edge:#24324f;--a:#c8ff2e;--b:#5fb4ff;--red:#e5484d}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{min-height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Barlow,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:1280px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:grid;gap:14px}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.brand{font:800 26px/1 "Barlow Condensed",sans-serif;margin:0;flex:1;letter-spacing:-.01em}
+.brand small{font:600 15px/1 Barlow,sans-serif;color:var(--mute);margin-left:6px;letter-spacing:0}
+.live{display:inline-flex;align-items:center;gap:7px;font:700 13px/1 Barlow,sans-serif;letter-spacing:.1em;padding:7px 12px 7px 10px;border-radius:999px;border:1px solid var(--edge);color:var(--mute)}
+.live::before{content:'';width:9px;height:9px;border-radius:50%;background:currentColor}
+.live.on{color:#fff;background:var(--red);border-color:var(--red)}
+.live.on::before{background:#fff;animation:blink 1.4s steps(2,jump-none) infinite}
+.live.fin{color:#13240a;background:var(--ball);border-color:var(--ball)}
+@keyframes blink{50%{opacity:.25}}
+.clock{font:700 20px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;color:var(--mute);letter-spacing:.03em}
+main{display:grid;gap:14px}
+.mode{font-size:14px;color:var(--mute);margin:0 0 -4px}
+/* Tablero */
+.board{background:linear-gradient(#2c2f36,#1c1e23);border:1px solid #2b3b5c;border-radius:8px;overflow:hidden;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:stretch;min-height:64px}
+.row+.row{border-top:1px solid #3a3e46}
+.name{display:flex;align-items:center;gap:10px;padding:8px 12px;overflow:hidden}
+.name i{flex:none;width:6px;align-self:stretch;border-radius:3px}
+.row:first-child .name i{background:var(--a)}.row+.row .name i{background:var(--b)}
+.name div{display:grid;min-width:0}
+.name b{font:700 24px/1.05 "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.03em;color:#eef1f5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.name small{font-size:13px;color:#a5adb8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.srv{flex:none;width:11px;height:11px;border-radius:50%;background:#35d07f;visibility:hidden;box-shadow:0 0 0 3px rgba(53,208,127,.25)}
+.srv.on{visibility:visible}
+.sets{display:flex}
+.set{width:42px;display:grid;place-items:center;font:700 32px/1 "Barlow Condensed";color:#8d939c;position:relative;border-left:1px solid #4a4f58;font-variant-numeric:tabular-nums}
+.sets .set:first-child{border-left:0}
+.set.w{color:#e8dc4c}.set.cur{color:#fff}
+.set sup{position:absolute;top:6px;right:4px;font-size:13px;color:#8d939c}
+.pts{font:800 36px/1 "Barlow Condensed";width:70px;display:grid;place-items:center;background:#35d07f;color:#0d2416;margin:5px 6px 5px 0;border-radius:3px;font-variant-numeric:tabular-nums;transition:transform .25s}
+.pts.bump{animation:bump .5s ease-out}
+@keyframes bump{30%{transform:scale(1.18)}}
+.status{display:flex;gap:8px;align-items:center;justify-content:center;font:700 16px/1.2 "Barlow Condensed";letter-spacing:.02em;color:var(--ball);margin:0;padding:9px 12px;border-top:1px solid #3a3e46;background:#16181b;text-align:center}
+/* Aviso de punto importante */
+.crit{border-radius:12px;padding:12px 16px;text-align:center;font:800 24px/1.1 "Barlow Condensed",sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#13240a;background:linear-gradient(120deg,#b8871a,#e9c65a 35%,#fff1b8 50%,#e9c65a 65%,#b8871a);background-size:250% 100%;animation:shine 2.4s linear infinite}
+.crit small{display:block;font:600 14px/1.3 Barlow,sans-serif;letter-spacing:0;text-transform:none;margin-top:3px}
+.crit.b{background:var(--red);color:#fff;animation:none}
+@keyframes shine{0%{background-position:100% 0}100%{background-position:-150% 0}}
+/* Pista: tanteo grande */
+.court{position:relative;display:grid;grid-template-columns:1fr 1fr;background:var(--court);border-radius:12px;overflow:hidden;min-height:200px;box-shadow:0 0 0 1px #2b3b5c,0 12px 30px rgba(0,0,0,.5)}
+.court::after{content:'';position:absolute;inset:0;border:8px solid rgba(190,225,255,.16);border-radius:12px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.55),inset 0 0 40px rgba(120,190,255,.25);pointer-events:none}
+.court.gold{background:linear-gradient(120deg,#b8871a,#e9c65a 35%,#fff1b8 50%,#e9c65a 65%,#b8871a);background-size:250% 100%;animation:shine 2.4s linear infinite}
+.side{position:relative;display:grid;place-items:center;align-content:center;gap:6px;padding:22px 10px;text-align:center}
+.side .sl{position:absolute;top:10px;bottom:10px;border-left:2px solid var(--line)}
+.side:first-child .sl{left:30%}.side:last-child .sl{right:30%}
+.side .cl{position:absolute;top:50%;width:70%;border-top:2px solid var(--line)}
+.side:first-child .cl{right:0}.side:last-child .cl{left:0}
+.net{position:absolute;left:50%;top:10px;bottom:10px;width:6px;margin-left:-3px;background:repeating-linear-gradient(180deg,#fff 0 3px,#9fb3cf 3px 6px);z-index:1}
+.side .lab{position:relative;z-index:1;background:var(--court);border-radius:14px;padding:4px 14px 8px;display:grid;justify-items:center}
+.court.gold .side .lab{background:#6b4f12}
+.side .lab b{font:800 clamp(64px,17vw,150px)/.95 "Barlow Condensed";font-variant-numeric:tabular-nums}
+.side .lab small{font-size:15px;font-weight:600;color:var(--line);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sv{font:700 14px/1.15 Barlow,sans-serif;font-style:normal;background:var(--ball);color:#13240a;border-radius:14px;padding:6px 11px;margin-top:6px;max-width:100%;text-align:center}
+.done{position:absolute;inset:0;z-index:2;background:rgba(4,6,11,.86);display:grid;place-content:center;text-align:center;gap:8px;padding:16px}
+.done h2{font:800 clamp(34px,7vw,56px)/1.05 "Barlow Condensed";margin:0;color:var(--ball)}
+.done p{margin:0;font:700 26px/1.2 "Barlow Condensed";letter-spacing:.04em}
+/* Tarjetas */
+.card{background:var(--card);border:1px solid var(--edge);border-radius:16px;padding:16px;display:grid;gap:12px;align-content:start}
+.card h3{margin:0;font:700 13px/1 Barlow,sans-serif;letter-spacing:.09em;text-transform:uppercase;color:var(--mute);display:flex;justify-content:space-between;gap:8px}
+.card h3 span{text-transform:none;letter-spacing:0;font-weight:600}
+.legend{display:flex;gap:14px;font-size:13px;color:var(--mute);flex-wrap:wrap}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.st{display:grid;gap:5px}
+.st .l{display:grid;grid-template-columns:auto 1fr auto;align-items:baseline;gap:8px;font-size:14px;color:var(--mute)}
+.st .l b{font:800 22px/1 "Barlow Condensed";color:var(--ink);font-variant-numeric:tabular-nums}
+.st .l span{text-align:center}
+.st .l em{font-style:normal;font-size:12px;color:var(--mute);font-weight:500;margin:0 3px}
+.bar2{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--edge);gap:2px}
+.bar2 i{display:block;transition:flex-grow .5s}
+.bar2 i:first-child{background:var(--a)}.bar2 i:last-child{background:var(--b)}
+.empty{color:var(--mute);font-size:14px;margin:0}
+svg.mom{width:100%;height:140px;display:block;overflow:visible}
+.feed{list-style:none;margin:0;padding:0;display:grid;gap:2px;max-height:360px;overflow:auto}
+.feed li{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:8px 4px;border-bottom:1px solid var(--edge);font-size:15px}
+.feed li:last-child{border-bottom:0}
+.feed .dot{width:10px;height:10px;border-radius:50%}
+.feed .sc{font:700 18px/1 "Barlow Condensed";font-variant-numeric:tabular-nums}
+.feed .tag{font:700 11px/1 Barlow,sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:4px 7px;border-radius:6px;background:var(--red);color:#fff;margin-left:6px;vertical-align:1px}
+.feed .tag.s{background:var(--ball);color:#13240a}
+.feed small{color:var(--mute);display:block;font-size:12px}
+/* Pie */
+.foot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:var(--mute);font-size:14px}
+.foot span{flex:1;min-width:180px}
+button.b{font:600 15px Barlow,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--edge);border-radius:12px;min-height:44px;padding:0 14px;cursor:pointer}
+button.b:active{background:var(--edge)}
+button.b.on{background:var(--ball);color:#13240a;border-color:var(--ball)}
+.mine{color:var(--mute);font-size:13px;text-align:center;margin:0}
+.mine a{color:var(--ink)}
+/* Esperando / error */
+.wait{min-height:60vh;display:grid;place-content:center;text-align:center;gap:10px;padding:24px}
+.wait h2{font:800 34px/1.05 "Barlow Condensed";margin:0}
+.wait p{margin:0;color:var(--mute);max-width:420px}
+.spin{width:38px;height:38px;border-radius:50%;border:4px solid var(--edge);border-top-color:var(--ball);animation:rot 1s linear infinite;justify-self:center}
+@keyframes rot{to{transform:rotate(360deg)}}
+/* Cartel al ganar un juego */
+.flash{position:fixed;left:50%;top:calc(18px + env(safe-area-inset-top,0px));transform:translate(-50%,-140%);z-index:9;background:var(--ball);color:#06101f;font:800 22px/1 "Barlow Condensed",sans-serif;letter-spacing:.04em;text-transform:uppercase;padding:12px 22px;border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.5);opacity:0;transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .35s;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
+.flash.on{transform:translate(-50%,0);opacity:1}
+.flash.b{background:var(--red);color:#fff}
+@media(prefers-reduced-motion:reduce){.court.gold,.crit,.live.on::before,.pts.bump{animation:none}}
+/* Pantalla grande / TV */
+@media(min-width:960px){
+main{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start}
+.colA{position:sticky;top:12px}
+.colB{display:grid;gap:14px}
+.row{min-height:80px}.name b{font-size:32px}.set{width:52px;font-size:42px}.pts{width:90px;font-size:46px}
+.court{min-height:300px}
+}
+.colA,.colB{display:grid;gap:14px;align-content:start}
+@media(min-width:1500px) and (min-height:800px){.wrap{max-width:1600px}.name b{font-size:40px}.row{min-height:96px}.set{width:62px;font-size:52px}.pts{width:110px;font-size:58px}}
+@media(prefers-color-scheme:light){
+:root{color-scheme:light;--bg:#eef2f7;--panel:#fff;--card:#fff;--ink:#0b1a33;--mute:#4b5b73;--edge:#cfd8e3;--court:#1d5fae;--a:#7f9400;--b:#1d6fd1}
+.board{background:#fff;border-color:#dfe5ee;box-shadow:0 4px 16px rgba(11,26,51,.12)}
+.row+.row{border-top-color:#e3e8ef}.name b{color:#0b1a33}.name small{color:#5b6576}
+.set{color:#8a94a3;border-left-color:#e3e8ef}.set.w{color:#a07800}.set.cur{color:#0b1a33}
+.status{background:#f4f6fa;border-top-color:#e3e8ef;color:#1d5fae}
+.pts{background:#1fb760;color:#fff}.side .lab{color:#fff}
+.court{box-shadow:0 8px 22px rgba(11,26,51,.22)}
+.done{background:rgba(238,242,247,.92)}.done h2{color:#1d5fae}.done p{color:#0b1a33}
+.live.fin{background:#1d5fae;border-color:#1d5fae;color:#fff}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1 class="brand">Marcador<small>en vivo</small></h1>
+    <span class="clock" id="clock"></span>
+    <span class="live" id="live">CONECTANDO</span>
+  </header>
+
+  <div class="wait" id="wait">
+    <div class="spin" id="waitSpin"></div>
+    <h2 id="waitT">Buscando el partido…</h2>
+    <p id="waitP">En cuanto quien anota sume un punto, el marcador aparece acá.</p>
+  </div>
+
+  <main id="main" hidden>
+    <div class="colA">
+      <p class="mode" id="mode"></p>
+      <div class="board" id="board"></div>
+      <div class="crit" id="crit" hidden></div>
+      <div class="court" id="court">
+        <div class="side"><i class="sl"></i><i class="cl"></i><div class="lab"><b id="p0"></b><small id="n0"></small><em class="sv" id="s0" hidden></em></div></div>
+        <div class="side"><i class="sl"></i><i class="cl"></i><div class="lab"><b id="p1"></b><small id="n1"></small><em class="sv" id="s1" hidden></em></div></div>
+        <div class="net"></div>
+        <div class="done" id="done" hidden><h2 id="dw"></h2><p id="ds"></p></div>
+      </div>
+    </div>
+    <div class="colB">
+      <section class="card"><h3>Estadísticas</h3><div class="legend" id="legend"></div><div class="st" id="stats"></div></section>
+      <section class="card"><h3>Ritmo del partido <span id="momT"></span></h3><div id="mom"></div><p class="empty" id="momL"></p></section>
+      <section class="card"><h3>Juego a juego</h3><ol class="feed" id="feed"></ol></section>
+    </div>
+  </main>
+
+  <footer class="foot">
+    <span id="upd"></span>
+    <button class="b" id="voz" aria-pressed="false">🔈 Escuchar</button>
+    <button class="b" id="share">Compartir</button>
+    <button class="b" id="full">Pantalla completa</button>
+  </footer>
+  <p class="mine">¿Querés anotar tus partidos? <a href="./">Abrí el marcador</a>: es gratis y sin publicidad.</p>
+</div>
+<div class="flash" id="flash"></div>
+
+<script src="vivo.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LG='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+const id=(location.hash.slice(1)||new URLSearchParams(location.search).get('p')||'').toLowerCase().trim();
+let D=null,prev=null,rx=0,nConn=0,voz=false;
+
+// ---- Registro punto a punto ----
+// Cada carácter: 1 ganó P2 · 2 sacaba P2 · 4 punto de break · 8 terminó un juego · 16 tie-break · 32 terminó un set.
+function parse(lg){return Array.from(lg||'',c=>{const f=Math.max(0,LG.indexOf(c));return{w:f&1,sv:f>>1&1,bp:!!(f&4),ge:!!(f&8),tb:!!(f&16),se:!!(f&32)}})}
+function stats(P){
+  const t=()=>({pts:0,sp:0,spw:0,rp:0,rpw:0,bpo:0,bpw:0,streak:0,tb:0});
+  const s=[t(),t()];let run=-1,len=0;
+  P.forEach(p=>{
+    const r=1-p.sv;s[p.w].pts++;
+    if(!p.tb){s[p.sv].sp++;s[r].rp++;if(p.w===p.sv)s[p.sv].spw++;else s[r].rpw++}
+    else s[p.w].tb++;
+    if(p.bp&&!p.tb){s[r].bpo++;if(p.w===r)s[r].bpw++}
+    if(p.w===run)len++;else{run=p.w;len=1}
+    if(len>s[run].streak)s[run].streak=len;
+  });
+  return s;
+}
+function feed(P,sets){
+  const ev=[];let g=[0,0],sn=0;
+  P.forEach(p=>{
+    if(p.se){const st=sets[sn]||{};
+      ev.push({k:'set',set:sn+1,w:p.w,sc:st.sup?st.t:st.g,tb:!!st.t&&!st.sup,sup:!!st.sup,brk:!p.tb&&p.w!==p.sv});
+      sn++;g=[0,0];
+    }else if(p.ge){g[p.w]++;ev.push({k:'game',set:sn+1,w:p.w,sc:g.slice(),brk:!p.tb&&p.w!==p.sv})}
+  });
+  return ev;
+}
+
+// ---- Dibujo ----
+const pct=(a,b)=>b?Math.round(a*100/b)+'%':'—';
+function statRow(lbl,a,b,va,vb,ea,eb){
+  const tot=(+va||0)+(+vb||0);
+  return`<div class="l"><b>${a}${ea?`<em>${ea}</em>`:''}</b><span>${lbl}</span><b>${eb?`<em>${eb}</em>`:''}${b}</b></div>
+  <div class="bar2"><i style="flex-grow:${tot?va:1}"></i><i style="flex-grow:${tot?vb:1}"></i></div>`;
+}
+function momentum(P,sets){
+  if(P.length<2)return'<p class="empty">Aparece con los primeros puntos.</p>';
+  const W=600,Hh=140,mid=Hh/2;let d=0;const ys=[0];let mx=3;
+  P.forEach(p=>{d+=p.w===0?1:-1;ys.push(d);mx=Math.max(mx,Math.abs(d))});
+  const X=i=>(i/(ys.length-1)*W).toFixed(1),Y=v=>(mid-v/mx*(mid-8)).toFixed(1);
+  const line=ys.map((v,i)=>`${X(i)},${Y(v)}`).join(' ');
+  const area=`0,${mid} ${line} ${W},${mid}`;
+  let marks='',k=0;
+  P.forEach((p,i)=>{if(p.se&&i<P.length-1){k++;marks+=`<line x1="${X(i+1)}" x2="${X(i+1)}" y1="0" y2="${Hh}" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="3 4"/><text x="${+X(i+1)+4}" y="12" font-size="11" fill="currentColor" fill-opacity=".7">Set ${k+1}</text>`}});
+  return`<svg class="mom" viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none" role="img" aria-label="Diferencia de puntos a lo largo del partido" style="color:var(--mute)">
+  <defs><clipPath id="ca"><rect x="0" y="0" width="${W}" height="${mid}"/></clipPath><clipPath id="cb"><rect x="0" y="${mid}" width="${W}" height="${mid}"/></clipPath></defs>
+  <polygon points="${area}" fill="var(--a)" fill-opacity=".28" clip-path="url(#ca)"/><polygon points="${area}" fill="var(--b)" fill-opacity=".28" clip-path="url(#cb)"/>
+  <line x1="0" x2="${W}" y1="${mid}" y2="${mid}" stroke="currentColor" stroke-opacity=".5"/>${marks}
+  <polyline points="${line}" fill="none" stroke="var(--ink)" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`;
+}
+function clockTxt(){
+  if(!D||!D.S.t0)return'';
+  const S=D.S,run=S.win===null&&!D.off;
+  const ms=(S.win!==null&&S.t1?S.t1:D.ts)-S.t0+(run?Date.now()-rx:0);
+  const sec=Math.max(0,Math.floor(ms/1000)),z=n=>String(n).padStart(2,'0');
+  return Math.floor(sec/3600)+':'+z(Math.floor(sec/60)%60)+':'+z(sec%60);
+}
+function ago(ms){const s=Math.round(ms/1000);return s<10?'recién':s<60?`hace ${s} s`:s<3600?`hace ${Math.round(s/60)} min`:`hace ${Math.round(s/3600)} h`}
+function liveState(){
+  const e=$('live');let t,c='';
+  if(!D){t=nConn?'ESPERANDO':'CONECTANDO'}
+  else if(D.S.win!==null){t='FINAL';c='fin'}
+  else if(D.off){t='TERMINÓ LA TRANSMISIÓN'}
+  else if(!nConn){t='SIN CONEXIÓN'}
+  else{t='EN VIVO';c='on'}
+  e.textContent=t;e.className='live '+c;
+}
+function tick(){
+  $('clock').textContent=clockTxt();
+  liveState();
+  if(D)$('upd').textContent=(nConn?'':'Reconectando… · ')+'Actualizado '+ago(Math.max(0,Date.now()-D.ts));
+  else $('upd').textContent=nConn?'Conectado. Esperando datos del partido…':'Conectando…';
+}
+setInterval(tick,1000);
+
+function render(){
+  const S=D.S,n=S.cfg.names||['Pareja 1','Pareja 2'],L=D.L||['','',''];
+  $('wait').hidden=true;$('main').hidden=false;
+  const live=S.win===null;
+  $('mode').textContent=(S.cfg.best===5?'Al mejor de 5 sets':'Al mejor de 3 sets')+(S.cfg.mini?' · mini sets':'')+(S.cfg.adv==='oro'?' · punto de oro':S.cfg.adv==='star'?' · star point':'')+(S.ex?' · partido de ejemplo':'');
+  const cur=live&&(!S.tb||S.tb==='tb7');
+  $('board').innerHTML=[0,1].map(i=>`<div class="row">
+    <div class="name"><i></i><div><b>${esc(n[i])}</b></div><span class="srv ${S.srv===i&&live?'on':''}" title="Saca"></span></div>
+    <div class="pts" id="bp${i}">${live?esc(L[i]):''}</div>
+    <div class="sets">${S.sets.map(s=>`<span class="set ${s.w===i?'w':''}">${s.sup?s.t[i]:s.g[i]}${s.t&&!s.sup&&s.w!==i?`<sup>${s.t[i]}</sup>`:''}</span>`).join('')}${cur?`<span class="set cur">${S.g[i]}</span>`:''}</div></div>`).join('')
+    +`<p class="status">${esc(D.off&&live?'La transmisión terminó · último resultado':D.st||'')}</p>`;
+  // Punto importante
+  const ck=live&&!D.off?(D.ck||['','']):['',''],R={m:3,s:2,b:1,g:0,'':0},top=Math.max(R[ck[0]],R[ck[1]]);
+  const who=[0,1].filter(i=>R[ck[i]]===top&&top>0),cr=$('crit');
+  if(who.length){
+    const k=ck[who[0]],T={m:'Punto de partido',s:S.tb&&S.tb!=='tb7'?'Punto de partido':'Punto de set',b:'Punto de break'}[k];
+    cr.className='crit'+(k==='b'?' b':'');
+    cr.innerHTML=esc(who.length>1?T+' para los dos':T)+`<small>${who.length>1?'El que gane este punto se lo lleva':esc(n[who[0]])}</small>`;
+    cr.hidden=false;
+  }else cr.hidden=true;
+  // Pista
+  $('court').classList.toggle('gold',live&&/^Punto de oro/.test(L[2]||''));
+  [0,1].forEach(i=>{$('p'+i).textContent=live?L[i]:'';$('n'+i).textContent=n[i];
+    const e=$('s'+i),si=D.si;e.hidden=!(live&&si&&si.t===i);if(!e.hidden)e.textContent='Saca '+si.who+' · '+si.side});
+  $('done').hidden=live;
+  if(!live){$('dw').textContent='Ganan '+n[S.win];$('ds').textContent=S.sets.map(s=>s.sup?`${s.t[0]}-${s.t[1]}`:`${s.g[0]}-${s.g[1]}`).join('   ')}
+  // Estadísticas
+  const P=parse(S.lg),st=stats(P),[a,b]=st;
+  [0,1].forEach(i=>{st[i].games=S.sets.reduce((x,s)=>x+(s.sup?0:s.g[i]),0)+(cur?S.g[i]:0)});
+  $('legend').innerHTML=`<span><i style="background:var(--a)"></i>${esc(n[0])}</span><span><i style="background:var(--b)"></i>${esc(n[1])}</span>`;
+  $('stats').innerHTML=!P.length?'<p class="empty">Todavía no se jugó ningún punto.</p>':
+    statRow('Puntos ganados',a.pts,b.pts,a.pts,b.pts)
+    +statRow('Puntos ganados con el saque',pct(a.spw,a.sp),pct(b.spw,b.sp),a.sp?a.spw/a.sp:0,b.sp?b.spw/b.sp:0,`${a.spw}/${a.sp}`,`${b.spw}/${b.sp}`)
+    +statRow('Puntos ganados al resto',pct(a.rpw,a.rp),pct(b.rpw,b.rp),a.rp?a.rpw/a.rp:0,b.rp?b.rpw/b.rp:0,`${a.rpw}/${a.rp}`,`${b.rpw}/${b.rp}`)
+    +statRow('Breaks (convertidos / oportunidades)',`${a.bpw}/${a.bpo}`,`${b.bpw}/${b.bpo}`,a.bpw,b.bpw)
+    +statRow('Juegos ganados',a.games,b.games,a.games,b.games)
+    +statRow('Racha más larga (puntos seguidos)',a.streak,b.streak,a.streak,b.streak);
+  $('mom').innerHTML=momentum(P,S.sets);
+  $('momT').textContent=P.length?`${P.length} puntos`:'';
+  $('momL').textContent=P.length>1?`Arriba de la línea manda ${n[0]}; abajo, ${n[1]}.`:'';
+  const ev=feed(P,S.sets).reverse().slice(0,60);
+  $('feed').innerHTML=ev.length?ev.map(e=>{
+    const c=e.w===0?'var(--a)':'var(--b)';
+    if(e.k==='set')return`<li><i class="dot" style="background:${c}"></i><span><b>Set ${e.set} para ${esc(n[e.w])}</b><span class="tag s">Set</span>${e.sup?'<small>Súper tie-break</small>':e.tb?'<small>Con tie-break</small>':''}</span><span class="sc">${e.sc?e.sc[0]+'-'+e.sc[1]:''}</span></li>`;
+    return`<li><i class="dot" style="background:${c}"></i><span>Juego para ${esc(n[e.w])}${e.brk?'<span class="tag">Break</span>':''}<small>Set ${e.set}</small></span><span class="sc">${e.sc[0]}-${e.sc[1]}</span></li>`;
+  }).join(''):'<li class="empty">Todavía no terminó ningún juego.</li>';
+  document.title=(live?`${S.g[0]}-${S.g[1]} · `:'Final · ')+n[0]+' vs '+n[1]+' · En vivo';
+  tick();
+}
+
+// Avisos al cambiar el marcador: cartel arriba, rebote del tanteo y voz (si se activó).
+function flash(t,cls){const f=$('flash');f.textContent=t;f.className='flash on '+(cls||'');clearTimeout(flash.t);flash.t=setTimeout(()=>f.classList.remove('on'),2600)}
+function say(t){
+  if(!voz)return;
+  try{const sp=window.speechSynthesis;if(!sp)return;sp.cancel();
+    const u=new SpeechSynthesisUtterance(t),vs=sp.getVoices().filter(v=>/^es/i.test(v.lang));u.lang='es-AR';
+    const v=['es-AR','es-419','es-US','es-MX','es-ES'].map(l=>vs.find(x=>x.lang.replace('_','-')===l)).find(Boolean)||vs[0];
+    if(v){u.voice=v;u.lang=v.lang}sp.speak(u)}catch(e){}
+}
+function announce(o,p){
+  if(!p||!o.S||!p.S)return;
+  const S=o.S,n=S.cfg.names,a=(p.S.lg||'').length,b=(S.lg||'').length;
+  if(b<=a)return; // deshizo un punto o no cambió
+  const last=parse(S.lg.slice(-1))[0];
+  ['bp0','bp1'].forEach(k=>{const e=$(k);if(e){e.classList.remove('bump');void e.offsetWidth;e.classList.add('bump')}});
+  if(S.win!==null){flash('¡Partido para '+n[S.win]+'!');say('Fin del partido. Ganan '+n[S.win]+'. '+S.sets.map(s=>{const v=s.sup?s.t:s.g;return v[0]+' a '+v[1]}).join(', ')+'.');return}
+  if(last.se){const s=S.sets[S.sets.length-1];flash('Set para '+n[last.w]);say(`Set para ${n[last.w]}, ${s.g[0]} a ${s.g[1]}.`);return}
+  if(last.ge){const brk=!last.tb&&last.w!==last.sv;flash((brk?'Break · ':'Juego · ')+n[last.w],brk?'b':'');say(`${brk?'Break':'Juego'} para ${n[last.w]}. ${S.g[0]} a ${S.g[1]}.`);return}
+  const ck=o.ck||['',''];
+  if(ck.includes('m'))say('Punto de partido.');else if(ck.includes('s'))say('Punto de set.');else if(ck.includes('b'))say('Punto de break.');
+}
+
+function onMsg(o){
+  if(!o||!o.S||!o.S.cfg)return;
+  prev=D;D=o;rx=Date.now();
+  render();announce(D,prev);
+}
+
+if(!window.Vivo||!Vivo.validId(id)){
+  $('waitSpin').hidden=true;$('waitT').textContent='Enlace incompleto';
+  $('waitP').innerHTML='Pedile a quien anota que te pase el enlace de nuevo: en el marcador está en <b>Ajustes → En vivo</b>.';
+  $('live').textContent='SIN PARTIDO';
+}else{
+  Vivo.watcher(id,onMsg,n=>{nConn=n;if(!D&&n){$('waitT').textContent='Esperando el partido…'}tick()});
+  // Si no llega nada en un rato, se explica qué pasa.
+  setTimeout(()=>{if(!D){$('waitP').textContent=nConn?'Todavía no hay datos de este partido. Aparecen apenas quien anota tenga señal y sume un punto.':'No pudimos conectarnos. Revisá tu conexión a internet; seguimos intentando solos.'}},9000);
+}
+tick();
+
+$('voz').onclick=()=>{voz=!voz;const b=$('voz');b.classList.toggle('on',voz);b.setAttribute('aria-pressed',voz);b.textContent=voz?'🔊 Escuchando':'🔈 Escuchar';
+  if(voz){if(!window.speechSynthesis){voz=false;b.textContent='Sin voz en este navegador';return}say(D?`${D.S.g[0]} a ${D.S.g[1]}.`:'Listo.')}};
+$('share').onclick=()=>{const u=location.href,t=D?'Seguí el partido en vivo: '+D.S.cfg.names[0]+' vs '+D.S.cfg.names[1]:'Partido de pádel en vivo';
+  if(navigator.share){navigator.share({title:'Marcador en vivo',text:t,url:u}).catch(()=>{});return}
+  try{navigator.clipboard.writeText(u).then(()=>flash('Enlace copiado'))}catch(e){}};
+const fsOk=document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen;
+$('full').hidden=!fsOk;
+$('full').onclick=()=>{const d=document,el=d.documentElement;
+  if(d.fullscreenElement||d.webkitFullscreenElement){(d.exitFullscreen||d.webkitExitFullscreen).call(d)}
+  else{try{const r=(el.requestFullscreen||el.webkitRequestFullscreen).call(el);if(r&&r.catch)r.catch(()=>{})}catch(e){}}};
+document.addEventListener('fullscreenchange',()=>{$('full').textContent=document.fullscreenElement?'Salir de pantalla completa':'Pantalla completa'});
+// Pantalla encendida mientras se mira (si el navegador lo permite).
+let wl=null;const lock=async()=>{try{if('wakeLock' in navigator&&!wl&&document.visibilityState==='visible'){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}catch(e){}};
+document.addEventListener('visibilitychange',lock);document.addEventListener('click',lock,{once:true});lock();
+}
+</script>
+</body>
+</html>
