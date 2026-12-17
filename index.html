@@ -50,7 +50,7 @@ h1{font:800 30px/1.05 "Barlow Condensed",sans-serif;letter-spacing:-.01em;margin
 .pts{font:800 30px/1 "Barlow Condensed";width:58px;display:grid;place-items:center;background:#35d07f;color:#0d2416;margin:3px 4px 3px 0;border-radius:2px;font-variant-numeric:tabular-nums}
 .status{text-align:center;font:700 15px/1 "Barlow Condensed";letter-spacing:.02em;color:var(--ball);min-height:15px;margin:0;padding:8px 10px;border-top:1px solid #3a3e46;background:#16181b}
 .court{position:relative;background:var(--court);border:3px solid var(--line);border-radius:6px;display:grid;grid-template-rows:1fr 1fr;overflow:hidden;min-height:260px;padding:11px}
-.half{all:unset;position:relative;display:grid;place-items:center;cursor:pointer;transition:background .15s}
+.half{all:unset;position:relative;container-type:size;display:grid;place-items:center;cursor:pointer;transition:background .15s}
 .half:active,.half.flash{background:var(--court2)}
 .half:focus-visible{outline:3px solid var(--ball);outline-offset:-6px}
 .half .sl{position:absolute;left:0;right:0;border-top:2px solid var(--line)}
@@ -61,7 +61,8 @@ h1{font:800 30px/1.05 "Barlow Condensed",sans-serif;letter-spacing:-.01em;margin
 .bot .sl{bottom:30%}.bot .cl{top:0;height:70%}
 .lab{position:relative;text-align:center;z-index:1;padding:6px 16px 8px;border-radius:14px;background:var(--court);text-shadow:0 2px 10px rgba(0,0,0,.25)}
 .half:active .lab,.half.flash .lab{background:var(--court2)}
-.lab b{display:block;font:800 clamp(40px,8.5vh,72px)/1 "Barlow Condensed";font-variant-numeric:tabular-nums}
+@container (max-height:200px){.lab{padding:3px 10px 4px}.lab small{font-size:12px}.sv{font-size:12px;padding:3px 8px;margin-top:2px}}
+.lab b{display:block;font:800 clamp(34px,min(calc(70cqh - 80px),50cqw),220px)/.95 "Barlow Condensed";font-variant-numeric:tabular-nums}
 .lab small{font-size:15px;font-weight:600;color:var(--line)}
 .sv{display:block;margin-top:8px;font:700 16px/1 Barlow,sans-serif;font-style:normal;background:var(--ball);color:#13240a;border-radius:999px;padding:7px 12px;white-space:nowrap;text-shadow:none}
 .sv::before{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;background:#13240a;margin-right:7px;vertical-align:1px}
@@ -74,7 +75,7 @@ h1{font:800 30px/1.05 "Barlow Condensed",sans-serif;letter-spacing:-.01em;margin
 .advb{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;background:var(--bg);color:var(--ink);border:2px solid var(--line);border-radius:999px;padding:5px 12px;font:700 16px/1 "Barlow Condensed";display:flex;align-items:center;gap:6px;pointer-events:none;white-space:nowrap}
 .advb i{width:11px;height:11px;border-radius:50%;border:2px solid var(--ball)}
 .advb i.on{background:var(--ball)}
-.net{position:absolute;left:11px;right:11px;top:50%;height:6px;margin-top:-3px;background:repeating-linear-gradient(90deg,#fff 0 3px,#9fb3cf 3px 6px);box-shadow:0 2px 0 rgba(0,0,0,.25);pointer-events:none}
+.net{position:absolute;z-index:2;left:11px;right:11px;top:50%;height:6px;margin-top:-3px;background:repeating-linear-gradient(90deg,#fff 0 3px,#9fb3cf 3px 6px);box-shadow:0 2px 0 rgba(0,0,0,.25);pointer-events:none}
 .ballfx{position:absolute;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#f2ff8a,var(--ball) 55%,#9db21a);pointer-events:none;opacity:0}
 .ballfx.go{animation:pop .5s ease-out}
 .toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ball);color:#06101f;font:800 18px/1 "Barlow Condensed",sans-serif;letter-spacing:.03em;padding:10px 18px;border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.4);z-index:6;pointer-events:none;opacity:0;transition:opacity .2s}
@@ -136,7 +137,7 @@ button.b.y{background:var(--ball);color:#13240a;border-color:var(--ball)}
 [data-estilo=dia] .done h2{color:#1d5fae}
 [data-estilo=dia] .sheet{background:rgba(11,26,51,.45)}
 @media(min-width:900px) and (orientation:portrait){.app{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);grid-template-rows:auto 1fr auto;column-gap:24px}header{grid-column:1/-1}.note{grid-column:1/-1}.left{grid-row:2;display:grid;align-content:start;gap:12px}.court{grid-row:2/4;grid-column:2}.bar{grid-row:3;grid-column:1}}
-@media(max-height:620px){h1{font-size:24px}.row{height:44px}.pts{font-size:26px}.set{font-size:25px}.lab b{font-size:44px}.sv{font-size:14px;padding:5px 10px;margin-top:4px}}
+@media(max-height:620px){h1{font-size:24px}.row{height:44px}.pts{font-size:26px}.set{font-size:25px}.sv{font-size:14px;padding:5px 10px;margin-top:4px}}
 @media(orientation:landscape){
 .app{max-width:none;grid-template-columns:minmax(0,1fr) minmax(0,.6fr);grid-template-rows:auto minmax(0,1fr);gap:8px;column-gap:10px;padding-top:calc(6px + env(safe-area-inset-top,0px));padding-bottom:calc(6px + env(safe-area-inset-bottom,0px))}
 header,.note{display:none}
@@ -157,7 +158,7 @@ header,.note{display:none}
 .top{grid-template-columns:3fr 7fr}.bot{grid-template-columns:7fr 3fr}.top,.bot{grid-template-rows:1fr}
 .top .lab{grid-column:2;grid-row:1;align-self:center;justify-self:center;margin:0}
 .bot .lab{grid-column:1;grid-row:1;align-self:center;justify-self:center;margin:0}
-.lab b{font-size:clamp(44px,22vh,240px)}
+.lab b{font-size:clamp(44px,min(calc(98cqh - 100px),calc(48cqw - 30px)),420px)}
 .lab{padding:4px 18px 6px}
 .sv{position:absolute;top:calc(100% + 4px);left:50%;transform:translateX(-50%);white-space:nowrap;font-size:13px;padding:5px 10px;margin:0}
 .sheet{align-items:center;padding:8px}
@@ -169,7 +170,7 @@ header,.note{display:none}
 .row{height:clamp(52px,6vh,80px)}.name{font-size:clamp(22px,2.6vh,36px)}
 .pts,.set{font-size:clamp(32px,3.6vh,52px)}.pts{width:2.1em;margin:4px 6px 4px 0}.set{width:1.35em}
 .status{font-size:clamp(15px,1.7vh,22px)}
-.lab b{font-size:clamp(80px,10vh,160px)}.lab small{font-size:clamp(16px,1.9vh,26px)}
+.lab small{font-size:clamp(16px,1.9vh,26px)}
 .sv{font-size:clamp(15px,1.7vh,22px);padding:8px 16px}
 .bar button.b{font-size:clamp(16px,1.8vh,24px);min-height:clamp(50px,5.5vh,72px)}
 }
@@ -489,7 +490,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 
 <script>
 // Versión publicada. Al subir un cambio se incrementa acá y en version.json.
-const VER='18';
+const VER='19';
 // Al abrir la app o volver a ella, se fija si hay una versión nueva y recarga (el partido queda guardado).
 function checkUpdate(){
   if(location.protocol!=='https:'||document.visibilityState!=='visible')return;
