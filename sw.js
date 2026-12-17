@@ -1,4 +1,4 @@
-const CACHE = 'marcador-v23';
+const CACHE = 'marcador-v24';
 const ASSETS = ['./', 'index.html', 'manifest.webmanifest', 'NoSleep.min.js', 'fonts.css', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
 
 self.addEventListener('install', e => {
@@ -19,7 +19,9 @@ self.addEventListener('fetch', e => {
   const isPage = req.mode === 'navigate';
   if (isPage) {
     e.respondWith(fetch(req.url, { cache: 'no-store' }).then(r => {
-      const copy = r.clone(); caches.open(CACHE).then(c => c.put('index.html', copy)); return r;
+      // Solo se guarda como copia sin conexión si es la página (no, por ejemplo, el APK).
+      if (r.ok && (r.headers.get('content-type') || '').includes('text/html')) { const copy = r.clone(); caches.open(CACHE).then(c => c.put('index.html', copy)); }
+      return r;
     }).catch(() => caches.match('index.html')));
     return;
   }

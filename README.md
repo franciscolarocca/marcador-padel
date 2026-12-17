@@ -20,4 +20,6 @@ Cambios en `index.html` → commit a `main` → GitHub Pages publica en ~1 minut
 
 En cada cambio subir el número de versión en tres lugares: `VER` en `index.html`, `version.json` y `CACHE` en `sw.js`. Al abrir la app (o volver a ella) la página compara su `VER` con `version.json` y, si hay una nueva, recarga sola.
 
+`version.json` también tiene `apk`: la última versión de la app de Android. Al compilar una app nueva, copiar el APK a `Marcador-padel.apk` (raíz) y actualizar `apk`; Ajustes avisa a quien tenga una más vieja.
+
 Solo hace falta un APK nuevo si se cambia algo de `android/` (ver `android/build.sh`). La clave de firma **no** está en el repositorio; sin la misma clave, Android no deja instalar la actualización encima.

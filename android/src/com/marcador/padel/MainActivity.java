@@ -181,6 +181,10 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     @JavascriptInterface public void speak(String t) {
       if (tts != null && ttsOk) tts.speak(t, TextToSpeech.QUEUE_FLUSH, null, "m");
     }
+    // Versión de la app (desde la 2.5), para mostrarla en Ajustes.
+    @JavascriptInterface public String version() {
+      try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return ""; }
+    }
     // true si el teléfono está en modo oscuro (para el estilo "Automático").
     @JavascriptInterface public boolean isDark() {
       int m = getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK;

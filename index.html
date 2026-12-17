@@ -33,6 +33,8 @@ header{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 h1{font:800 30px/1.05 "Barlow Condensed",sans-serif;letter-spacing:-.01em;margin:0;flex:1}
 .mode{font-size:14px;color:var(--mute);white-space:nowrap}
 .note{font-size:13px;color:var(--mute);margin:-4px 0 0}
+.vinfo{grid-column:1/-1;margin:0;font-size:13px;color:var(--mute);text-align:center}.vinfo b{color:var(--ball);font-weight:600}.vinfo code{user-select:all;color:var(--ink);font:13px/1.4 Barlow,sans-serif;word-break:break-all}
+[data-estilo=dia] .vinfo b{color:#1d5fae}
 .board{background:linear-gradient(#2c2f36,#1c1e23);border-radius:6px;overflow:hidden;box-shadow:0 6px 20px rgba(0,0,0,.35)}
 .row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:stretch;height:52px}
 .row+.row{border-top:1px solid #3a3e46}
@@ -113,9 +115,40 @@ button.b.y{background:var(--ball);color:#13240a;border-color:var(--ball)}
 .seg button{font:600 16px Barlow;color:var(--mute);background:none;border:0;border-radius:9px;min-height:42px;cursor:pointer}
 .seg.g2{grid-auto-flow:row;grid-template-columns:1fr 1fr}
 .seg button.on{background:var(--court);color:var(--ink)}
-.tg{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:16px;color:var(--ink)}
-.tg small{display:block;color:var(--mute);font-size:13px}
+.tg{display:flex;align-items:center;justify-content:space-between;gap:14px;font:600 16px/1.25 Barlow,sans-serif;color:var(--ink);cursor:pointer}
+.tg small{display:block;color:var(--mute);font-size:13px;font-weight:400;margin-top:3px;line-height:1.35}
 .tg input{width:24px;height:24px;accent-color:var(--ball);flex:none}
+:root{--card:rgba(255,255,255,.035)}:root[data-estilo=dia]{--card:#f5f7fa}
+#sheet>.aj{display:flex;flex-direction:column;padding:0;gap:0;overflow:hidden;max-width:600px}
+.ajHead{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px max(16px,env(safe-area-inset-left,0px)) 12px;border-bottom:1px solid var(--edge);flex:none}
+.ajHead h2{font:800 28px/1 "Barlow Condensed",sans-serif;margin:0}
+.ajHead .b{min-height:44px;padding:0 26px;font-weight:700}
+.ajBody{overflow:auto;padding:16px max(16px,env(safe-area-inset-left,0px)) calc(20px + env(safe-area-inset-bottom,0px));display:grid;gap:22px;align-items:start;overscroll-behavior:contain}
+.col{display:grid;gap:22px;align-content:start;min-width:0}
+.grp{display:grid;gap:8px;margin:0}
+.grp h3{margin:0 4px;font:700 13px/1 Barlow,sans-serif;letter-spacing:.09em;text-transform:uppercase;color:var(--mute)}
+.card{background:var(--card);border:1px solid var(--edge);border-radius:16px;padding:14px;display:grid;gap:14px}
+.card>*+*:not([hidden]){border-top:1px solid var(--edge);padding-top:14px}
+.card>.hint{border-top:0;padding-top:0;margin-top:-4px}
+.ft{font:600 16px/1.2 Barlow,sans-serif;color:var(--ink)}
+.hint{font-size:13px;line-height:1.4;color:var(--mute);margin:0}
+.hint:empty{display:none}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pair label{grid-column:1/-1;font:600 16px/1.2 Barlow,sans-serif;color:var(--ink)}
+.pair input{font:16px Barlow,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--edge);border-radius:10px;padding:11px 12px;width:100%;min-width:0}
+.pair input:focus{outline:2px solid var(--court);outline-offset:-1px}
+.seg button{line-height:1.15;padding:0 6px}
+input.sw{appearance:none;-webkit-appearance:none;width:50px;height:30px;border-radius:15px;background:var(--edge);position:relative;cursor:pointer;transition:background .2s;margin:0}
+input.sw::before{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35);transition:transform .2s}
+input.sw:checked{background:var(--court)}input.sw:checked::before{transform:translateX(20px)}
+input.sw:focus-visible{outline:2px solid var(--ball);outline-offset:2px}
+.tg:has(input:disabled){opacity:.45;cursor:default}
+.grp.end{gap:8px;margin-top:4px}.grp.end .hint{text-align:center}
+button.b.danger{background:none;color:#ff8f87;border-color:rgba(255,120,110,.45)}
+button.b.danger:active{background:rgba(255,120,110,.12)}
+[data-estilo=dia] button.b.danger{color:#c4302b;border-color:rgba(196,48,43,.4)}
+[data-estilo=dia] .ajHead .b.y{color:#13240a}
+@media(min-width:700px) and (orientation:landscape),(min-width:820px){#sheet>.aj{max-width:min(1040px,100%)}.ajBody{grid-template-columns:1fr 1fr;column-gap:20px}}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .court{border:0;border-radius:10px;box-shadow:0 0 0 1px #2b3b5c,0 12px 30px rgba(0,0,0,.5)}
 .court::after{content:'';position:absolute;inset:0;border:9px solid rgba(190,225,255,.16);border-radius:10px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.55),inset 0 0 40px rgba(120,190,255,.25);pointer-events:none;z-index:2}
@@ -163,8 +196,7 @@ header,.note{display:none}
 .lab{padding:4px 18px 6px}
 .sv{position:absolute;top:calc(100% + 4px);left:50%;transform:translateX(-50%);white-space:nowrap;font-size:13px;padding:5px 10px;margin:0}
 .sheet{align-items:center;padding:8px}
-#sheet>div{max-width:min(980px,100%);border-radius:18px;grid-template-columns:1fr 1fr;column-gap:22px;row-gap:12px;align-items:start;align-content:start;max-height:100%;padding:14px 18px}
-#sheet>div>h2,#sheet>div>.note,#sheet>div>.two:last-child{grid-column:1/-1}
+#sheet>.aj{border-radius:18px;max-height:100%}.ajHead{padding-top:10px;padding-bottom:10px}
 #whoSheet>div{border-radius:18px;max-height:100%}
 }
 @media(orientation:portrait) and (min-width:700px){
@@ -209,25 +241,41 @@ header,.note{display:none}
 
 <div class="toast" id="toast" aria-live="polite"></div>
 
-<div class="sheet" id="sheet" hidden><div>
-  <h2>Ajustes del partido</h2>
-  <div class="two">
-    <div class="fld"><label for="j00">Pareja 1</label><input id="j00" maxlength="18" autocomplete="off" placeholder="Jugador 1" aria-label="Jugador 1 equipo de arriba"><input id="j01" maxlength="18" autocomplete="off" placeholder="Jugador 2" aria-label="Jugador 2 equipo de arriba"></div>
-    <div class="fld"><label for="j10">Pareja 2</label><input id="j10" maxlength="18" autocomplete="off" placeholder="Jugador 1" aria-label="Jugador 1 equipo de abajo"><input id="j11" maxlength="18" autocomplete="off" placeholder="Jugador 2" aria-label="Jugador 2 equipo de abajo"></div>
+<div class="sheet" id="sheet" hidden><div class="aj" role="dialog" aria-labelledby="ajT">
+ <div class="ajHead"><h2 id="ajT">Ajustes</h2><button class="b y" id="close">Listo</button></div>
+ <div class="ajBody">
+  <div class="col">
+   <section class="grp"><h3>Jugadores</h3><div class="card">
+    <div class="pair"><label for="j00">Pareja 1</label><input id="j00" maxlength="18" autocomplete="off" placeholder="Jugador 1" aria-label="Pareja 1, jugador 1"><input id="j01" maxlength="18" autocomplete="off" placeholder="Jugador 2" aria-label="Pareja 1, jugador 2"></div>
+    <div class="pair"><label for="j10">Pareja 2</label><input id="j10" maxlength="18" autocomplete="off" placeholder="Jugador 1" aria-label="Pareja 2, jugador 1"><input id="j11" maxlength="18" autocomplete="off" placeholder="Jugador 2" aria-label="Pareja 2, jugador 2"></div>
+    <p class="hint">Los nombres se pueden cambiar en cualquier momento.</p>
+   </div></section>
+   <section class="grp"><h3>Reglas del partido</h3><div class="card">
+    <div class="fld"><span class="ft">Sets</span><div class="seg" id="best"><button data-v="3">Al mejor de 3</button><button data-v="5">Al mejor de 5</button></div><span class="hint" id="bestTxt"></span></div>
+    <div class="fld"><span class="ft">Juegos por set</span><div class="seg" id="mini"><button data-v="0">6 juegos</button><button data-v="1">Mini set · 4</button></div></div>
+    <div class="fld"><span class="ft" id="decLbl">Tercer set (si quedan 1 a 1)</span><div class="seg g2" id="decf"><button data-v="set">Set normal</button><button data-v="largo">Sin tie-break</button><button data-v="tbd">Tie-break a 7</button><button data-v="super">Súper tie-break</button></div><span class="hint" id="decTxt"></span></div>
+    <div class="fld"><span class="ft">En 40-40 (iguales)</span><div class="seg" id="adv"><button data-v="star">Star point</button><button data-v="oro">Punto de oro</button><button data-v="ilim">Sin límite</button></div><span class="hint" id="advTxt"></span></div>
+    <p class="hint">Si cambiás una regla en pleno partido, vale desde el juego siguiente.</p>
+   </div></section>
   </div>
-  <div class="fld">Estilo<div class="seg" id="estilo"><button data-v="noche">Noche</button><button data-v="dia">Día (para el sol)</button><button data-v="auto">Automático</button></div><span id="estiloTxt"></span></div>
-  <div class="fld">Cambio de lado<div class="seg" id="lado"><button data-v="manual">Manual (con botón)</button><button data-v="auto">Automático</button><button data-v="set">Al terminar el set</button></div><span id="ladoTxt"></span></div>
-  <div class="fld" id="ctrlF" hidden>Control Bluetooth de fotos<div class="seg" id="ctrl"><button data-v="off">Apagado</button><button data-v="dos">Dos botones</button><button data-v="uno">Un botón</button></div><span id="ctrlTxt"></span></div>
-  <div class="fld">Partido<div class="seg" id="best"><button data-v="3">Al mejor de 3</button><button data-v="5">Grand Slam · al mejor de 5</button></div><span id="bestTxt"></span></div>
-  <div class="fld">Juegos por set<div class="seg" id="mini"><button data-v="0">6 juegos</button><button data-v="1">Mini set · 4</button></div></div>
-  <div class="fld"><span id="decLbl">Tercer set (si quedan 1 a 1)</span><div class="seg g2" id="decf"><button data-v="set">Set normal</button><button data-v="largo">Sin tie-break</button><button data-v="tbd">Tie-break a 7</button><button data-v="super">Súper tie-break</button></div><span id="decTxt"></span></div>
-  <div class="fld">En 40-40 (iguales)<div class="seg" id="adv"><button data-v="star">Star point</button><button data-v="oro">Punto de oro</button><button data-v="ilim">Sin límite</button></div><span id="advTxt"></span></div>
-  <label class="tg"><span>Pantalla siempre encendida<small>Evita que el teléfono se bloquee durante el partido</small></span><input type="checkbox" id="awake"></label>
-  <label class="tg"><span>Pantalla completa en horizontal<small>Al tocar la pantalla con el teléfono acostado</small></span><input type="checkbox" id="fs"></label>
-  <label class="tg"><span>Cantar el marcador<small>Dice el resultado en voz alta al ganar cada juego</small></span><input type="checkbox" id="voz"></label>
-  <label class="tg"><span>Cantar cada punto<small>Dice el tanteo después de cada punto: 15 a 0, 30 iguales…</small></span><input type="checkbox" id="vozPts"></label>
-  <p class="note" style="margin:0">Los nombres y el saque se cambian en cualquier momento. El resto de reglas se aplican desde el siguiente juego.</p>
-  <div class="two"><button class="b" id="newm">Nuevo partido</button><button class="b y" id="close">Listo</button></div>
+  <div class="col">
+   <section class="grp"><h3>Cancha</h3><div class="card">
+    <div class="fld"><span class="ft">Cambio de lado</span><div class="seg" id="lado"><button data-v="manual">Manual</button><button data-v="auto">Automático</button><button data-v="set">Fin de set</button></div><span class="hint" id="ladoTxt"></span></div>
+    <div class="fld" id="ctrlF" hidden><span class="ft">Control Bluetooth de fotos</span><div class="seg" id="ctrl"><button data-v="off">Apagado</button><button data-v="dos">Dos botones</button><button data-v="uno">Un botón</button></div><span class="hint" id="ctrlTxt"></span></div>
+   </div></section>
+   <section class="grp"><h3>Voz</h3><div class="card">
+    <label class="tg"><span>Cantar el marcador<small>Dice el resultado al ganar cada juego.</small></span><input type="checkbox" class="sw" id="voz"></label>
+    <label class="tg"><span>Cantar cada punto<small>También dice el tanteo, empezando por el que saca: 15 a 0, 30 iguales…</small></span><input type="checkbox" class="sw" id="vozPts"></label>
+   </div></section>
+   <section class="grp"><h3>Pantalla</h3><div class="card">
+    <div class="fld"><span class="ft">Estilo</span><div class="seg" id="estilo"><button data-v="noche">Noche</button><button data-v="dia">Día</button><button data-v="auto">Automático</button></div><span class="hint" id="estiloTxt"></span></div>
+    <label class="tg"><span>Siempre encendida<small>La pantalla no se apaga durante el partido.</small></span><input type="checkbox" class="sw" id="awake"></label>
+    <label class="tg"><span>Pantalla completa en horizontal<small>Al acostar el teléfono y tocar la pantalla.</small></span><input type="checkbox" class="sw" id="fs"></label>
+   </div></section>
+   <section class="grp end"><button class="b danger" id="newm">Nuevo partido</button><p class="hint">Borra el resultado y empieza de cero. Se mantienen los nombres y las reglas.</p></section>
+   <p class="vinfo" id="verTxt"></p>
+  </div>
+ </div>
 </div></div>
 
 <div class="sheet" id="whoSheet" hidden><div>
@@ -476,20 +524,43 @@ function syncSheet(){
   $('ctrlTxt').textContent={off:'Los botones de volumen funcionan normal.',dos:'Botón grande (volumen +): Pareja 1. Botón chico (Enter) o volumen −: Pareja 2. Aunque cambien de lado, cada botón sigue con su pareja. Mantener apretado: deshacer.',uno:'Cualquier botón. 1 toque: Pareja 1. 2 toques rápidos: Pareja 2. Mantener apretado: deshacer.'}[c.ctrl||'off']+(c.ctrl&&c.ctrl!=='off'?' Los botones de volumen del teléfono también anotan.':'');
   $('voz').checked=c.voz!==false;$('vozPts').checked=!!c.vozPts;$('vozPts').disabled=c.voz===false;$('awake').checked=c.awake!==false;$('fs').checked=c.fs!==false;
   document.querySelectorAll('#estilo button').forEach(b=>b.classList.toggle('on',b.dataset.v===(c.estilo==='dia'||c.estilo==='auto'?c.estilo:'noche')));
-  $('estiloTxt').textContent=c.estilo==='auto'?'Sigue el modo oscuro del teléfono. Ahora: '+(estiloActual()==='dia'?'día':'noche')+'.':'';
+  $('estiloTxt').textContent=c.estilo==='auto'?'Sigue el modo oscuro del teléfono. Ahora: '+(estiloActual()==='dia'?'día':'noche')+'.':c.estilo==='dia'?'Fondo claro con más contraste, para jugar al sol.':'Fondo oscuro, ideal bajo techo o de noche.';
   document.querySelectorAll('#mini button').forEach(b=>b.classList.toggle('on',+b.dataset.v===+c.mini));
   document.querySelectorAll('#decf button').forEach(b=>b.classList.toggle('on',b.dataset.v===c.dec));
   const g5=c.best===5,uS=g5?'quinto set':'tercer set',US=g5?'Quinto set':'Tercer set';
   document.querySelectorAll('#best button').forEach(b=>b.classList.toggle('on',+b.dataset.v===(g5?5:3)));
-  $('bestTxt').textContent=g5?'Gana la pareja que llega a 3 sets.':'Gana la pareja que llega a 2 sets.';
+  $('bestTxt').textContent=g5?'Modo Grand Slam: gana la pareja que llega a 3 sets.':'Gana la pareja que llega a 2 sets.';
   $('decLbl').textContent=g5?'Quinto set (si quedan 2 a 2)':'Tercer set (si quedan 1 a 1)';
   $('decTxt').textContent={set:'Se juega un '+uS+' completo, con tie-break en '+(c.mini?'4-4':'6-6')+'.',largo:US+' sin tie-break: se sigue hasta sacar 2 juegos de diferencia.',tbd:'El '+uS+' se reemplaza por un tie-break a 7 puntos, diferencia de 2.',super:'El '+uS+' se reemplaza por un tie-break a 10 puntos, diferencia de 2.'}[c.dec];
   document.querySelectorAll('#adv button').forEach(b=>b.classList.toggle('on',b.dataset.v===c.adv));
   $('advTxt').textContent={star:'Reglamento FIP 2026: hasta 2 ventajas; al tercer iguales, punto decisivo.',oro:'El primer 40-40 ya se define con un solo punto.',ilim:'Ventajas sin límite, el sistema clásico.'}[c.adv];
 }
 if(window.Android)$('fs').closest('label').hidden=true;
-$('open').onclick=()=>{syncSheet();$('sheet').hidden=false};
+// ---- Versión (abajo de todo en Ajustes) ----
+// La app 2.5 en adelante informa su versión (Android.version); las anteriores se reconocen por lo que saben hacer.
+function appVer(){
+  if(!window.Android)return null;
+  try{if(typeof Android.version==='function')return String(Android.version())}catch(e){}
+  if(typeof Android.isDark==='function')return '2.4';
+  if(typeof Android.remote==='function')return '2.1 a 2.3';
+  return '2.0';
+}
+const verNum=v=>{const m=String(v).match(/(\d+)\.(\d+)(?!.*\d+\.\d+)/);return m?+m[1]*1000+ +m[2]:0};
+function showVer(apkNueva){
+  const a=appVer(),pv=typeof VER!=='undefined'?VER:'—';
+  let h=`Página: versión ${pv} · `+(a?`App: ${a}`:'Abierta en el navegador');
+  if(a&&apkNueva&&verNum(a)<verNum(apkNueva))h+=`<br><b>Hay una app más nueva (${apkNueva}).</b> Abrí en Chrome: <code>franciscolarocca.github.io/marcador-padel/Marcador-padel.apk</code> e instalala encima; no se pierde el partido.`;
+  else if(a&&apkNueva)h+=' (la última)';
+  $('verTxt').innerHTML=h;
+}
+function loadVer(){
+  showVer(null);
+  if(location.protocol!=='https:')return;
+  fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>showVer(j&&j.apk)).catch(()=>{});
+}
+$('open').onclick=()=>{syncSheet();loadVer();$('sheet').hidden=false};
 $('close').onclick=()=>{$('sheet').hidden=true};
+$('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')$('sheet').hidden=true});
 $('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')$('sheet').hidden=true});
 [0,1].forEach(t=>[0,1].forEach(k=>$('j'+t+k).addEventListener('input',e=>{S.cfg.players[t][k]=e.target.value.trim();norm();render();save()})));
 
@@ -512,7 +583,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 
 <script>
 // Versión publicada. Al subir un cambio se incrementa acá y en version.json.
-const VER='23';
+const VER='24';
 // Al abrir la app o volver a ella, se fija si hay una versión nueva y recarga (el partido queda guardado).
 function checkUpdate(){
   if(location.protocol!=='https:'||document.visibilityState!=='visible')return;
