@@ -131,7 +131,18 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     }
   }
 
+  // Pantalla completa: esconde la barra de arriba (hora, batería) y la de abajo (navegación y apps de Samsung).
+  // Se vuelven a ver deslizando desde el borde y se esconden solas.
   private void immersive() {
+    if (Build.VERSION.SDK_INT >= 30) {
+      getWindow().setDecorFitsSystemWindows(false);
+      android.view.WindowInsetsController c = getWindow().getInsetsController();
+      if (c != null) {
+        c.hide(android.view.WindowInsets.Type.systemBars());
+        c.setSystemBarsBehavior(android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+        return;
+      }
+    }
     web.setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
         | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
         | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
@@ -143,7 +154,14 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
   // El partido no se pierde: queda guardado en el teléfono.
   @Override protected void onResume() {
     super.onResume();
+    immersive();
     if (pausedAt > 0 && System.currentTimeMillis() - pausedAt > 10 * 60 * 1000) web.loadUrl(REMOTE);
+  }
+
+  @Override public void onConfigurationChanged(android.content.res.Configuration c) {
+    super.onConfigurationChanged(c);
+    immersive();
+    h.postDelayed(new Runnable() { public void run() { immersive(); } }, 300);
   }
 
   @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) immersive(); }

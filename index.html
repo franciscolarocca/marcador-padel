@@ -55,11 +55,12 @@ h1{font:800 30px/1.05 "Barlow Condensed",sans-serif;letter-spacing:-.01em;margin
 .half:focus-visible{outline:3px solid var(--ball);outline-offset:-6px}
 .half .sl{position:absolute;left:0;right:0;border-top:2px solid var(--line)}
 .half .cl{position:absolute;left:50%;width:0;border-left:2px solid var(--line)}
-.top{grid-template-rows:7fr 3fr}.bot{grid-template-rows:3fr 7fr}
-.top .lab{grid-row:1;align-self:center;margin:0}.bot .lab{grid-row:2;align-self:center;margin:0}
-.top .sl{bottom:30%}.top .cl{bottom:0;height:30%}
-.bot .sl{top:30%}.bot .cl{top:0;height:30%}
-.lab{position:relative;text-align:center;z-index:1;padding:0;border-radius:10px;text-shadow:0 2px 10px rgba(0,0,0,.25)}
+.top{grid-template-rows:3fr 7fr}.bot{grid-template-rows:7fr 3fr}
+.top .lab{grid-row:2;align-self:center;margin:0}.bot .lab{grid-row:1;align-self:center;margin:0}
+.top .sl{top:30%}.top .cl{bottom:0;height:70%}
+.bot .sl{bottom:30%}.bot .cl{top:0;height:70%}
+.lab{position:relative;text-align:center;z-index:1;padding:6px 16px 8px;border-radius:14px;background:var(--court);text-shadow:0 2px 10px rgba(0,0,0,.25)}
+.half:active .lab,.half.flash .lab{background:var(--court2)}
 .lab b{display:block;font:800 clamp(40px,8.5vh,72px)/1 "Barlow Condensed";font-variant-numeric:tabular-nums}
 .lab small{font-size:15px;font-weight:600;color:var(--line)}
 .sv{display:block;margin-top:8px;font:700 16px/1 Barlow,sans-serif;font-style:normal;background:var(--ball);color:#13240a;border-radius:999px;padding:7px 12px;white-space:nowrap;text-shadow:none}
@@ -68,7 +69,7 @@ h1{font:800 30px/1.05 "Barlow Condensed",sans-serif;letter-spacing:-.01em;margin
 .who button{min-height:64px;line-height:1.2}
 .who small{display:block;font-weight:500;font-size:13px;opacity:.75}
 .court.gold{--court:#c89b1e;--court2:rgba(120,80,0,.3);--line:#fff6d6;background:linear-gradient(120deg,#b8871a,#e9c65a 35%,#fff1b8 50%,#e9c65a 65%,#b8871a);background-size:250% 100%;animation:shine 2.4s linear infinite;border-color:#fff1b8}
-.court.gold .lab{background:rgba(70,45,0,.55)}
+.court.gold .lab{background:#6b4f12}
 @keyframes shine{0%{background-position:100% 0}100%{background-position:-150% 0}}
 .advb{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;background:var(--bg);color:var(--ink);border:2px solid var(--line);border-radius:999px;padding:5px 12px;font:700 16px/1 "Barlow Condensed";display:flex;align-items:center;gap:6px;pointer-events:none;white-space:nowrap}
 .advb i{width:11px;height:11px;border-radius:50%;border:2px solid var(--ball)}
@@ -149,15 +150,15 @@ header,.note{display:none}
 .bar button.b{min-height:0}
 .bar.tres>button:last-child{grid-column:1/-1}
 .half .sl{top:0;bottom:0;left:auto;right:auto;border-top:0;border-left:2px solid var(--line)}
-.top .sl{right:30%}.bot .sl{left:30%}
-.half .cl{left:auto;width:30%;height:0;border-left:0;border-top:2px solid var(--line);top:50%;bottom:auto}
+.top .sl{left:30%}.bot .sl{right:30%}
+.half .cl{left:auto;width:70%;height:0;border-left:0;border-top:2px solid var(--line);top:50%;bottom:auto}
 .top .cl{right:0}.bot .cl{left:0}
 .net{left:50%;right:auto;top:11px;bottom:11px;width:6px;height:auto;margin:0 0 0 -3px;background:repeating-linear-gradient(180deg,#fff 0 3px,#9fb3cf 3px 6px)}
-.top{grid-template-columns:7fr 3fr}.bot{grid-template-columns:3fr 7fr}.top,.bot{grid-template-rows:1fr}
-.top .lab{grid-column:1;grid-row:1;align-self:center;justify-self:center;margin:0}
-.bot .lab{grid-column:2;grid-row:1;align-self:center;justify-self:center;margin:0}
+.top{grid-template-columns:3fr 7fr}.bot{grid-template-columns:7fr 3fr}.top,.bot{grid-template-rows:1fr}
+.top .lab{grid-column:2;grid-row:1;align-self:center;justify-self:center;margin:0}
+.bot .lab{grid-column:1;grid-row:1;align-self:center;justify-self:center;margin:0}
 .lab b{font-size:clamp(44px,22vh,240px)}
-.lab{padding:4px 10px;background:none}
+.lab{padding:4px 18px 6px}
 .sv{position:absolute;top:calc(100% + 4px);left:50%;transform:translateX(-50%);white-space:nowrap;font-size:13px;padding:5px 10px;margin:0}
 .sheet{align-items:center;padding:8px}
 #sheet>div{max-width:min(980px,100%);border-radius:18px;grid-template-columns:1fr 1fr;column-gap:22px;row-gap:12px;align-items:start;align-content:start;max-height:100%;padding:14px 18px}
@@ -480,7 +481,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 
 <script>
 // Versión publicada. Al subir un cambio se incrementa acá y en version.json.
-const VER='14';
+const VER='15';
 // Al abrir la app o volver a ella, se fija si hay una versión nueva y recarga (el partido queda guardado).
 function checkUpdate(){
   if(location.protocol!=='https:'||document.visibilityState!=='visible')return;
