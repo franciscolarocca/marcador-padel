@@ -33,7 +33,7 @@ header{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 h1{font:800 30px/1.05 "Barlow Condensed",sans-serif;letter-spacing:-.01em;margin:0;flex:1}
 .mode{font-size:14px;color:var(--mute);white-space:nowrap}
 .note{font-size:13px;color:var(--mute);margin:-4px 0 0}
-.vinfo{grid-column:1/-1;margin:0;font-size:13px;color:var(--mute);text-align:center}.vinfo b{color:var(--ball);font-weight:600}.vinfo code{user-select:all;color:var(--ink);font:13px/1.4 Barlow,sans-serif;word-break:break-all}
+.vinfo{grid-column:1/-1;margin:0;font-size:13px;color:var(--mute);text-align:center}.vinfo b{color:var(--ball);font-weight:600}.vinfo b.vn{color:var(--ink)}.vinfo code{user-select:all;color:var(--ink);font:13px/1.4 Barlow,sans-serif;word-break:break-all}
 [data-estilo=dia] .vinfo b{color:#1d5fae}
 .board{background:linear-gradient(#2c2f36,#1c1e23);border-radius:6px;overflow:hidden;box-shadow:0 6px 20px rgba(0,0,0,.35)}
 .row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:stretch;height:52px}
@@ -538,19 +538,19 @@ function syncSheet(){
 if(window.Android)$('fs').closest('label').hidden=true;
 // ---- Versión (abajo de todo en Ajustes) ----
 // La app 2.5 en adelante informa su versión (Android.version); las anteriores se reconocen por lo que saben hacer.
+// Versión = beta.serie.apk (la app) + .página (VER). Ej: 0.2.4.24
 function appVer(){
   if(!window.Android)return null;
-  try{if(typeof Android.version==='function')return String(Android.version())}catch(e){}
-  if(typeof Android.isDark==='function')return '2.4';
-  if(typeof Android.remote==='function')return '2.1 a 2.3';
-  return '2.0';
+  try{if(typeof Android.version==='function'){const v=String(Android.version()).split('.').slice(0,3);if(v.length===3)return {base:v.join('.'),n:v.map(Number)}}}catch(e){}
+  // Apps anteriores a la numeración nueva (2.0 a 2.4)
+  return {vieja:typeof Android.isDark==='function'?'2.4':typeof Android.remote==='function'?'2.1 a 2.3':'2.0',n:[0,2,3]};
 }
-const verNum=v=>{const m=String(v).match(/(\d+)\.(\d+)(?!.*\d+\.\d+)/);return m?+m[1]*1000+ +m[2]:0};
+const menor=(a,b)=>{for(let i=0;i<3;i++){if((a[i]||0)!==(b[i]||0))return (a[i]||0)<(b[i]||0)}return false};
 function showVer(apkNueva){
   const a=appVer(),pv=typeof VER!=='undefined'?VER:'—';
-  let h=`Página: versión ${pv} · `+(a?`App: ${a}`:'Abierta en el navegador');
-  if(a&&apkNueva&&verNum(a)<verNum(apkNueva))h+=`<br><b>Hay una app más nueva (${apkNueva}).</b> Abrí en Chrome: <code>franciscolarocca.github.io/marcador-padel/Marcador-padel.apk</code> e instalala encima; no se pierde el partido.`;
-  else if(a&&apkNueva)h+=' (la última)';
+  let h=!a?`Versión web ${pv} · abierta en el navegador`:a.base?`Versión <b class="vn">${a.base}.${pv}</b>`:`Versión página ${pv} · app anterior (${a.vieja})`;
+  if(a&&apkNueva&&menor(a.n,String(apkNueva).split('.').map(Number)))h+=`<br><b>Hay una app más nueva (${apkNueva}).</b> Abrí en Chrome: <code>franciscolarocca.github.io/marcador-padel/Marcador-padel.apk</code> e instalala encima; no se pierde el partido.`;
+  else if(a&&apkNueva)h+=' · la última';
   $('verTxt').innerHTML=h;
 }
 function loadVer(){

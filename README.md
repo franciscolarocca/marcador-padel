@@ -22,4 +22,12 @@ En cada cambio subir el número de versión en tres lugares: `VER` en `index.htm
 
 `version.json` también tiene `apk`: la última versión de la app de Android. Al compilar una app nueva, copiar el APK a `Marcador-padel.apk` (raíz) y actualizar `apk`; Ajustes avisa a quien tenga una más vieja.
 
+### Numeración de versiones: `0.2.4.24`
+- `0`: beta (pasa a 1 cuando esté todo listo).
+- `2`: beta 2.
+- `4`: versión del APK. Sube cada vez que hay que reinstalar la app (`versionName` y `versionCode` en `android/AndroidManifest.xml`, y `apk` en `version.json`).
+- `24`: versión de la página (`VER`). Sube con cada cambio que llega sin reinstalar.
+
+Ajustes muestra los tres primeros números de la app más `VER`.
+
 Solo hace falta un APK nuevo si se cambia algo de `android/` (ver `android/build.sh`). La clave de firma **no** está en el repositorio; sin la misma clave, Android no deja instalar la actualización encima.
