@@ -18,4 +18,6 @@ Marcador para anotar partidos de pádel desde el teléfono, sin publicidad.
 
 Cambios en `index.html` → commit a `main` → GitHub Pages publica en ~1 minuto. No hace falta reinstalar el APK.
 
+En cada cambio subir el número de versión en tres lugares: `VER` en `index.html`, `version.json` y `CACHE` en `sw.js`. Al abrir la app (o volver a ella) la página compara su `VER` con `version.json` y, si hay una nueva, recarga sola.
+
 Solo hace falta un APK nuevo si se cambia algo de `android/` (ver `android/build.sh`). La clave de firma **no** está en el repositorio; sin la misma clave, Android no deja instalar la actualización encima.
