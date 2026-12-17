@@ -549,8 +549,10 @@ const menor=(a,b)=>{for(let i=0;i<3;i++){if((a[i]||0)!==(b[i]||0))return (a[i]||
 function showVer(apkNueva){
   const a=appVer(),pv=typeof VER!=='undefined'?VER:'—';
   let h=!a?`Versión web ${pv} · abierta en el navegador`:a.base?`Versión <b class="vn">${a.base}.${pv}</b>`:`Versión página ${pv} · app anterior (${a.vieja})`;
-  if(a&&apkNueva&&menor(a.n,String(apkNueva).split('.').map(Number)))h+=`<br><b>Hay una app más nueva (${apkNueva}).</b> Abrí en Chrome: <code>franciscolarocca.github.io/marcador-padel/Marcador-padel.apk</code> e instalala encima; no se pierde el partido.`;
-  else if(a&&apkNueva)h+=' · la última';
+  const nueva=a&&apkNueva&&menor(a.n,String(apkNueva).split('.').map(Number));
+  if(a&&apkNueva&&!nueva)h+=' · la última';
+  h+=' · Creado por Francisco La Rocca';
+  if(nueva)h+=`<br><b>Hay una app más nueva (${apkNueva}).</b> Abrí en Chrome: <code>franciscolarocca.github.io/marcador-padel/Marcador-padel.apk</code> e instalala encima; no se pierde el partido.`;
   $('verTxt').innerHTML=h;
 }
 function loadVer(){
