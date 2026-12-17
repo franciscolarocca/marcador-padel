@@ -76,6 +76,8 @@ h1{font:800 30px/1.05 "Barlow Condensed",sans-serif;letter-spacing:-.01em;margin
 .net{position:absolute;left:11px;right:11px;top:50%;height:6px;margin-top:-3px;background:repeating-linear-gradient(90deg,#fff 0 3px,#9fb3cf 3px 6px);box-shadow:0 2px 0 rgba(0,0,0,.25);pointer-events:none}
 .ballfx{position:absolute;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#f2ff8a,var(--ball) 55%,#9db21a);pointer-events:none;opacity:0}
 .ballfx.go{animation:pop .5s ease-out}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ball);color:#06101f;font:800 18px/1 "Barlow Condensed",sans-serif;letter-spacing:.03em;padding:10px 18px;border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.4);z-index:6;pointer-events:none;opacity:0;transition:opacity .2s}
+.toast.on{opacity:1}
 @keyframes pop{0%{opacity:1;transform:scale(.4)}60%{opacity:1;transform:scale(1.2)}100%{opacity:0;transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){.ballfx.go,.court.gold,.court.spin,.court.slide .lab,.board.slide .row{animation:none}}
 .done{position:absolute;inset:0;background:color-mix(in srgb,var(--bg) 88%,transparent);display:grid;place-content:center;text-align:center;gap:10px;padding:20px;z-index:3}
@@ -185,6 +187,8 @@ header,.note{display:none}
   </div>
 </div>
 
+<div class="toast" id="toast" aria-live="polite"></div>
+
 <div class="sheet" id="sheet" hidden><div>
   <h2>Ajustes del partido</h2>
   <div class="two">
@@ -193,6 +197,7 @@ header,.note{display:none}
   </div>
   <div class="fld">Estilo<div class="seg" id="estilo"><button data-v="noche">Noche</button><button data-v="dia">Día (para el sol)</button></div></div>
   <div class="fld">Cambio de lado<div class="seg" id="lado"><button data-v="manual">Manual (con botón)</button><button data-v="auto">Automático</button></div><span id="ladoTxt"></span></div>
+  <div class="fld" id="ctrlF" hidden>Control Bluetooth de fotos<div class="seg" id="ctrl"><button data-v="off">Apagado</button><button data-v="dos">Dos botones</button><button data-v="uno">Un botón</button></div><span id="ctrlTxt"></span></div>
   <div class="fld">Juegos por set<div class="seg" id="mini"><button data-v="0">6 juegos</button><button data-v="1">Mini set · 4</button></div></div>
   <div class="fld">Tercer set (si quedan 1 a 1)<div class="seg g2" id="decf"><button data-v="set">Set normal</button><button data-v="largo">Sin tie-break</button><button data-v="tbd">Tie-break a 7</button><button data-v="super">Súper tie-break</button></div><span id="decTxt"></span></div>
   <div class="fld">En 40-40 (iguales)<div class="seg" id="adv"><button data-v="star">Star point</button><button data-v="oro">Punto de oro</button><button data-v="ilim">Sin límite</button></div><span id="advTxt"></span></div>
@@ -379,13 +384,22 @@ function render(){
 }
 function fx(i,e){
   const f=$('fx'),r=$('court').getBoundingClientRect();
-  let x=r.width/2,y=r.height*(i?0.75:0.25);
+  const hr=$('h'+i).getBoundingClientRect();let x=hr.left+hr.width/2-r.left,y=hr.top+hr.height/2-r.top;
   if(e&&e.clientX){x=e.clientX-r.left;y=e.clientY-r.top}
   f.style.left=(x-11)+'px';f.style.top=(y-11)+'px';
   f.classList.remove('go');void f.offsetWidth;f.classList.add('go');
 }
 [0,1].forEach(k=>$('h'+k).addEventListener('click',e=>{fx(k,e);point(ORD()[k])}));
-const undo=()=>{if(!H.length)return;const f=!!S.flip;S=JSON.parse(H.pop());if(S.cfg.lado!=='auto')S.flip=f;norm();render();save()};
+const undo=()=>{if(!H.length)return;const f=!!S.flip;S=JSON.parse(H.pop());if(S.cfg.lado!=='auto')S.flip=f;norm();render();save();ctrlSync()};
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),1300)}
+const hasRemote=()=>!!(window.Android&&typeof Android.remote==='function');
+function ctrlSync(){if(hasRemote())try{Android.remote(S.cfg.ctrl||'off')}catch(e){}}
+// Llamado por la app de Android: 'a' = pareja de arriba/izquierda, 'b' = abajo/derecha, 'u' = deshacer.
+window.remoteKey=k=>{
+  if(!S||!$('sheet').hidden||!$('whoSheet').hidden)return;
+  if(k==='u'){if(H.length){undo();toast('Punto deshecho')}else toast('Nada para deshacer');return}
+  const v=k==='a'?0:1;if(S.win!==null)return;fx(v);point(ORD()[v]);
+};
 const spin=()=>{const c=$('court'),b=$('board'),k=LAND.matches?'slide':'spin';
   c.classList.remove('spin','slide');b.classList.remove('slide');void c.offsetWidth;c.classList.add(k);if(k==='slide')b.classList.add('slide');
   clearTimeout(spin.t);spin.t=setTimeout(()=>{c.classList.remove(k);b.classList.remove('slide')},600)};
@@ -413,6 +427,9 @@ function syncSheet(){
   [0,1].forEach(t=>[0,1].forEach(k=>{$('j'+t+k).value=c.players[t][k]}));
   document.querySelectorAll('#lado button').forEach(b=>b.classList.toggle('on',b.dataset.v===(c.lado==='auto'?'auto':'manual')));
   $('ladoTxt').textContent=c.lado==='auto'?'La pista gira sola cada vez que corresponde cambiar de lado.':'Aparece el botón Cambiar lado; se pone amarillo cuando corresponde.';
+  $('ctrlF').hidden=!hasRemote();
+  document.querySelectorAll('#ctrl button').forEach(b=>b.classList.toggle('on',b.dataset.v===(c.ctrl||'off')));
+  $('ctrlTxt').textContent={off:'Los botones de volumen funcionan normal.',dos:'Volumen + suma a la pareja de arriba (izquierda en horizontal); volumen − a la de abajo (derecha). Mantener apretado: deshacer.',uno:'1 toque: pareja de arriba (izquierda). 2 toques rápidos: pareja de abajo (derecha). Mantener apretado: deshacer.'}[c.ctrl||'off']+(c.ctrl&&c.ctrl!=='off'?' Los botones de volumen del teléfono también anotan.':'');
   $('voz').checked=c.voz!==false;$('awake').checked=c.awake!==false;$('fs').checked=c.fs!==false;
   document.querySelectorAll('#estilo button').forEach(b=>b.classList.toggle('on',b.dataset.v===(c.estilo==='dia'?'dia':'noche')));
   document.querySelectorAll('#mini button').forEach(b=>b.classList.toggle('on',+b.dataset.v===+c.mini));
@@ -428,6 +445,7 @@ $('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')$('sheet').hidd
 [0,1].forEach(t=>[0,1].forEach(k=>$('j'+t+k).addEventListener('input',e=>{S.cfg.players[t][k]=e.target.value.trim();norm();render();save()})));
 
 $('adv').addEventListener('click',e=>{const v=e.target.dataset.v;if(!v)return;S.cfg.adv=v;syncSheet();render();save()});
+$('ctrl').addEventListener('click',e=>{const v=e.target.dataset.v;if(!v)return;S.cfg.ctrl=v;syncSheet();save();ctrlSync()});
 $('lado').addEventListener('click',e=>{const v=e.target.dataset.v;if(!v)return;S.cfg.lado=v;syncSheet();render();save()});
 $('fs').onchange=e=>{S.cfg.fs=e.target.checked;save();if(!S.cfg.fs)exitFull()};
 $('awake').onchange=e=>{S.cfg.awake=e.target.checked;save();if(S.cfg.awake)awake();else sleepOk()};
@@ -435,7 +453,7 @@ $('estilo').addEventListener('click',e=>{const v=e.target.dataset.v;if(!v)return
 $('mini').addEventListener('click',e=>{const v=e.target.dataset.v;if(v==null)return;S.cfg.mini=v==='1';syncSheet();render();save()});
 $('decf').addEventListener('click',e=>{const v=e.target.dataset.v;if(!v)return;S.cfg.dec=v;syncSheet();render();save()});
 $('voz').onchange=e=>{S.cfg.voz=e.target.checked;save();if(S.cfg.voz){const[A,B]=ORD();say(`${S.g[A]} a ${S.g[B]}.`)}};
-const start=d=>{load(d);norm();if(window.Android)Android.keep(S.cfg.awake!==false);if(S.cfg.sport==='tenis')S.cfg.adv='star';if(!S.cfg.adv)S.cfg.adv='star';S.cfg.sport='padel';render();if(S.cfg.awake!==false&&'wakeLock' in navigator)natLock()};
+const start=d=>{load(d);norm();ctrlSync();if(window.Android)Android.keep(S.cfg.awake!==false);if(S.cfg.sport==='tenis')S.cfg.adv='star';if(!S.cfg.adv)S.cfg.adv='star';S.cfg.sport='padel';render();if(S.cfg.awake!==false&&'wakeLock' in navigator)natLock()};
 window.claude?.hot?.snapshot?.(()=>({S,H}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }

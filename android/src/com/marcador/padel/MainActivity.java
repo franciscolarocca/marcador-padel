@@ -4,6 +4,9 @@ import android.app.Activity;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.KeyEvent;
 import android.speech.tts.TextToSpeech;
 import android.view.View;
 import android.view.WindowManager;
@@ -20,6 +23,54 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
   static final String REMOTE = "https://franciscolarocca.github.io/marcador-padel/";
   static final String LOCAL = "file:///android_asset/index.html";
   private long pausedAt = 0;
+
+  // ---- Control Bluetooth de fotos (manda volumen + / volumen -) ----
+  // Modo "off": el volumen funciona normal. "dos": + suma arriba/izquierda, - suma abajo/derecha.
+  // "uno": 1 toque = arriba/izquierda, 2 toques = abajo/derecha. En ambos, mantener apretado = deshacer.
+  private volatile String remoteMode = "off";
+  private final Handler h = new Handler(Looper.getMainLooper());
+  static final long LONG_MS = 650, DOUBLE_MS = 380;
+  private int taps = 0;
+  private boolean longFired = false;
+  private final Runnable longPress = new Runnable() { public void run() {
+    longFired = true; taps = 0; h.removeCallbacks(singleTap); send("u");
+  }};
+  private final Runnable singleTap = new Runnable() { public void run() { taps = 0; send("a"); } };
+
+  private void send(String k) {
+    if (web != null) web.evaluateJavascript("window.remoteKey&&remoteKey('" + k + "')", null);
+  }
+
+  private static boolean isRemoteKey(int c) {
+    return c == KeyEvent.KEYCODE_VOLUME_UP || c == KeyEvent.KEYCODE_VOLUME_DOWN || c == KeyEvent.KEYCODE_CAMERA;
+  }
+
+  @Override public boolean dispatchKeyEvent(KeyEvent e) {
+    int c = e.getKeyCode();
+    if (!isRemoteKey(c) || "off".equals(remoteMode)) return super.dispatchKeyEvent(e);
+    if (e.getAction() == KeyEvent.ACTION_DOWN) {
+      if (e.getRepeatCount() == 0) {
+        longFired = false;
+        h.removeCallbacks(singleTap); // un segundo toque en camino: esperar a ver si es doble
+        h.removeCallbacks(longPress);
+        h.postDelayed(longPress, LONG_MS);
+      }
+      return true;
+    }
+    if (e.getAction() == KeyEvent.ACTION_UP) {
+      h.removeCallbacks(longPress);
+      if (longFired) return true;
+      if ("dos".equals(remoteMode)) {
+        send(c == KeyEvent.KEYCODE_VOLUME_DOWN ? "b" : "a");
+      } else {
+        taps++;
+        h.removeCallbacks(singleTap);
+        if (taps >= 2) { taps = 0; send("b"); }
+        else h.postDelayed(singleTap, DOUBLE_MS);
+      }
+    }
+    return true;
+  }
 
   @Override protected void onCreate(Bundle b) {
     super.onCreate(b);
@@ -100,6 +151,9 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
   class Bridge {
     @JavascriptInterface public void speak(String t) {
       if (tts != null && ttsOk) tts.speak(t, TextToSpeech.QUEUE_FLUSH, null, "m");
+    }
+    @JavascriptInterface public void remote(String mode) {
+      remoteMode = ("dos".equals(mode) || "uno".equals(mode)) ? mode : "off";
     }
     @JavascriptInterface public void keep(final boolean on) {
       runOnUiThread(new Runnable() { public void run() {
