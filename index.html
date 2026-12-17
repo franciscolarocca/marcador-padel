@@ -215,10 +215,11 @@ header,.note{display:none}
     <div class="fld"><label for="j10">Pareja 2</label><input id="j10" maxlength="18" autocomplete="off" placeholder="Jugador 1" aria-label="Jugador 1 equipo de abajo"><input id="j11" maxlength="18" autocomplete="off" placeholder="Jugador 2" aria-label="Jugador 2 equipo de abajo"></div>
   </div>
   <div class="fld">Estilo<div class="seg" id="estilo"><button data-v="noche">Noche</button><button data-v="dia">Día (para el sol)</button></div></div>
-  <div class="fld">Cambio de lado<div class="seg" id="lado"><button data-v="manual">Manual (con botón)</button><button data-v="auto">Automático</button></div><span id="ladoTxt"></span></div>
+  <div class="fld">Cambio de lado<div class="seg" id="lado"><button data-v="manual">Manual (con botón)</button><button data-v="auto">Automático</button><button data-v="set">Al terminar el set</button></div><span id="ladoTxt"></span></div>
   <div class="fld" id="ctrlF" hidden>Control Bluetooth de fotos<div class="seg" id="ctrl"><button data-v="off">Apagado</button><button data-v="dos">Dos botones</button><button data-v="uno">Un botón</button></div><span id="ctrlTxt"></span></div>
+  <div class="fld">Partido<div class="seg" id="best"><button data-v="3">Al mejor de 3</button><button data-v="5">Grand Slam · mejor de 5</button></div><span id="bestTxt"></span></div>
   <div class="fld">Juegos por set<div class="seg" id="mini"><button data-v="0">6 juegos</button><button data-v="1">Mini set · 4</button></div></div>
-  <div class="fld">Tercer set (si quedan 1 a 1)<div class="seg g2" id="decf"><button data-v="set">Set normal</button><button data-v="largo">Sin tie-break</button><button data-v="tbd">Tie-break a 7</button><button data-v="super">Súper tie-break</button></div><span id="decTxt"></span></div>
+  <div class="fld"><span id="decL">Tercer set (si quedan 1 a 1)</span><div class="seg g2" id="decf"><button data-v="set">Set normal</button><button data-v="largo">Sin tie-break</button><button data-v="tbd">Tie-break a 7</button><button data-v="super">Súper tie-break</button></div><span id="decTxt"></span></div>
   <div class="fld">En 40-40 (iguales)<div class="seg" id="adv"><button data-v="star">Star point</button><button data-v="oro">Punto de oro</button><button data-v="ilim">Sin límite</button></div><span id="advTxt"></span></div>
   <label class="tg"><span>Pantalla siempre encendida<small>Evita que el teléfono se bloquee durante el partido</small></span><input type="checkbox" id="awake"></label>
   <label class="tg"><span>Pantalla completa en horizontal<small>Al tocar la pantalla con el teléfono acostado</small></span><input type="checkbox" id="fs"></label>
@@ -262,7 +263,7 @@ try{LAND.addEventListener('change',e=>{if(!e.matches)exitFull()})}catch(e){}
 const LBL=['0','15','30','40'];
 const cfg0={sport:'padel',adv:'star',best:3,dec:'set',mini:false,names:['Nosotros','Ellos'],players:[['',''],['','']]};
 const TBN={tb7:'Tie-break',super:'Súper tie-break',tbd:'Tie-break decisivo'};
-const norm=()=>{if(!S.ps)S.ps=[0,0];const c=S.cfg;c.best=3;if(!c.dec)c.dec=c.stb===false?'set':'super';c.mini=!!c.mini;if(!S.cfg.players)S.cfg.players=[['',''],['','']];S.cfg.names=[0,1].map(t=>S.cfg.players[t].filter(Boolean).join(' / ')||'Pareja '+(t+1))};
+const norm=()=>{if(!S.ps)S.ps=[0,0];const c=S.cfg;c.best=c.best===5?5:3;if(!c.dec)c.dec=c.stb===false?'set':'super';c.mini=!!c.mini;if(!S.cfg.players)S.cfg.players=[['',''],['','']];S.cfg.names=[0,1].map(t=>S.cfg.players[t].filter(Boolean).join(' / ')||'Pareja '+(t+1))};
 const ORD=()=>S.flip?[1,0]:[0,1];
 const pName=(t,k)=>(S.cfg.players&&S.cfg.players[t][k])||('Jugador '+(k+1));
 function srvInfo(){
@@ -283,14 +284,16 @@ const load=d=>{
 };
 
 const setsWon=i=>S.sets.filter(s=>s.w===i).length;
-const need=()=>2;
-const decisive=()=>setsWon(0)===1&&setsWon(1)===1;
+const need=()=>S.cfg.best===5?3:2;
+const decisive=()=>setsWon(0)===need()-1&&setsWon(1)===need()-1;
+// Modo de cambio de lado: 'manual' (botón), 'auto' (juegos impares y cada 6 puntos del tie-break) o 'set' (solo al terminar cada set).
+const autoLado=()=>S.cfg.lado==='auto'||S.cfg.lado==='set';
 
 function endSet(i,t,sup){
   const s={g:sup?[i===0?1:0,i===1?1:0]:S.g.slice(),t,w:i,sup:!!sup};
   S.sets.push(s);
   S.g=[0,0];S.p=[0,0];S.tb=null;
-  if(!sup&&(s.g[0]+s.g[1])%2===1)S.chg=true;
+  if(S.cfg.lado==='set'||!sup&&(s.g[0]+s.g[1])%2===1)S.chg=true;
   if(setsWon(i)>=need()){S.win=i;S.chg=false;return}
   if(decisive()&&(S.cfg.dec==='super'||S.cfg.dec==='tbd')){S.tb=S.cfg.dec;S.tbSrv=S.srv}
 }
@@ -298,7 +301,7 @@ function gameWon(i){
   const j=1-i;S.g[i]++;S.p=[0,0];S.dc=0;S.ps[S.srv]=1-S.ps[S.srv];S.srv=1-S.srv;
   const a=S.g[i],b=S.g[j],G=S.cfg.mini?4:6;
   if(a>=G&&a-b>=2){endSet(i,null,false);return}
-  if((a+b)%2===1)S.chg=true;
+  if((a+b)%2===1&&S.cfg.lado!=='set')S.chg=true;
   if(a===G&&b===G&&!(decisive()&&S.cfg.dec==='largo')){S.tb='tb7';S.tbSrv=S.srv}
 }
 function point(i){
@@ -315,7 +318,7 @@ function point(i){
       S.srv=1-S.tbSrv;
       if(!sup)S.g[i]++;
       endSet(i,t,sup);
-    }else if((S.p[0]+S.p[1])%6===0)S.chg=true;
+    }else if((S.p[0]+S.p[1])%6===0&&S.cfg.lado!=='set')S.chg=true;
   }else{
     const d=S.p[0]===3&&S.p[1]===3&&dec();
     S.p[i]++;
@@ -323,7 +326,7 @@ function point(i){
     else{while(S.p[0]>3&&S.p[1]>3){S.p[0]--;S.p[1]--}if(S.p[0]===3&&S.p[1]===3)S.dc=(S.dc||0)+1}
   }
   try{navigator.vibrate&&navigator.vibrate(15)}catch(e){}
-  const af=S.chg&&S.cfg.lado==='auto'&&S.win===null;if(af)S.flip=!S.flip;
+  const af=S.chg&&autoLado()&&S.win===null;if(af)S.flip=!S.flip;
   render();save();announce(i,pv);if(af)spin();
 }
 function say(t){
@@ -337,7 +340,7 @@ function say(t){
     sp.speak(u)}catch(e){}
 }
 function announce(i,pv){
-  const n=S.cfg.names,si=srvInfo(),sq=si?` Saca ${si.who}.`:'',au=S.cfg.lado==='auto',cl=S.chg&&au?' Cambio de lado.':'';
+  const n=S.cfg.names,si=srvInfo(),sq=si?` Saca ${si.who}.`:'',au=autoLado(),cl=S.chg&&au?' Cambio de lado.':'';
   const[A,B]=[0,1];
   if(S.win!==null){say('Fin del partido. '+S.sets.map(s=>{const v=s.sup?s.t:s.g;return`${v[A]} a ${v[B]}`}).join(', ')+'.');return}
   if(S.sets.length>pv.s){const s=S.sets[S.sets.length-1];say(`Set terminado, ${s.g[A]} a ${s.g[B]}. Sets, ${setsWon(A)} a ${setsWon(B)}.`+(S.tb?` ${TBN[S.tb]}.`:'')+cl+sq);return}
@@ -376,7 +379,7 @@ function setStatus(lbl){
   const k=S.sets.length+1,[a,b]=S.g,cl=S.chg?'Cambio de lado · ':'';
   if(!S.tb&&a+b===0&&S.p[0]+S.p[1]===0)return cl+(k===1?'Empieza el partido':'Empieza el set '+k)+' · elijan quién saca';
   if(lbl)return cl+lbl;
-  return cl+'Set '+k+(k===3&&S.cfg.dec==='largo'?' · sin tie-break':'');
+  return cl+'Set '+k+(k===S.cfg.best&&S.cfg.dec==='largo'?' · sin tie-break':'');
 }
 function clockTxt(){
   const ms=(S.win!==null&&S.t1?S.t1:Date.now())-S.t0,m=Math.max(0,Math.floor(ms/60000)),h=Math.floor(m/60);
@@ -393,9 +396,9 @@ function render(){
   ab.hidden=!deu||S.cfg.adv==='oro';
   if(!ab.hidden)ab.innerHTML='Ventajas '+(S.cfg.adv==='star'?[0,1].map(k=>`<i class="${k<Math.min(pl,2)?'on':''}"></i>`).join(''):pl);
   else if(S.chg&&S.win===null){ab.hidden=false;ab.textContent='Cambio de lado'}
-  $('mode').textContent='Pádel · al mejor de 3'+(S.cfg.mini?' · mini sets':'');
+  $('mode').textContent=(S.cfg.best===5?'Pádel · Grand Slam · al mejor de 5':'Pádel · al mejor de 3')+(S.cfg.mini?' · mini sets':'');
   $('note').textContent=S.ex?'Partido de ejemplo. Abre Ajustes y toca Nuevo partido para empezar el tuyo.':'Toca la mitad de la pista del equipo que gana el punto.';
-  $('flip').classList.toggle('y',!!S.chg&&S.win===null);$('flip').hidden=S.cfg.lado==='auto';document.querySelector('.bar').classList.toggle('tres',S.cfg.lado==='auto');
+  $('flip').classList.toggle('y',!!S.chg&&S.win===null);$('flip').hidden=autoLado();document.querySelector('.bar').classList.toggle('tres',autoLado());
   $('board').innerHTML=[0,1].map(i=>`<div class="row">
     <div class="name"><i class="srv ${S.srv===i&&S.win===null?'on':''}"></i><span>${esc(n[i])}</span></div>
     <div class="pts">${S.win!==null?'':L[i]}</div>
@@ -420,7 +423,7 @@ function fx(i,e){
   f.classList.remove('go');void f.offsetWidth;f.classList.add('go');
 }
 [0,1].forEach(k=>$('h'+k).addEventListener('click',e=>{fx(k,e);point(ORD()[k])}));
-const undo=()=>{if(!H.length)return;const f=!!S.flip,c=S.cfg;S=JSON.parse(H.pop());S.cfg=c;if(S.cfg.lado!=='auto')S.flip=f;norm();render();save();ctrlSync()};
+const undo=()=>{if(!H.length)return;const f=!!S.flip,c=S.cfg;S=JSON.parse(H.pop());S.cfg=c;if(!autoLado())S.flip=f;norm();render();save();ctrlSync()};
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),1300)}
 const hasRemote=()=>!!(window.Android&&typeof Android.remote==='function');
 function ctrlSync(){if(hasRemote())try{Android.remote(S.cfg.ctrl||'off')}catch(e){}}
@@ -455,8 +458,12 @@ $('newm').onclick=()=>{
 function syncSheet(){
   const c=S.cfg;
   [0,1].forEach(t=>[0,1].forEach(k=>{$('j'+t+k).value=c.players[t][k]}));
-  document.querySelectorAll('#lado button').forEach(b=>b.classList.toggle('on',b.dataset.v===(c.lado==='auto'?'auto':'manual')));
-  $('ladoTxt').textContent=c.lado==='auto'?'La pista gira sola cada vez que corresponde cambiar de lado.':'Aparece el botón Cambiar lado; se pone amarillo cuando corresponde.';
+  document.querySelectorAll('#lado button').forEach(b=>b.classList.toggle('on',b.dataset.v===(c.lado==='auto'||c.lado==='set'?c.lado:'manual')));
+  $('ladoTxt').textContent=c.lado==='auto'?'La pista gira sola cada vez que corresponde cambiar de lado (juegos impares y cada 6 puntos del tie-break).':c.lado==='set'?'La pista gira sola solo al terminar cada set.':'Aparece el botón Cambiar lado; se pone amarillo cuando corresponde.';
+  document.querySelectorAll('#best button').forEach(b=>b.classList.toggle('on',+b.dataset.v===c.best));
+  $('bestTxt').textContent=c.best===5?'Gana la pareja que llega a 3 sets.':'Gana la pareja que llega a 2 sets.';
+  const dn=c.best===5?'quinto':'tercer',DN=c.best===5?'Quinto':'Tercer';
+  $('decL').textContent=c.best===5?'Quinto set (si quedan 2 a 2)':'Tercer set (si quedan 1 a 1)';
   $('ctrlF').hidden=!hasRemote();
   document.querySelectorAll('#ctrl button').forEach(b=>b.classList.toggle('on',b.dataset.v===(c.ctrl||'off')));
   $('ctrlTxt').textContent={off:'Los botones de volumen funcionan normal.',dos:'Botón grande (volumen +): Pareja 1. Botón chico (Enter) o volumen −: Pareja 2. Aunque cambien de lado, cada botón sigue con su pareja. Mantener apretado: deshacer.',uno:'Cualquier botón. 1 toque: Pareja 1. 2 toques rápidos: Pareja 2. Mantener apretado: deshacer.'}[c.ctrl||'off']+(c.ctrl&&c.ctrl!=='off'?' Los botones de volumen del teléfono también anotan.':'');
@@ -464,7 +471,7 @@ function syncSheet(){
   document.querySelectorAll('#estilo button').forEach(b=>b.classList.toggle('on',b.dataset.v===(c.estilo==='dia'?'dia':'noche')));
   document.querySelectorAll('#mini button').forEach(b=>b.classList.toggle('on',+b.dataset.v===+c.mini));
   document.querySelectorAll('#decf button').forEach(b=>b.classList.toggle('on',b.dataset.v===c.dec));
-  $('decTxt').textContent={set:'Se juega un tercer set completo, con tie-break en '+(c.mini?'4-4':'6-6')+'.',largo:'Tercer set sin tie-break: se sigue hasta sacar 2 juegos de diferencia.',tbd:'El tercer set se reemplaza por un tie-break a 7 puntos, diferencia de 2.',super:'El tercer set se reemplaza por un tie-break a 10 puntos, diferencia de 2.'}[c.dec];
+  $('decTxt').textContent={set:'Se juega un '+dn+' set completo, con tie-break en '+(c.mini?'4-4':'6-6')+'.',largo:DN+' set sin tie-break: se sigue hasta sacar 2 juegos de diferencia.',tbd:'El '+dn+' set se reemplaza por un tie-break a 7 puntos, diferencia de 2.',super:'El '+dn+' set se reemplaza por un tie-break a 10 puntos, diferencia de 2.'}[c.dec];
   document.querySelectorAll('#adv button').forEach(b=>b.classList.toggle('on',b.dataset.v===c.adv));
   $('advTxt').textContent={star:'Reglamento FIP 2026: hasta 2 ventajas; al tercer iguales, punto decisivo.',oro:'El primer 40-40 ya se define con un solo punto.',ilim:'Ventajas sin límite, el sistema clásico.'}[c.adv];
 }
@@ -481,6 +488,7 @@ $('fs').onchange=e=>{S.cfg.fs=e.target.checked;save();if(!S.cfg.fs)exitFull()};
 $('awake').onchange=e=>{S.cfg.awake=e.target.checked;save();if(S.cfg.awake)awake();else sleepOk()};
 $('estilo').addEventListener('click',e=>{const v=e.target.dataset.v;if(!v)return;S.cfg.estilo=v;syncSheet();render();save()});
 $('mini').addEventListener('click',e=>{const v=e.target.dataset.v;if(v==null)return;S.cfg.mini=v==='1';syncSheet();render();save()});
+$('best').addEventListener('click',e=>{const v=e.target.dataset.v;if(!v)return;S.cfg.best=+v;syncSheet();render();save()});
 $('decf').addEventListener('click',e=>{const v=e.target.dataset.v;if(!v)return;S.cfg.dec=v;syncSheet();render();save()});
 $('vozPts').onchange=e=>{S.cfg.vozPts=e.target.checked;save();if(S.cfg.vozPts)say('15 a 0.')};
 $('voz').onchange=e=>{S.cfg.voz=e.target.checked;$('vozPts').disabled=!S.cfg.voz;save();if(S.cfg.voz){const[A,B]=[0,1];say(`${S.g[A]} a ${S.g[B]}.`)}};
@@ -492,7 +500,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 
 <script>
 // Versión publicada. Al subir un cambio se incrementa acá y en version.json.
-const VER='21';
+const VER='22';
 // Al abrir la app o volver a ella, se fija si hay una versión nueva y recarga (el partido queda guardado).
 function checkUpdate(){
   if(location.protocol!=='https:'||document.visibilityState!=='visible')return;
