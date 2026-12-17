@@ -100,7 +100,11 @@ h1{font:800 30px/1.05 "Barlow Condensed",sans-serif;letter-spacing:-.01em;margin
 .board.slide .row:first-child{--dy:100%}.board.slide .row+.row{--dy:-100%}
 @keyframes rowIn{from{transform:translateY(var(--dy));opacity:.3}to{transform:none;opacity:1}}
 .status{display:flex;align-items:center;gap:8px}.status>span{flex:1;min-width:0}
-.clk{font:600 14px/1 "Barlow Condensed",sans-serif;color:#9aa3b2;letter-spacing:.04em;font-variant-numeric:tabular-nums}
+.clk{font:600 14px/1 "Barlow Condensed",sans-serif;color:#c2cbd8;letter-spacing:.04em;font-variant-numeric:tabular-nums;display:inline-flex;align-items:center;gap:6px;cursor:default}
+.clk.on::before{content:'';width:.5em;height:.5em;border-radius:50%;background:#e5484d;animation:recdot 1s steps(2,jump-none) infinite}
+@keyframes recdot{50%{opacity:.25}}
+.clkGo{font:700 14px/1 "Barlow Condensed",sans-serif;letter-spacing:.03em;color:#13240a;background:var(--ball);border:0;border-radius:999px;padding:6px 12px;cursor:pointer;flex:none;white-space:nowrap}
+.clkGo:active{transform:scale(.96)}
 [data-estilo=dia] .clk{color:#5b6576}
 button.b{font:600 16px Barlow,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--edge);border-radius:12px;min-height:50px;padding:0 10px;cursor:pointer}
 button.b:active{background:var(--edge)}
@@ -209,7 +213,7 @@ header,.note{display:none}
 }
 @media(orientation:landscape) and (min-height:621px){
 .app{gap:12px;column-gap:14px;padding-top:calc(12px + env(safe-area-inset-top,0px));padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
-.status{font-size:clamp(13px,1.9vh,20px);padding:4px 14px}.clk{font-size:clamp(13px,1.8vh,18px)}
+.status{font-size:clamp(14px,2.2vh,22px);padding:5px 14px}.clk{font-size:clamp(15px,2.6vh,24px)}.clkGo{font-size:clamp(14px,2.2vh,22px);padding:.35em .9em}
 .bar button.b{font-size:clamp(16px,2.6vh,26px)}
 .lab small{font-size:clamp(15px,3.2vh,32px)}
 .sv{font-size:clamp(13px,2.6vh,24px);padding:8px 16px}
@@ -432,11 +436,17 @@ function setStatus(lbl){
   return cl+'Set '+k+(k===S.cfg.best&&S.cfg.dec==='largo'?' · sin tie-break':'');
 }
 function clockTxt(){
-  const ms=(S.win!==null&&S.t1?S.t1:Date.now())-S.t0,m=Math.max(0,Math.floor(ms/60000)),h=Math.floor(m/60);
-  return h?h+' h '+String(m%60).padStart(2,'0')+' min':m+' min';
+  const sec=Math.max(0,Math.floor(((S.win!==null&&S.t1?S.t1:Date.now())-S.t0)/1000)),z=n=>String(n).padStart(2,'0');
+  return Math.floor(sec/3600)+':'+z(Math.floor(sec/60)%60)+':'+z(sec%60);
 }
 function tick(){const e=document.getElementById('clk');if(e&&S.t0){if(S.win!==null&&!S.t1)S.t1=Date.now();if(S.win===null)S.t1=0;e.textContent=clockTxt()}}
-setInterval(tick,15000);
+setInterval(tick,1000);
+// Reloj: se inicia con el botón (o solo, con el primer punto). Antes del primer punto, tocarlo lo vuelve a 0:00:00.
+document.addEventListener('click',e=>{
+  const go=e.target.closest('#clkGo'),c=e.target.closest('#clk');
+  if(go){S.t0=Date.now();S.t1=0;render();save();toast('Reloj en marcha')}
+  else if(c&&!H.length&&S.win===null){S.t0=Date.now();tick();save();toast('Reloj desde cero')}
+});
 // Tema del teléfono: la app de Android lo informa (Android.isDark); en el navegador se usa prefers-color-scheme.
 const OSC=matchMedia('(prefers-color-scheme: dark)');
 function sysDark(){try{if(window.Android&&typeof Android.isDark==='function')return !!Android.isDark()}catch(e){}return OSC.matches}
@@ -460,7 +470,7 @@ function render(){
   $('board').innerHTML=[0,1].map(i=>`<div class="row">
     <div class="name"><i class="srv ${S.srv===i&&S.win===null?'on':''}"></i><span>${esc(n[i])}</span></div>
     <div class="pts">${S.win!==null?'':L[i]}</div>
-    <div class="sets">${S.sets.map(s=>`<span class="set ${s.w===i?'w':''}">${s.sup?s.t[i]:s.g[i]}${s.t&&!s.sup&&s.w!==i?`<sup>${s.t[i]}</sup>`:''}</span>`).join('')}${S.win===null&&(!S.tb||S.tb==='tb7')?`<span class="set cur">${S.g[i]}</span>`:''}</div></div>`).join('')+`<div class="status"><span>${esc(setStatus(L[2]))}</span>${S.t0?'<b class="clk" id="clk"></b>':''}</div>`;tick();
+    <div class="sets">${S.sets.map(s=>`<span class="set ${s.w===i?'w':''}">${s.sup?s.t[i]:s.g[i]}${s.t&&!s.sup&&s.w!==i?`<sup>${s.t[i]}</sup>`:''}</span>`).join('')}${S.win===null&&(!S.tb||S.tb==='tb7')?`<span class="set cur">${S.g[i]}</span>`:''}</div></div>`).join('')+`<div class="status"><span>${esc(setStatus(L[2]))}</span>${S.t0?`<b class="clk${S.win===null?' on':''}" id="clk"${!H.length&&S.win===null?' role="button" title="Tocar para volver a cero"':''}></b>`:'<button class="clkGo" id="clkGo">▶ Iniciar reloj</button>'}</div>`;tick();
   const si=srvInfo();
   [0,1].forEach(k=>{const i=ORD()[k];$('p'+k).textContent=S.win!==null?'':L[i];$('n'+k).textContent=n[i];
     const e=$('s'+k);e.hidden=!si||si.t!==i;if(si&&si.t===i)e.textContent='Saca '+si.who+' · '+si.side});
@@ -585,7 +595,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 
 <script>
 // Versión publicada. Al subir un cambio se incrementa acá y en version.json.
-const VER='24';
+const VER='25';
 // Al abrir la app o volver a ella, se fija si hay una versión nueva y recarga (el partido queda guardado).
 function checkUpdate(){
   if(location.protocol!=='https:'||document.visibilityState!=='visible')return;
