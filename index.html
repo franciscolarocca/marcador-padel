@@ -318,7 +318,7 @@ function say(t){
 }
 function announce(i,pv){
   const n=S.cfg.names,si=srvInfo(),sq=si?` Saca ${si.who}.`:'',cl=S.chg?' Cambio de lado.':'';
-  const[A,B]=ORD();
+  const[A,B]=[0,1];
   if(S.win!==null){say('Fin del partido. '+S.sets.map(s=>{const v=s.sup?s.t:s.g;return`${v[A]} a ${v[B]}`}).join(', ')+'.');return}
   if(S.sets.length>pv.s){const s=S.sets[S.sets.length-1];say(`Set terminado, ${s.g[A]} a ${s.g[B]}. Sets, ${setsWon(A)} a ${setsWon(B)}.`+(S.tb?` ${TBN[S.tb]}.`:'')+cl+sq);return}
   if(S.g[0]+S.g[1]>pv.g)say(`${S.g[A]} a ${S.g[B]}.`+(S.tb==='tb7'?' Tie-break.':'')+cl+sq);
@@ -380,7 +380,7 @@ function render(){
   const d=$('done');d.hidden=S.win===null;
   if(S.win!==null){
     $('dw').textContent='Ganan '+n[S.win];
-    const[A,B]=ORD();
+    const[A,B]=[0,1];
     $('ds').textContent=S.sets.map(s=>s.sup?`${s.t[A]}-${s.t[B]}`:`${s.g[A]}-${s.g[B]}`).join('  ');
   }
 }
@@ -454,7 +454,7 @@ $('awake').onchange=e=>{S.cfg.awake=e.target.checked;save();if(S.cfg.awake)awake
 $('estilo').addEventListener('click',e=>{const v=e.target.dataset.v;if(!v)return;S.cfg.estilo=v;syncSheet();render();save()});
 $('mini').addEventListener('click',e=>{const v=e.target.dataset.v;if(v==null)return;S.cfg.mini=v==='1';syncSheet();render();save()});
 $('decf').addEventListener('click',e=>{const v=e.target.dataset.v;if(!v)return;S.cfg.dec=v;syncSheet();render();save()});
-$('voz').onchange=e=>{S.cfg.voz=e.target.checked;save();if(S.cfg.voz){const[A,B]=ORD();say(`${S.g[A]} a ${S.g[B]}.`)}};
+$('voz').onchange=e=>{S.cfg.voz=e.target.checked;save();if(S.cfg.voz){const[A,B]=[0,1];say(`${S.g[A]} a ${S.g[B]}.`)}};
 const start=d=>{load(d);norm();ctrlSync();if(window.Android)Android.keep(S.cfg.awake!==false);if(S.cfg.sport==='tenis')S.cfg.adv='star';if(!S.cfg.adv)S.cfg.adv='star';S.cfg.sport='padel';render();if(S.cfg.awake!==false&&'wakeLock' in navigator)natLock()};
 window.claude?.hot?.snapshot?.(()=>({S,H}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
