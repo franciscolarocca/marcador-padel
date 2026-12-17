@@ -222,6 +222,7 @@ header,.note{display:none}
   <label class="tg"><span>Pantalla siempre encendida<small>Evita que el teléfono se bloquee durante el partido</small></span><input type="checkbox" id="awake"></label>
   <label class="tg"><span>Pantalla completa en horizontal<small>Al tocar la pantalla con el teléfono acostado</small></span><input type="checkbox" id="fs"></label>
   <label class="tg"><span>Cantar el marcador<small>Dice el resultado en voz alta al ganar cada juego</small></span><input type="checkbox" id="voz"></label>
+  <label class="tg"><span>Cantar cada punto<small>Dice el tanteo después de cada punto: 15 a 0, 30 iguales…</small></span><input type="checkbox" id="vozPts"></label>
   <p class="note" style="margin:0">Los nombres y el saque se cambian en cualquier momento. El resto de reglas se aplican desde el siguiente juego.</p>
   <div class="two"><button class="b" id="newm">Nuevo partido</button><button class="b y" id="close">Listo</button></div>
 </div></div>
@@ -344,6 +345,10 @@ function announce(i,pv){
   else if(!S.tb&&S.p[0]===3&&S.p[1]===3&&dec())say('Iguales. Punto de oro.');
   else if(!S.tb&&S.p[0]===3&&S.p[1]===3&&(S.dc||0)>=1)say('Iguales.');
   else if(S.chg&&au)say(`${S.p[A]} a ${S.p[B]}. Cambio de lado.`);
+  else if(S.cfg.vozPts){
+    if(S.tb)say(`${S.p[A]} a ${S.p[B]}.`);
+    else{const L=['0','15','30','40'];say(S.p[0]===S.p[1]?`${L[S.p[0]]} iguales.`:`${L[S.p[A]]} a ${L[S.p[B]]}.`)}
+  }
 }
 function ptLabels(){
   const[a,b]=S.p;
@@ -450,7 +455,7 @@ function syncSheet(){
   $('ctrlF').hidden=!hasRemote();
   document.querySelectorAll('#ctrl button').forEach(b=>b.classList.toggle('on',b.dataset.v===(c.ctrl||'off')));
   $('ctrlTxt').textContent={off:'Los botones de volumen funcionan normal.',dos:'Botón grande (volumen +): Pareja 1. Botón chico (Enter) o volumen −: Pareja 2. Aunque cambien de lado, cada botón sigue con su pareja. Mantener apretado: deshacer.',uno:'Cualquier botón. 1 toque: Pareja 1. 2 toques rápidos: Pareja 2. Mantener apretado: deshacer.'}[c.ctrl||'off']+(c.ctrl&&c.ctrl!=='off'?' Los botones de volumen del teléfono también anotan.':'');
-  $('voz').checked=c.voz!==false;$('awake').checked=c.awake!==false;$('fs').checked=c.fs!==false;
+  $('voz').checked=c.voz!==false;$('vozPts').checked=!!c.vozPts;$('vozPts').disabled=c.voz===false;$('awake').checked=c.awake!==false;$('fs').checked=c.fs!==false;
   document.querySelectorAll('#estilo button').forEach(b=>b.classList.toggle('on',b.dataset.v===(c.estilo==='dia'?'dia':'noche')));
   document.querySelectorAll('#mini button').forEach(b=>b.classList.toggle('on',+b.dataset.v===+c.mini));
   document.querySelectorAll('#decf button').forEach(b=>b.classList.toggle('on',b.dataset.v===c.dec));
@@ -472,7 +477,8 @@ $('awake').onchange=e=>{S.cfg.awake=e.target.checked;save();if(S.cfg.awake)awake
 $('estilo').addEventListener('click',e=>{const v=e.target.dataset.v;if(!v)return;S.cfg.estilo=v;syncSheet();render();save()});
 $('mini').addEventListener('click',e=>{const v=e.target.dataset.v;if(v==null)return;S.cfg.mini=v==='1';syncSheet();render();save()});
 $('decf').addEventListener('click',e=>{const v=e.target.dataset.v;if(!v)return;S.cfg.dec=v;syncSheet();render();save()});
-$('voz').onchange=e=>{S.cfg.voz=e.target.checked;save();if(S.cfg.voz){const[A,B]=[0,1];say(`${S.g[A]} a ${S.g[B]}.`)}};
+$('vozPts').onchange=e=>{S.cfg.vozPts=e.target.checked;save();if(S.cfg.vozPts)say('15 a 0.')};
+$('voz').onchange=e=>{S.cfg.voz=e.target.checked;$('vozPts').disabled=!S.cfg.voz;save();if(S.cfg.voz){const[A,B]=[0,1];say(`${S.g[A]} a ${S.g[B]}.`)}};
 const start=d=>{load(d);norm();ctrlSync();if(window.Android)Android.keep(S.cfg.awake!==false);if(S.cfg.sport==='tenis')S.cfg.adv='star';if(!S.cfg.adv)S.cfg.adv='star';S.cfg.sport='padel';render();if(S.cfg.awake!==false&&'wakeLock' in navigator)natLock()};
 window.claude?.hot?.snapshot?.(()=>({S,H}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
@@ -481,7 +487,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 
 <script>
 // Versión publicada. Al subir un cambio se incrementa acá y en version.json.
-const VER='16';
+const VER='17';
 // Al abrir la app o volver a ella, se fija si hay una versión nueva y recarga (el partido queda guardado).
 function checkUpdate(){
   if(location.protocol!=='https:'||document.visibilityState!=='visible')return;
