@@ -420,7 +420,7 @@ function fx(i,e){
   f.classList.remove('go');void f.offsetWidth;f.classList.add('go');
 }
 [0,1].forEach(k=>$('h'+k).addEventListener('click',e=>{fx(k,e);point(ORD()[k])}));
-const undo=()=>{if(!H.length)return;const f=!!S.flip;S=JSON.parse(H.pop());if(S.cfg.lado!=='auto')S.flip=f;norm();render();save();ctrlSync()};
+const undo=()=>{if(!H.length)return;const f=!!S.flip,c=S.cfg;S=JSON.parse(H.pop());S.cfg=c;if(S.cfg.lado!=='auto')S.flip=f;norm();render();save();ctrlSync()};
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),1300)}
 const hasRemote=()=>!!(window.Android&&typeof Android.remote==='function');
 function ctrlSync(){if(hasRemote())try{Android.remote(S.cfg.ctrl||'off')}catch(e){}}
@@ -492,7 +492,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 
 <script>
 // Versión publicada. Al subir un cambio se incrementa acá y en version.json.
-const VER='20';
+const VER='21';
 // Al abrir la app o volver a ella, se fija si hay una versión nueva y recarga (el partido queda guardado).
 function checkUpdate(){
   if(location.protocol!=='https:'||document.visibilityState!=='visible')return;
