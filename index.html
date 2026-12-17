@@ -249,6 +249,10 @@ header,.note{display:none}
  <div class="ajHead"><h2 id="ajT">Ajustes</h2><button class="b y" id="close">Listo</button></div>
  <div class="ajBody">
   <div class="col">
+   <section class="grp"><h3>Torneo</h3><div class="card">
+    <button class="b y" id="torOpen">Torneo Americano</button>
+    <p class="hint" id="torTxt">De 4 a 24 jugadores. Las parejas rotan en cada ronda y la app lleva la tabla.</p>
+   </div></section>
    <section class="grp"><h3>Jugadores</h3><div class="card">
     <div class="pair"><label for="j00">Pareja 1</label><input id="j00" maxlength="18" autocomplete="off" placeholder="Jugador 1" aria-label="Pareja 1, jugador 1"><input id="j01" maxlength="18" autocomplete="off" placeholder="Jugador 2" aria-label="Pareja 1, jugador 2"></div>
     <div class="pair"><label for="j10">Pareja 2</label><input id="j10" maxlength="18" autocomplete="off" placeholder="Jugador 1" aria-label="Pareja 2, jugador 1"><input id="j11" maxlength="18" autocomplete="off" placeholder="Jugador 2" aria-label="Pareja 2, jugador 2"></div>
@@ -592,10 +596,11 @@ window.claude?.hot?.snapshot?.(()=>({S,H}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
+<script src="americano.js"></script>
 
 <script>
 // Versión publicada. Al subir un cambio se incrementa acá y en version.json.
-const VER='25';
+const VER='26';
 // Al abrir la app o volver a ella, se fija si hay una versión nueva y recarga (el partido queda guardado).
 function checkUpdate(){
   if(location.protocol!=='https:'||document.visibilityState!=='visible')return;

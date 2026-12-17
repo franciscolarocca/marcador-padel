@@ -10,6 +10,7 @@ Marcador para anotar partidos de pádel desde el teléfono, sin publicidad.
 | Archivo | Qué es |
 |---|---|
 | `index.html` | Todo el marcador (HTML + CSS + JS en un archivo) |
+| `americano.js` | Torneo Americano y Mexicano (se abre desde Ajustes) |
 | `sw.js`, `manifest.webmanifest` | Funciona sin conexión e instalable |
 | `fonts/`, `fonts.css` | Fuente Barlow incluida (sin depender de Google) |
 | `android/` | Código del APK (WebView + voz nativa + pantalla siempre encendida) |
@@ -31,3 +32,5 @@ En cada cambio subir el número de versión en tres lugares: `VER` en `index.htm
 Ajustes muestra los tres primeros números de la app más `VER`.
 
 Solo hace falta un APK nuevo si se cambia algo de `android/` (ver `android/build.sh`). La clave de firma **no** está en el repositorio; sin la misma clave, Android no deja instalar la actualización encima.
+
+Prueba del sorteo del torneo: `node test/americano.test.js`.
