@@ -161,6 +161,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
   @Override public void onConfigurationChanged(android.content.res.Configuration c) {
     super.onConfigurationChanged(c);
     immersive();
+    if (web != null) web.evaluateJavascript("window.temaSistema&&temaSistema()", null); // cambió el modo oscuro
     h.postDelayed(new Runnable() { public void run() { immersive(); } }, 300);
   }
 
@@ -179,6 +180,11 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
   class Bridge {
     @JavascriptInterface public void speak(String t) {
       if (tts != null && ttsOk) tts.speak(t, TextToSpeech.QUEUE_FLUSH, null, "m");
+    }
+    // true si el teléfono está en modo oscuro (para el estilo "Automático").
+    @JavascriptInterface public boolean isDark() {
+      int m = getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK;
+      return m == android.content.res.Configuration.UI_MODE_NIGHT_YES;
     }
     @JavascriptInterface public void remote(String mode) {
       remoteMode = ("dos".equals(mode) || "uno".equals(mode)) ? mode : "off";

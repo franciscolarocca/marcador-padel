@@ -215,7 +215,7 @@ header,.note{display:none}
     <div class="fld"><label for="j00">Pareja 1</label><input id="j00" maxlength="18" autocomplete="off" placeholder="Jugador 1" aria-label="Jugador 1 equipo de arriba"><input id="j01" maxlength="18" autocomplete="off" placeholder="Jugador 2" aria-label="Jugador 2 equipo de arriba"></div>
     <div class="fld"><label for="j10">Pareja 2</label><input id="j10" maxlength="18" autocomplete="off" placeholder="Jugador 1" aria-label="Jugador 1 equipo de abajo"><input id="j11" maxlength="18" autocomplete="off" placeholder="Jugador 2" aria-label="Jugador 2 equipo de abajo"></div>
   </div>
-  <div class="fld">Estilo<div class="seg" id="estilo"><button data-v="noche">Noche</button><button data-v="dia">Día (para el sol)</button></div></div>
+  <div class="fld">Estilo<div class="seg" id="estilo"><button data-v="noche">Noche</button><button data-v="dia">Día (para el sol)</button><button data-v="auto">Automático</button></div><span id="estiloTxt"></span></div>
   <div class="fld">Cambio de lado<div class="seg" id="lado"><button data-v="manual">Manual (con botón)</button><button data-v="auto">Automático</button><button data-v="set">Al terminar el set</button></div><span id="ladoTxt"></span></div>
   <div class="fld" id="ctrlF" hidden>Control Bluetooth de fotos<div class="seg" id="ctrl"><button data-v="off">Apagado</button><button data-v="dos">Dos botones</button><button data-v="uno">Un botón</button></div><span id="ctrlTxt"></span></div>
   <div class="fld">Partido<div class="seg" id="best"><button data-v="3">Al mejor de 3</button><button data-v="5">Grand Slam · al mejor de 5</button></div><span id="bestTxt"></span></div>
@@ -389,9 +389,16 @@ function clockTxt(){
 }
 function tick(){const e=document.getElementById('clk');if(e&&S.t0){if(S.win!==null&&!S.t1)S.t1=Date.now();if(S.win===null)S.t1=0;e.textContent=clockTxt()}}
 setInterval(tick,15000);
+// Tema del teléfono: la app de Android lo informa (Android.isDark); en el navegador se usa prefers-color-scheme.
+const OSC=matchMedia('(prefers-color-scheme: dark)');
+function sysDark(){try{if(window.Android&&typeof Android.isDark==='function')return !!Android.isDark()}catch(e){}return OSC.matches}
+function estiloActual(){const e=S.cfg.estilo;return e==='auto'?(sysDark()?'noche':'dia'):e==='dia'?'dia':'noche'}
+window.temaSistema=()=>{if(S&&S.cfg.estilo==='auto'){render();if(!$('sheet').hidden)syncSheet()}};
+try{OSC.addEventListener('change',()=>window.temaSistema())}catch(e){}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')window.temaSistema()});
 function render(){
   const L=ptLabels(),n=S.cfg.names;
-  document.documentElement.dataset.estilo=S.cfg.estilo==='dia'?'dia':'noche';
+  document.documentElement.dataset.estilo=estiloActual();
   const deu=!S.tb&&S.win===null&&S.p[0]>=3&&S.p[1]>=3,gold=deu&&S.p[0]===S.p[1]&&dec();
   $('court').classList.toggle('gold',gold);
   const ab=$('advb'),dc=S.dc||0,pl=deu?(S.p[0]===S.p[1]?Math.max(0,dc-1):dc):0;
@@ -468,7 +475,8 @@ function syncSheet(){
   document.querySelectorAll('#ctrl button').forEach(b=>b.classList.toggle('on',b.dataset.v===(c.ctrl||'off')));
   $('ctrlTxt').textContent={off:'Los botones de volumen funcionan normal.',dos:'Botón grande (volumen +): Pareja 1. Botón chico (Enter) o volumen −: Pareja 2. Aunque cambien de lado, cada botón sigue con su pareja. Mantener apretado: deshacer.',uno:'Cualquier botón. 1 toque: Pareja 1. 2 toques rápidos: Pareja 2. Mantener apretado: deshacer.'}[c.ctrl||'off']+(c.ctrl&&c.ctrl!=='off'?' Los botones de volumen del teléfono también anotan.':'');
   $('voz').checked=c.voz!==false;$('vozPts').checked=!!c.vozPts;$('vozPts').disabled=c.voz===false;$('awake').checked=c.awake!==false;$('fs').checked=c.fs!==false;
-  document.querySelectorAll('#estilo button').forEach(b=>b.classList.toggle('on',b.dataset.v===(c.estilo==='dia'?'dia':'noche')));
+  document.querySelectorAll('#estilo button').forEach(b=>b.classList.toggle('on',b.dataset.v===(c.estilo==='dia'||c.estilo==='auto'?c.estilo:'noche')));
+  $('estiloTxt').textContent=c.estilo==='auto'?'Sigue el modo oscuro del teléfono. Ahora: '+(estiloActual()==='dia'?'día':'noche')+'.':'';
   document.querySelectorAll('#mini button').forEach(b=>b.classList.toggle('on',+b.dataset.v===+c.mini));
   document.querySelectorAll('#decf button').forEach(b=>b.classList.toggle('on',b.dataset.v===c.dec));
   const g5=c.best===5,uS=g5?'quinto set':'tercer set',US=g5?'Quinto set':'Tercer set';
@@ -504,7 +512,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 
 <script>
 // Versión publicada. Al subir un cambio se incrementa acá y en version.json.
-const VER='22';
+const VER='23';
 // Al abrir la app o volver a ella, se fija si hay una versión nueva y recarga (el partido queda guardado).
 function checkUpdate(){
   if(location.protocol!=='https:'||document.visibilityState!=='visible')return;
