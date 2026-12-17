@@ -430,7 +430,7 @@ function syncSheet(){
   $('ladoTxt').textContent=c.lado==='auto'?'La pista gira sola cada vez que corresponde cambiar de lado.':'Aparece el botón Cambiar lado; se pone amarillo cuando corresponde.';
   $('ctrlF').hidden=!hasRemote();
   document.querySelectorAll('#ctrl button').forEach(b=>b.classList.toggle('on',b.dataset.v===(c.ctrl||'off')));
-  $('ctrlTxt').textContent={off:'Los botones de volumen funcionan normal.',dos:'Volumen + suma a la pareja de arriba (izquierda en horizontal); volumen − a la de abajo (derecha). Mantener apretado: deshacer.',uno:'1 toque: pareja de arriba (izquierda). 2 toques rápidos: pareja de abajo (derecha). Mantener apretado: deshacer.'}[c.ctrl||'off']+(c.ctrl&&c.ctrl!=='off'?' Los botones de volumen del teléfono también anotan.':'');
+  $('ctrlTxt').textContent={off:'Los botones de volumen funcionan normal.',dos:'Botón grande (volumen +): pareja de arriba (izquierda en horizontal). Botón chico (Enter) o volumen −: pareja de abajo (derecha). Mantener apretado: deshacer.',uno:'Cualquier botón. 1 toque: pareja de arriba (izquierda). 2 toques rápidos: pareja de abajo (derecha). Mantener apretado: deshacer.'}[c.ctrl||'off']+(c.ctrl&&c.ctrl!=='off'?' Los botones de volumen del teléfono también anotan.':'');
   $('voz').checked=c.voz!==false;$('awake').checked=c.awake!==false;$('fs').checked=c.fs!==false;
   document.querySelectorAll('#estilo button').forEach(b=>b.classList.toggle('on',b.dataset.v===(c.estilo==='dia'?'dia':'noche')));
   document.querySelectorAll('#mini button').forEach(b=>b.classList.toggle('on',+b.dataset.v===+c.mini));

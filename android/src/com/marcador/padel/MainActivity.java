@@ -41,13 +41,23 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     if (web != null) web.evaluateJavascript("window.remoteKey&&remoteKey('" + k + "')", null);
   }
 
-  private static boolean isRemoteKey(int c) {
+  // Botón grande de los controles "Remote Shutter" (iOS) = volumen +; botón chico (Android) = Enter.
+  private static boolean isEnter(int c) {
+    return c == KeyEvent.KEYCODE_ENTER || c == KeyEvent.KEYCODE_NUMPAD_ENTER || c == KeyEvent.KEYCODE_DPAD_CENTER;
+  }
+  private static boolean isRemoteKey(KeyEvent e) {
+    int c = e.getKeyCode();
+    if (isEnter(c)) {
+      // El Enter del teclado de la pantalla (al escribir nombres) no cuenta: solo el de un aparato físico.
+      android.view.InputDevice d = e.getDevice();
+      return d != null && !d.isVirtual();
+    }
     return c == KeyEvent.KEYCODE_VOLUME_UP || c == KeyEvent.KEYCODE_VOLUME_DOWN || c == KeyEvent.KEYCODE_CAMERA;
   }
 
   @Override public boolean dispatchKeyEvent(KeyEvent e) {
     int c = e.getKeyCode();
-    if (!isRemoteKey(c) || "off".equals(remoteMode)) return super.dispatchKeyEvent(e);
+    if (!isRemoteKey(e) || "off".equals(remoteMode)) return super.dispatchKeyEvent(e);
     if (e.getAction() == KeyEvent.ACTION_DOWN) {
       if (e.getRepeatCount() == 0) {
         longFired = false;
@@ -61,7 +71,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
       h.removeCallbacks(longPress);
       if (longFired) return true;
       if ("dos".equals(remoteMode)) {
-        send(c == KeyEvent.KEYCODE_VOLUME_DOWN ? "b" : "a");
+        send(c == KeyEvent.KEYCODE_VOLUME_DOWN || isEnter(c) ? "b" : "a");
       } else {
         taps++;
         h.removeCallbacks(singleTap);
