@@ -368,7 +368,7 @@ function render(){
   $('mode').textContent='Pádel · al mejor de 3'+(S.cfg.mini?' · mini sets':'');
   $('note').textContent=S.ex?'Partido de ejemplo. Abre Ajustes y toca Nuevo partido para empezar el tuyo.':'Toca la mitad de la pista del equipo que gana el punto.';
   $('flip').classList.toggle('y',!!S.chg&&S.win===null);$('flip').hidden=S.cfg.lado==='auto';document.querySelector('.bar').classList.toggle('tres',S.cfg.lado==='auto');
-  $('board').innerHTML=ORD().map(i=>`<div class="row">
+  $('board').innerHTML=[0,1].map(i=>`<div class="row">
     <div class="name"><i class="srv ${S.srv===i&&S.win===null?'on':''}"></i><span>${esc(n[i])}</span></div>
     <div class="pts">${S.win!==null?'':L[i]}</div>
     <div class="sets">${S.sets.map(s=>`<span class="set ${s.w===i?'w':''}">${s.sup?s.t[i]:s.g[i]}${s.t&&!s.sup&&s.w!==i?`<sup>${s.t[i]}</sup>`:''}</span>`).join('')}${S.win===null&&(!S.tb||S.tb==='tb7')?`<span class="set cur">${S.g[i]}</span>`:''}</div></div>`).join('')+`<div class="status"><span>${esc(setStatus(L[2]))}</span>${S.t0?'<b class="clk" id="clk"></b>':''}</div>`;tick();
@@ -403,7 +403,7 @@ window.remoteKey=k=>{
   const v=k==='a'?0:1;if(S.win!==null)return;fx(v);point(ORD()[v]);
 };
 const spin=()=>{const c=$('court'),b=$('board'),k=LAND.matches?'slide':'spin';
-  c.classList.remove('spin','slide');b.classList.remove('slide');void c.offsetWidth;c.classList.add(k);if(k==='slide')b.classList.add('slide');
+  c.classList.remove('spin','slide');b.classList.remove('slide');void c.offsetWidth;c.classList.add(k);
   clearTimeout(spin.t);spin.t=setTimeout(()=>{c.classList.remove(k);b.classList.remove('slide')},600)};
 $('flip').onclick=()=>{S.flip=!S.flip;S.chg=false;render();save();spin()};
 $('undo').onclick=undo;$('dUndo').onclick=undo;
