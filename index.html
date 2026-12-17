@@ -322,6 +322,7 @@ function announce(i,pv){
   if(S.win!==null){say('Fin del partido. '+S.sets.map(s=>{const v=s.sup?s.t:s.g;return`${v[A]} a ${v[B]}`}).join(', ')+'.');return}
   if(S.sets.length>pv.s){const s=S.sets[S.sets.length-1];say(`Set terminado, ${s.g[A]} a ${s.g[B]}. Sets, ${setsWon(A)} a ${setsWon(B)}.`+(S.tb?` ${TBN[S.tb]}.`:'')+cl+sq);return}
   if(S.g[0]+S.g[1]>pv.g)say(`${S.g[A]} a ${S.g[B]}.`+(S.tb==='tb7'?' Tie-break.':'')+cl+sq);
+  else if(!S.tb&&S.p[0]>=3&&S.p[1]>=3&&Math.abs(S.p[0]-S.p[1])===1)say((S.p[0]>S.p[1]?0:1)===S.srv?'Ventaja al saque.':'Ventaja.');
   else if(!S.tb&&S.p[0]===3&&S.p[1]===3&&dec())say('Iguales. Punto de oro.');
   else if(S.chg)say(`${S.p[A]} a ${S.p[B]}. Cambio de lado.`);
 }
