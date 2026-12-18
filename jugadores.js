@@ -599,5 +599,9 @@ window.revisarRecibido=revisar;
 addEventListener('hashchange',revisar);
 if(document.readyState==='complete')revisar();else addEventListener('load',revisar);
 
-window.Jug={afterNew:()=>{if(me()||amigos().length)openJug()},openJug,openMe,openPerfil,openPass,encode,decode,leer,trozos,parte,_slim:slim,_fat:fat};
+// Para la pantalla de inicio: tu perfil, tus números y los íconos de cada jugador.
+function resumen(){const p=me(),L=p?misPartidos():[],A=sumar(L);let racha=0;for(const g of A.res){if(!g)break;racha++}
+  return{p,amigos:amigos().length,pj:A.pj,pg:A.pg,res:A.res,racha}}
+function avaDe(id){if(!id)return null;const p=me();if(p&&p.id===id)return avaP(p);const a=amigos().find(x=>x.id===id);return a?avaP(a):null}
+window.Jug={resumen,avaDe,ava:avaP,yo:r=>quienSoy(r,me()),afterNew:()=>{if(me()||amigos().length)openJug()},openJug,openMe,openPerfil,openPass,encode,decode,leer,trozos,parte,_slim:slim,_fat:fat};
 })();
