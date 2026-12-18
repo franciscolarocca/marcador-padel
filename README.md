@@ -5,6 +5,13 @@ Marcador para anotar partidos de pádel desde el teléfono, sin publicidad.
 - **Web:** https://franciscolarocca.github.io/marcador-padel/ (se puede instalar como app desde Chrome: menú ⋮ → *Agregar a pantalla principal*).
 - **APK de Android:** carga esa misma página, así que cada cambio que se sube acá llega solo al teléfono la próxima vez que se abre la app. Si no hay internet, usa la última versión guardada.
 
+## Estadísticas e historial
+
+- Cada punto queda registrado (quién ganó, quién sacaba, si era break point, set point, match point o punto de oro / star point). Con eso se calculan las estadísticas del partido, también por set.
+- Opcional, para cuando hay un anotador (Ajustes → Estadísticas → *Hay un anotador*, viene apagado): después de cada punto aparecen 4 botones sobre la barra de abajo para anotar winner o error no forzado por jugador. Si no se toca ninguno, desaparecen a los 6 segundos.
+- Los partidos terminados (y los que se dejan a medias al tocar *Nuevo partido*) se guardan en el teléfono (`localStorage`, clave `marcador-historial`).
+- PDF: se arma en el propio teléfono, sin librerías ni internet. En el navegador se descarga o se comparte; en la app de Android (0.2.5 en adelante) se guarda en Descargas con `Android.savePdf`. También está *Copiar resumen*.
+
 ## Estructura
 
 | Archivo | Qué es |
