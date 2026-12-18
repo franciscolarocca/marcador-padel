@@ -739,6 +739,8 @@ function showVer(apkNueva){
   if(a&&apkNueva&&!nueva)h+=' · la última';
   h+=' · Creado por Francisco La Rocca';
   if(nueva)h+=`<br><b>Hay una app más nueva (${apkNueva}).</b> Abrí en Chrome: <code>franciscolarocca.github.io/marcador-padel/Marcador-padel.apk</code> e instalala encima; no se pierde el partido.`;
+  // Desde la 0.2.5 la app se firma con otra clave: las anteriores hay que desinstalarlas primero.
+  if(nueva&&menor(a.n,[0,2,5]))h=h.replace(' e instalala encima; no se pierde el partido.','. Esta vez hay que <b>desinstalar la app vieja primero</b> (cambió la firma) y se pierde el partido guardado.');
   $('verTxt').innerHTML=h;
 }
 function loadVer(){
