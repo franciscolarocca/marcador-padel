@@ -578,8 +578,9 @@ document.addEventListener('click',e=>{
 // Tema del teléfono: la app de Android lo informa (Android.isDark); en el navegador se usa prefers-color-scheme.
 const OSC=matchMedia('(prefers-color-scheme: dark)');
 function sysDark(){try{if(window.Android&&typeof Android.isDark==='function')return !!Android.isDark()}catch(e){}return OSC.matches}
-function estiloActual(){const e=S.cfg.estilo;return e==='auto'?(sysDark()?'noche':'dia'):e==='dia'?'dia':'noche'}
-window.temaSistema=()=>{if(S&&S.cfg.estilo==='auto'){render();if(!$('sheet').hidden)syncSheet()}};
+// Si nunca se eligió, es Automático: de día claro y de noche oscuro, como el teléfono.
+function estiloActual(){const e=S.cfg.estilo;return e!=='dia'&&e!=='noche'?(sysDark()?'noche':'dia'):e==='dia'?'dia':'noche'}
+window.temaSistema=()=>{if(S&&S.cfg.estilo!=='dia'&&S.cfg.estilo!=='noche'){render();if(!$('sheet').hidden)syncSheet()}};
 try{OSC.addEventListener('change',()=>window.temaSistema())}catch(e){}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')window.temaSistema()});
 function render(){
@@ -772,8 +773,8 @@ function syncSheet(){
   $('ctrlTxt').textContent={off:'Los botones de volumen funcionan normal.',dos:'Botón grande (volumen +): Pareja 1. Botón chico (Enter) o volumen −: Pareja 2. Aunque cambien de lado, cada botón sigue con su pareja. Mantener apretado: deshacer.',uno:'Cualquier botón. 1 toque: Pareja 1. 2 toques rápidos: Pareja 2. Mantener apretado: deshacer.'}[c.ctrl||'off']+(c.ctrl&&c.ctrl!=='off'?' Los botones de volumen del teléfono también anotan.':'');
   $('voz').checked=c.voz!==false;$('vozPts').checked=!!c.vozPts;$('vozPts').disabled=c.voz===false;$('vozPress').checked=c.vozPress!==false;$('vozPress').disabled=c.voz===false;
   [0,1].forEach(t=>{$('col'+t).innerHTML=PAL.map(v=>`<button style="--sw:${v}" data-v="${v}" class="${pcol(t)===v?'on':''}" aria-label="Color ${v}"></button>`).join('')});$('awake').checked=c.awake!==false;$('fs').checked=c.fs!==false;
-  document.querySelectorAll('#estilo button').forEach(b=>b.classList.toggle('on',b.dataset.v===(c.estilo==='dia'||c.estilo==='auto'?c.estilo:'noche')));
-  $('estiloTxt').textContent=c.estilo==='auto'?'Sigue el modo oscuro del teléfono. Ahora: '+(estiloActual()==='dia'?'día':'noche')+'.':c.estilo==='dia'?'Fondo claro con más contraste, para jugar al sol.':'Fondo oscuro, ideal bajo techo o de noche.';
+  document.querySelectorAll('#estilo button').forEach(b=>b.classList.toggle('on',b.dataset.v===(c.estilo==='dia'||c.estilo==='noche'?c.estilo:'auto')));
+  $('estiloTxt').textContent=c.estilo!=='dia'&&c.estilo!=='noche'?'Sigue el modo oscuro del teléfono. Ahora: '+(estiloActual()==='dia'?'día':'noche')+'.':c.estilo==='dia'?'Fondo claro con más contraste, para jugar al sol.':'Fondo oscuro, ideal bajo techo o de noche.';
   document.querySelectorAll('#mini button').forEach(b=>b.classList.toggle('on',+b.dataset.v===+c.mini));
   document.querySelectorAll('#decf button').forEach(b=>b.classList.toggle('on',b.dataset.v===c.dec));
   const g5=c.best===5,uS=g5?'quinto set':'tercer set',US=g5?'Quinto set':'Tercer set';
@@ -1484,9 +1485,10 @@ window.Stats={sync,archive,afterPoint,openNuevo,calc,pdfMatch,pdfHist,recNow,his
 </script>
 
 <script src="jugadores.js"></script>
+<script src="inicio.js"></script>
 <script>
 // Versión publicada. Al subir un cambio se incrementa acá y en version.json.
-const VER='5';
+const VER='6';
 // Al abrir la app o volver a ella, se fija si hay una versión nueva y recarga (el partido queda guardado).
 function checkUpdate(){
   if(location.protocol!=='https:'||document.visibilityState!=='visible')return;
