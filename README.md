@@ -8,9 +8,9 @@ Marcador para anotar partidos de pádel desde el teléfono, sin publicidad.
 ## Estadísticas e historial
 
 - Cada punto queda registrado (quién ganó, quién sacaba, si era break point, set point, match point o punto de oro / star point). Con eso se calculan las estadísticas del partido, también por set.
-- Opcional (Ajustes → Estadísticas): después de cada punto aparecen 4 botones sobre la barra de abajo para anotar winner o error no forzado por jugador. Si no se toca ninguno, desaparecen a los 6 segundos.
+- Opcional, para cuando hay un anotador (Ajustes → Estadísticas → *Hay un anotador*, viene apagado): después de cada punto aparecen 4 botones sobre la barra de abajo para anotar winner o error no forzado por jugador. Si no se toca ninguno, desaparecen a los 6 segundos.
 - Los partidos terminados (y los que se dejan a medias al tocar *Nuevo partido*) se guardan en el teléfono (`localStorage`, clave `marcador-historial`).
-- PDF: se arma en el propio teléfono, sin librerías ni internet. En el navegador se descarga o se comparte; en la app de Android necesita el método `Android.savePdf` (APK nuevo); con la app vieja queda *Copiar resumen*.
+- PDF: se arma en el propio teléfono, sin librerías ni internet. En el navegador se descarga o se comparte; en la app de Android (0.2.5 en adelante) se guarda en Descargas con `Android.savePdf`. También está *Copiar resumen*.
 
 ## Estructura
 
@@ -25,16 +25,22 @@ Marcador para anotar partidos de pádel desde el teléfono, sin publicidad.
 
 Cambios en `index.html` → commit a `main` → GitHub Pages publica en ~1 minuto. No hace falta reinstalar el APK.
 
-En cada cambio subir el número de versión en tres lugares: `VER` en `index.html`, `version.json` y `CACHE` en `sw.js`. Al abrir la app (o volver a ella) la página compara su `VER` con `version.json` y, si hay una nueva, recarga sola.
+En cada cambio subir el número de versión en tres lugares: `VER` en `index.html`, `version.json` y `CACHE` en `sw.js`. Al abrir la app (o volver a ella) la página compara su `VER` con `version.json` y, si es distinta (mayor o menor), recarga sola.
 
 `version.json` también tiene `apk`: la última versión de la app de Android. Al compilar una app nueva, copiar el APK a `Marcador-padel.apk` (raíz) y actualizar `apk`; Ajustes avisa a quien tenga una más vieja.
 
-### Numeración de versiones: `0.2.4.24`
+### Numeración de versiones: `0.2.5.2`
 - `0`: beta (pasa a 1 cuando esté todo listo).
 - `2`: beta 2.
-- `4`: versión del APK. Sube cada vez que hay que reinstalar la app (`versionName` y `versionCode` en `android/AndroidManifest.xml`, y `apk` en `version.json`).
-- `24`: versión de la página (`VER`). Sube con cada cambio que llega sin reinstalar.
+- `5`: versión del APK. Sube cada vez que hay que reinstalar la app (`versionName` y `versionCode` en `android/AndroidManifest.xml`, y `apk` en `version.json`). **Cuando sube, el último número vuelve a 0.**
+- `2`: versión de la página (`VER`). Sube de a 1 con cada cambio que llega sin reinstalar. Se cuenta desde 0 en cada APK: la 0.2.5.0 es la del APK, la .1 y la .2 los cambios que vinieron después.
+
+Hay que cambiar el número en tres lugares: `VER` en `index.html`, `v` en `version.json` y `CACHE` en `sw.js` (`marcador-0.2.5.2`).
+
+Los PR que esperan para sumarse no reservan número: no tocan esos tres lugares, y el número se pone recién al mergearlos (el que sigue al de `main` en ese momento).
 
 Ajustes muestra los tres primeros números de la app más `VER`.
 
-Solo hace falta un APK nuevo si se cambia algo de `android/` (ver `android/build.sh`). La clave de firma **no** está en el repositorio; sin la misma clave, Android no deja instalar la actualización encima.
+Solo hace falta un APK nuevo si se cambia algo de `android/` (ver `android/build.sh`).
+
+Desde la app 0.2.5, la app de Android le ofrece a la página `Android.shareImage(base64)` (compartir la imagen del resultado con el menú de Android, a través de `ShareProvider`) y `Android.savePdf(base64, nombre)` (guardar el PDF de estadísticas en Descargas y abrirlo). Para compilar en Ubuntu: `apt install android-sdk-build-tools dalvik-exchange` y un `android.jar` de API 34. La clave de firma **no** está en el repositorio; sin la misma clave, Android no deja instalar la actualización encima. Desde la app 0.2.5 se usa una clave nueva (alias `marcador`, SHA-256 `3C:DE:06:5A:…:16:78:FD`), guardada en los archivos del proyecto: quien tenga la 0.2.4 o anterior tiene que desinstalarla antes de instalar la 0.2.5.
