@@ -1,8 +1,9 @@
-const CACHE = 'marcador-0.2.6.4';
+const CACHE = 'marcador-0.2.6.5';
 const ASSETS = ['./', 'index.html', 'manifest.webmanifest', 'NoSleep.min.js', 'fonts.css', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'jugadores.js', 'qr.js'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  // cache: 'reload' = bajar de nuevo, sin usar la copia del navegador (si no, podía guardar un archivo viejo con la versión nueva).
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
@@ -12,10 +13,19 @@ self.addEventListener('activate', e => {
 });
 
 // Red primero para la página (así llegan las actualizaciones); caché si no hay señal.
-// Caché primero para el resto (íconos, fuentes, librería).
+// Los .js y .css propios también van red primero, para que siempre coincidan con la página.
+// Caché primero para el resto (íconos, fuentes).
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
+  const u = new URL(req.url);
+  if (u.origin === location.origin && /\.(js|css)$/.test(u.pathname) && !u.pathname.endsWith('/sw.js')) {
+    e.respondWith(fetch(req, { cache: 'no-cache' }).then(r => {
+      if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
+      return r;
+    }).catch(() => caches.match(req, { ignoreSearch: true })));
+    return;
+  }
   const isPage = req.mode === 'navigate';
   if (isPage) {
     e.respondWith(fetch(req.url, { cache: 'no-store' }).then(r => {
