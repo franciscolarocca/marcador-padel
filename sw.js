@@ -1,4 +1,4 @@
-const CACHE = 'marcador-v28';
+const CACHE = 'marcador-v32';
 const ASSETS = ['./', 'index.html', 'manifest.webmanifest', 'NoSleep.min.js', 'americano.js', 'fonts.css', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
 
 self.addEventListener('install', e => {

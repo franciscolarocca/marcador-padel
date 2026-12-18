@@ -297,7 +297,7 @@ header,.note{display:none}
    </div></section>
    <section class="grp"><h3>Voz</h3><div class="card">
     <label class="tg"><span>Cantar el marcador<small>Dice el resultado al ganar cada juego.</small></span><input type="checkbox" class="sw" id="voz"></label>
-    <label class="tg"><span>Avisar break, set y match point<small>Lo dice en voz alta y lo marca en la pista. Siempre primero la pareja de arriba, sin nombres.</small></span><input type="checkbox" class="sw" id="vozPress"></label>
+    <label class="tg"><span>Cantar set point y match point<small>Lo dice en voz alta. El break point solo se marca en la pista. Siempre primero la pareja de arriba, sin nombres.</small></span><input type="checkbox" class="sw" id="vozPress"></label>
     <label class="tg"><span>Cantar cada punto<small>También dice el tanteo, empezando por el que saca: 15 a 0, 30 iguales…</small></span><input type="checkbox" class="sw" id="vozPts"></label>
    </div></section>
    <section class="grp"><h3>Pantalla</h3><div class="card">
@@ -487,7 +487,8 @@ function annText(i,pv){
 // Aviso hablado de lo que se juega: siempre primero la pareja de arriba del tablero y sin decir nombres.
 function stakeVoice(){
   if(S.cfg.vozPress===false||S.win!==null)return'';
-  return[0,1].map(stake).filter(Boolean).map(x=>stakeTxt(x)+'.').join(' ');
+  // El break point solo se muestra en pantalla; la voz canta set point y match point.
+  return[0,1].map(stake).filter(x=>x&&x.k!=='break').map(x=>stakeTxt(x)+'.').join(' ');
 }
 function announce(i,pv){const t=(annText(i,pv)+' '+stakeVoice()).trim();if(t)say(t)}
 function ptLabels(){
@@ -776,7 +777,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 
 <script>
 // Versión publicada. Al subir un cambio se incrementa acá y en version.json.
-const VER='28';
+const VER='32';
 // Al abrir la app o volver a ella, se fija si hay una versión nueva y recarga (el partido queda guardado).
 function checkUpdate(){
   if(location.protocol!=='https:'||document.visibilityState!=='visible')return;
