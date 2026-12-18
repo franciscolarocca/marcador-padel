@@ -167,6 +167,16 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .pfl{display:grid;gap:6px;font:600 14px/1.2 Barlow,sans-serif;color:var(--mute)}.pfl small{font-weight:400;font-size:12px}
 .pfl input{font:600 17px Barlow,sans-serif;color:var(--ink);background:var(--chip);border:0;border-radius:12px;padding:12px;width:100%}
 .mh{display:flex;align-items:center;gap:12px;min-width:0}
+/* Pantallas grandes (compu, tablet acostada): ancho cómodo y botones de tamaño normal */
+#pfSheet .ajHead,#pfSheet .ajBody,#jgSheet .ajHead,#jgSheet .ajBody,#imSheet .ajHead,#imSheet .ajBody,#qrSheet .ajHead,#qrSheet .ajBody,#scSheet .ajHead,#scSheet .ajBody{max-width:680px}
+#meSheet .ajHead,#meSheet .ajBody{max-width:1040px}
+#jgSheet .sg2{grid-template-columns:1fr}
+@media(min-width:760px) and (orientation:landscape){#jgSheet .ajHead,#jgSheet .ajBody{max-width:1040px}#jgSheet .sg2{grid-template-columns:1fr 1fr}}
+#pfSheet .card>button.b,#imSheet .card>button.b,#meSheet .card>button.b,#qrSheet .card>button.b,#jgSheet .card>button.b{padding-top:0;padding-bottom:0;margin-top:2px}
+#pfSheet .card>button.b.y,#imSheet .card>button.b.y,#meSheet .card>button.b.y,#qrSheet .card>button.b.y{border-top-color:var(--ball)}
+.pff .two{display:flex;flex-wrap:wrap;gap:8px;flex:0 1 auto}.pff .two .b{padding:0 18px;min-height:44px;border-radius:999px}
+#pfSheet .grp.end .b,#meSheet .grp.end .b,#imSheet .grp.end .b{min-height:50px}
+@media(min-width:760px){#jgSheet .grp.end,#imSheet .grp.end{justify-items:center}#jgSheet .grp.end .b,#imSheet .grp.end .b{width:100%;max-width:420px}}
 </style>`);
 document.body.insertAdjacentHTML('beforeend',hoja('jgSheet','¿Quién juega?')+hoja('pfSheet','Mi perfil')+hoja('meSheet','Mis estadísticas')+hoja('qrSheet','Pasar a los jugadores')+hoja('scSheet','Escanear código')+hoja('imSheet','Recibir partido')+
   '<input type="file" id="rxFile" accept=".txt,text/plain" hidden>');
