@@ -358,7 +358,8 @@ function srvInfo(){
 }
 const dec=()=>{const d=S.dc||0,m=S.cfg.adv;return m==='oro'?d>=1:m==='star'?d>=3:false};
 const fresh=c=>({cfg:c,sets:[],g:[0,0],p:[0,0],tb:null,srv:0,tbSrv:0,win:null,ex:false,dc:0,ps:[0,0]});
-const sample=()=>Object.assign(fresh({...cfg0}),{sets:[{g:[6,4],t:null,w:0}],g:[3,2],p:[2,3],srv:1,ex:true});
+// La primera vez arranca con el partido en 0 (antes mostraba uno de ejemplo, con 30-40).
+const sample=()=>fresh({...cfg0});
 let S,H=[];
 const PAL=['#ff8a3d','#45d4ff','#ff5a7a','#b07bff','#2fd27a','#ffd23f','#ffffff'];
 const pcol=t=>(S.cfg.col&&S.cfg.col[t])||PAL[t];
@@ -769,7 +770,14 @@ $('vozPress').onchange=e=>{S.cfg.vozPress=e.target.checked;save();if(S.cfg.vozPr
 [0,1].forEach(t=>$('col'+t).addEventListener('click',e=>{const v=e.target.dataset.v;if(!v)return;if(!S.cfg.col)S.cfg.col=[PAL[0],PAL[1]];S.cfg.col[t]=v;syncSheet();render();save()}));
 $('vozPts').onchange=e=>{S.cfg.vozPts=e.target.checked;save();if(S.cfg.vozPts)say('15 a 0.')};
 $('voz').onchange=e=>{S.cfg.voz=e.target.checked;$('vozPts').disabled=$('vozPress').disabled=!S.cfg.voz;save();if(S.cfg.voz){const[A,B]=[0,1];say(`${S.g[A]} a ${S.g[B]}.`)}};
-const start=d=>{load(d);norm();ctrlSync();if(window.Android)Android.keep(S.cfg.awake!==false);if(S.cfg.sport==='tenis')S.cfg.adv='star';if(!S.cfg.adv)S.cfg.adv='star';S.cfg.sport='padel';render();if(S.cfg.awake!==false&&'wakeLock' in navigator)natLock()};
+// Partido en 0 si quedó guardado el de ejemplo, o la primera vez que se abre un APK nuevo (ajustes e historial se mantienen).
+function apkNuevo(){
+  let v='';try{if(window.Android&&typeof Android.version==='function')v=String(Android.version()).split('.').slice(0,3).join('.')}catch(e){}
+  if(!v)return false;
+  let prev=null;try{prev=localStorage.getItem('marcador-apk');localStorage.setItem('marcador-apk',v)}catch(e){}
+  return prev!==null&&prev!==v;
+}
+const start=d=>{load(d);if(S.ex||apkNuevo()){S=fresh(S.cfg);H=[];save()}norm();ctrlSync();if(window.Android)Android.keep(S.cfg.awake!==false);if(S.cfg.sport==='tenis')S.cfg.adv='star';if(!S.cfg.adv)S.cfg.adv='star';S.cfg.sport='padel';render();if(S.cfg.awake!==false&&'wakeLock' in navigator)natLock()};
 window.claude?.hot?.snapshot?.(()=>({S,H}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
@@ -777,7 +785,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 
 <script>
 // Versión publicada. Al subir un cambio se incrementa acá y en version.json.
-const VER='3';
+const VER='4';
 // Al abrir la app o volver a ella, se fija si hay una versión nueva y recarga (el partido queda guardado).
 function checkUpdate(){
   if(location.protocol!=='https:'||document.visibilityState!=='visible')return;
