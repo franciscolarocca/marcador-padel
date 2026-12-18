@@ -22,25 +22,30 @@ const appNueva=()=>!window.Android||typeof Android.shareFile==='function';
 // Perfil: nombre, apellido, apodo y foto. "name" es lo que se muestra en la cancha y se canta: el apodo si hay, si no el nombre.
 // Los perfiles viejos solo tenían "name": se toma como nombre.
 const cut=(v,n)=>String(v||'').trim().slice(0,n||18);
+// Íconos para usar en lugar de la foto: "ícono.color" (entra en el QR del carnet, la foto no).
+const ICOS=['🎾','🏓','🏆','🔥','⚡','⭐','👑','💪','😎','🤠','🥷','🤖','👽','💀','🦁','🐯','🐺','🦊','🐻','🐼','🐸','🦅','🦈','🐙','🦄','🐝','🚀','🍀','🌵','🌊','☀️','🌙','⚽','🏀','🎯','🧉','🍕','🎸','💎','🎩'];
+const ICOL=['#c8ff2e','#ff8a3d','#45d4ff','#ff5a7a','#b07bff','#2fd27a','#ffd23f','#ffffff','#3a4560'];
+const okIco=v=>{const m=typeof v==='string'&&v.match(/^(\d{1,2})\.(\d)$/);return m&&+m[1]<ICOS.length&&+m[2]<ICOL.length?v:''};
 const okFoto=v=>typeof v==='string'&&v.length<80000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v)?v:'';
 const me=()=>{const p=rd(PK,null);if(!p||!okId(p.id)||!p.name)return null;if(!p.nombre)p.nombre=p.name;return p};
 function setMe(o){
   if(typeof o==='string')o={nombre:o};
   const nombre=cut(o.nombre,24),apodo=cut(o.apodo);if(!nombre&&!apodo)return null;
   const p=me()||{id:rid(10)};p.nombre=nombre||apodo;p.apellido=cut(o.apellido,30);p.apodo=apodo;p.name=cut(apodo||nombre);
-  if('foto' in o)p.foto=okFoto(o.foto);wr(PK,p);return p;
+  if('foto' in o)p.foto=okFoto(o.foto);if('ico' in o)p.ico=okIco(o.ico);wr(PK,p);return p;
 }
 const completo=x=>[x.nombre,x.apellido].filter(Boolean).join(' ');
 // Para el QR: apodo o nombre, nombre y apellido, separados por "~" (los QR viejos traen solo el primero).
 const enc1=v=>encodeURIComponent(v||'').replace(/~/g,'%7E');
-const qrNom=p=>[p.name,p.nombre,p.apellido].map(enc1).join('~');
+const qrNom=p=>[p.name,p.nombre,p.apellido].map(enc1).concat(okIco(p.ico)?[p.ico]:[]).join('~');
 const amigos=()=>rd(AK,[]).filter(a=>a&&okId(a.id)&&a.name);
 function addAmigo(id,name,ext){
   id=okId(id);name=String(name||'').trim().slice(0,18);const p=me();
   if(!id||!name||(p&&p.id===id))return false;
   const a=amigos(),k=a.findIndex(x=>x.id===id),nb=ext&&cut(ext.nombre,24),ap=ext&&cut(ext.apellido,30);
-  if(k>=0){a[k].name=name;if(nb){a[k].nombre=nb;a[k].apellido=ap}wr(AK,a);return false}
-  const o={id,name,t:Date.now()};if(nb){o.nombre=nb;o.apellido=ap}
+  const ic=ext&&okIco(ext.ico);
+  if(k>=0){a[k].name=name;if(nb){a[k].nombre=nb;a[k].apellido=ap}if(ext&&'ico' in ext)a[k].ico=ic;wr(AK,a);return false}
+  const o={id,name,t:Date.now()};if(nb){o.nombre=nb;o.apellido=ap}if(ic)o.ico=ic;
   a.unshift(o);wr(AK,a.slice(0,300));return true;
 }
 const carnetUrl=p=>`${BASE}#j=${p.id}.${qrNom(p)}`;
@@ -92,7 +97,7 @@ function leer(t){
   m=t.match(/#r=([zj][A-Za-z0-9_-]+)/);if(m)return{k:'r',d:m[1]};
   m=t.match(/#([jy])=([a-z0-9]{4,16})\.([^\s#&]+)/);
   if(m){const f=m[3].split('~').map(v=>{try{return decodeURIComponent(v).trim()}catch(e){return''}});const n=cut(f[0]);
-    return n?{k:m[1],id:m[2],name:n,ext:{nombre:cut(f[1]||'',24),apellido:cut(f[2]||'',30)}}:null}
+    return n?{k:m[1],id:m[2],name:n,ext:{nombre:cut(f[1]||'',24),apellido:cut(f[2]||'',30),ico:okIco(f[3])}}:null}
   return null;
 }
 // Junta las partes de un partido que vino en varios códigos (pueden llegar en cualquier orden).
@@ -167,6 +172,16 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .pfl{display:grid;gap:6px;font:600 14px/1.2 Barlow,sans-serif;color:var(--mute)}.pfl small{font-weight:400;font-size:12px}
 .pfl input{font:600 17px Barlow,sans-serif;color:var(--ink);background:var(--chip);border:0;border-radius:12px;padding:12px;width:100%}
 .mh{display:flex;align-items:center;gap:12px;min-width:0}
+.ava .ico{width:100%;height:100%;display:grid;place-items:center;font-style:normal;font-size:28px;line-height:1}.ava.big .ico{font-size:54px}
+.ava.sm{width:36px;height:36px}.ava.sm .ico{font-size:20px}.ava.sm span{font-size:17px}
+.ava.xs{width:26px;height:26px;display:inline-grid;vertical-align:middle;margin:-4px 7px -4px -8px}.ava.xs .ico{font-size:15px}.ava.xs span{font-size:13px}.ava.xs img{border-radius:50%}
+.chips button{display:inline-flex;align-items:center}
+.icw{display:grid;gap:10px}
+.icg{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px}
+.icg button{aspect-ratio:1;border:0;border-radius:50%;font-size:24px;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0;opacity:.85}
+.icg button.on{outline:3px solid var(--ink);outline-offset:2px;opacity:1}
+.icc{display:flex;flex-wrap:wrap;gap:8px}.icc button{width:32px;height:32px;border-radius:50%;border:2px solid var(--edge);cursor:pointer;padding:0}
+.icc button.on{outline:3px solid var(--ink);outline-offset:2px}
 /* Pantallas grandes (compu, tablet acostada): ancho cómodo y botones de tamaño normal */
 #pfSheet .ajHead,#pfSheet .ajBody,#jgSheet .ajHead,#jgSheet .ajBody,#imSheet .ajHead,#imSheet .ajBody,#qrSheet .ajHead,#qrSheet .ajBody,#scSheet .ajHead,#scSheet .ajBody{max-width:680px}
 #meSheet .ajHead,#meSheet .ajBody{max-width:1040px}
@@ -206,7 +221,7 @@ function drawJug(){
   const gente=(p?[{id:p.id,name:p.name,me:1}]:[]).concat(amigos()).filter(a=>!en.has(a.id));
   const col=t=>(M().S.cfg.col&&M().S.cfg.col[t])||['#ff8a3d','#45d4ff'][t];
   $('jgSheetB').innerHTML=`<div class="sg2">${[0,1].map(t=>`<div class="card jgp" style="--pc:${col(t)}"><h4>Pareja ${t+1}</h4>${[0,1].map(k=>{const x=slots[t][k];return`<div class="slot ${act[0]===t&&act[1]===k?'on':''}" data-t="${t}" data-k="${k}"><input value="${esc(x.n)}" maxlength="18" placeholder="Jugador ${k+1}" autocomplete="off" aria-label="Pareja ${t+1}, jugador ${k+1}">${x.id&&x.n?`<i class="lk">${p&&x.id===p.id?'Vos':'Perfil'}</i>`:''}${x.n?'<button class="cl" aria-label="Vaciar">×</button>':''}</div>`}).join('')}</div>`).join('')}</div>
-  <section class="grp"><h3>Para el lugar marcado</h3><div class="card"><div class="chips" id="jgChips">${gente.map(a=>`<button data-id="${a.id}" class="${a.me?'me':''}" ${usados.has(low(a.name))&&!a.me?'':''}>${a.me?'Yo · ':''}${esc(a.name)}</button>`).join('')}<button class="sc" data-scan>📷 Escanear carnet</button>${p?'':'<button class="sc" data-pf>＋ Crear mi perfil</button>'}</div>
+  <section class="grp"><h3>Para el lugar marcado</h3><div class="card"><div class="chips" id="jgChips">${gente.map(a=>`<button data-id="${a.id}" class="${a.me?'me':''}" ${usados.has(low(a.name))&&!a.me?'':''}><i class="ava xs">${avaP(a.me?me():a)}</i>${a.me?'Yo · ':''}${esc(a.name)}</button>`).join('')}<button class="sc" data-scan>📷 Escanear carnet</button>${p?'':'<button class="sc" data-pf>＋ Crear mi perfil</button>'}</div>
   <p class="hint">Tocá un lugar y después la persona. Si alguien no tiene la app, escribí su nombre: el partido queda igual y después se lo podés pasar.</p></div></section>
   <section class="grp end"><button class="b y" data-back>Listo</button></section>`;
 }
@@ -238,20 +253,22 @@ $('jgSheetB').addEventListener('input',e=>{
 function openPerfil(){
   const p=me(),a=amigos();
   let h='';
-  const f=p?p.foto||'':fotoNueva;
-  const datos=`<div class="pff"><div class="ava big" id="pfAva">${ava(f,p?p.name:'')}</div><div class="two"><button class="b" id="pfFoto">${f?'Cambiar foto':'Poner foto'}</button>${f?'<button class="b" id="pfFotoX">Quitar foto</button>':''}</div></div>
+  const f=p?p.foto||'':fotoNueva,ic=p?okIco(p.ico):icoNuevo,[ii,cc]=(ic||'-1.0').split('.').map(Number);
+  const datos=`<div class="pff"><div class="ava big" id="pfAva">${ava(f,p?p.name:'',ic)}</div><div class="two"><button class="b" id="pfFoto">${f?'Cambiar foto':'Poner foto'}</button>${f||ic?'<button class="b" id="pfFotoX">Quitar</button>':''}</div></div>
+    <div class="icw"><span class="pfl">O elegí un ícono${f?' <small>(reemplaza la foto)</small>':''}</span><div class="icg" id="pfIcos">${ICOS.map((e,i)=>`<button data-ico="${i}" class="${!f&&i===ii?'on':''}" style="background:${ICOL[ii>=0?cc:8]}" aria-label="Ícono ${e}">${e}</button>`).join('')}</div>
+    <div class="icc" id="pfCols">${ICOL.map((c,i)=>`<button data-col="${i}" class="${i===cc&&ii>=0?'on':''}" style="background:${c}" aria-label="Color ${i+1}"></button>`).join('')}</div></div>
     <label class="pfl">Nombre<input id="pfNom" maxlength="24" value="${esc(p?p.nombre:'')}" autocomplete="given-name"></label>
     <label class="pfl">Apellido<input id="pfApe" maxlength="30" value="${esc(p?p.apellido||'':'')}" autocomplete="family-name"></label>
     <label class="pfl">Apodo <small>(opcional: si lo ponés, es el que aparece en la cancha y en la voz)</small><input id="pfApo" maxlength="18" value="${esc(p?p.apodo||'':'')}" autocomplete="nickname"></label>`;
   if(!p)h+=`<section class="grp"><h3>Tus datos</h3><div class="card">${datos}<button class="b y" id="pfSave">Crear mi perfil</button>
     <p class="hint">Con tus datos se arma tu carnet: un código QR para que quien anota te agregue al partido. No hay cuenta ni contraseña y nada sale del teléfono.</p></div></section>`;
-  else h+=`<section class="grp"><h3>Mi carnet</h3><div class="card"><div class="qrw"><b class="big">${esc(p.name)}</b>${completo(p)&&completo(p)!==p.name?`<span class="hint">${esc(completo(p))}</span>`:''}<div id="pfQr" class="qrw"><p class="hint">Preparando el código…</p></div>
-    <p class="hint">Mostrale este código a quien anota: te pone en el partido y al terminar te lo pasa. También sirve para que otro te agregue a sus amigos. La foto no va en el código: viaja con “Pasar mi historial”.</p></div></div></section>
+  else h+=`<section class="grp"><h3>Mi carnet</h3><div class="card"><div class="qrw"><div class="ava big">${avaP(p)}</div><b class="big">${esc(p.name)}</b>${completo(p)&&completo(p)!==p.name?`<span class="hint">${esc(completo(p))}</span>`:''}<div id="pfQr" class="qrw"><p class="hint">Preparando el código…</p></div>
+    <p class="hint">Mostrale este código a quien anota: te pone en el partido y al terminar te lo pasa. También sirve para que otro te agregue a sus amigos. El ícono va en el código; la foto no entra y viaja con “Pasar mi historial”.</p></div></div></section>
     <section class="grp"><h3>Mis datos</h3><div class="card">${datos}<button class="b y" id="pfSave">Guardar cambios</button></div></section>`;
   h+=`<section class="grp"><h3>Acciones</h3><div class="card"><div class="two"><button class="b y" id="pfMe">Mis estadísticas</button><button class="b" id="pfScan">Escanear código</button></div><button class="b" id="pfRx">Recibir partido de un archivo</button></div></section>`;
   if(p)h+=`<section class="grp"><h3>Mis otros dispositivos</h3><div class="card"><div class="two"><button class="b" id="pfYo">Mostrar mi perfil en QR</button><button class="b" id="pfBk">Pasar mi historial (archivo)</button></div><div id="pfYoQr" class="qrw" hidden></div>
     <p class="hint">Para tener tu perfil también en la tablet o en la compu: abrí el marcador ahí, andá a Ajustes → Recibir partido y escaneá este código, o abrí el archivo. El archivo lleva tu perfil, tus amigos y todos los partidos, y se suma a lo que ya haya sin repetir. No se sincroniza solo: cuando quieras ponerlos al día, lo pasás de nuevo.</p></div></section>`;
-  h+=`<section class="grp"><h3>Amigos <span>${a.length}</span></h3><div class="card">${a.length?a.map(x=>`<div class="amg"><span>${esc(x.name)}${x.nombre&&completo(x)!==x.name?` <small class="hint">${esc(completo(x))}</small>`:''}</span><button class="b danger" data-del="${x.id}">Quitar</button></div>`).join(''):'<p class="hint">Todavía no hay amigos. Se suman solos al escanear su carnet o al recibir un partido que jugaron con vos.</p>'}</div></section>`;
+  h+=`<section class="grp"><h3>Amigos <span>${a.length}</span></h3><div class="card">${a.length?a.map(x=>`<div class="amg"><div class="ava sm">${avaP(x)}</div><span>${esc(x.name)}${x.nombre&&completo(x)!==x.name?` <small class="hint">${esc(completo(x))}</small>`:''}</span><button class="b danger" data-del="${x.id}">Quitar</button></div>`).join(''):'<p class="hint">Todavía no hay amigos. Se suman solos al escanear su carnet o al recibir un partido que jugaron con vos.</p>'}</div></section>`;
   abrir('pfSheet',h);
   if(p)needQR().then(()=>{const b=$('pfQr');if(b)b.replaceChildren(qrCanvas(carnetUrl(p),720))}).catch(()=>{const b=$('pfQr');if(b)b.innerHTML='<p class="hint">No se pudo armar el código. Abrí la app con internet una vez para que lo guarde.</p>'});
 }
@@ -260,9 +277,14 @@ const dos=(b,k,txt)=>{if(armed===k&&Date.now()-armT<3000){armed='';return true}a
 $('pfSheetB').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.id==='pfFoto'){$('fotoIn').value='';$('fotoIn').click();return}
-  if(b.id==='pfFotoX'){if(me())setMe(Object.assign({},me(),{foto:''}));fotoNueva='';openPerfil();return}
+  if(b.id==='pfFotoX'){if(me())setMe(Object.assign({},me(),{foto:'',ico:''}));fotoNueva='';icoNuevo='';reabrir();return}
+  if(b.dataset.ico!=null||b.dataset.col!=null){
+    const cur=me()?okIco(me().ico):icoNuevo,[i0,c0]=(cur||'0.0').split('.').map(Number);
+    const v=(b.dataset.ico!=null?+b.dataset.ico:i0)+'.'+(b.dataset.col!=null?+b.dataset.col:(cur?c0:0));
+    if(me())setMe(Object.assign({},me(),{ico:v,foto:''}));else{icoNuevo=v;fotoNueva=''}
+    reabrir();return}
   if(b.id==='pfSave'){const o={nombre:$('pfNom').value,apellido:$('pfApe').value,apodo:$('pfApo').value};if(!o.nombre.trim()){toast('Poné tu nombre');$('pfNom').focus();return}
-    const viejo=me();if(!viejo)o.foto=fotoNueva;const p=setMe(o);fotoNueva='';
+    const viejo=me();if(!viejo){o.foto=fotoNueva;o.ico=icoNuevo}const p=setMe(o);fotoNueva='';icoNuevo='';
     // Si ya estaba en el partido con su perfil, se actualiza el nombre.
     const c=M().S.cfg;if(viejo&&c.pids)c.pids.forEach((q,t)=>q.forEach((id,k)=>{if(id===p.id)c.players[t][k]=p.name}));if(viejo)M().setSlots(c.players,c.pids);
     toast(viejo?'Datos guardados':'Listo, ya tenés tu carnet');syncAj();openPerfil();return}
@@ -276,7 +298,9 @@ $('pfSheetB').addEventListener('click',e=>{
 $('pfSheetB').addEventListener('keydown',e=>{if(e.key==='Enter'&&/^pf(Nom|Ape|Apo)$/.test(e.target.id))$('pfSave').click()});
 // Foto de perfil: se recorta cuadrada y se achica (unos pocos KB) para guardarla en el teléfono.
 let fotoNueva='';
-const ava=(f,n)=>f?`<img src="${f}" alt="">`:`<span>${esc((n||'?').trim().charAt(0).toUpperCase()||'?')}</span>`;
+const ava=(f,n,ic)=>{if(f)return`<img src="${f}" alt="">`;const m=okIco(ic);if(m){const[i,c]=m.split('.').map(Number);return`<i class="ico" style="background:${ICOL[c]}">${ICOS[i]}</i>`}return`<span>${esc((n||'?').trim().charAt(0).toUpperCase()||'?')}</span>`};
+const avaP=x=>ava(okFoto(x.foto),x.name,x.ico);
+let icoNuevo='';
 function achicar(file){return new Promise((ok,ko)=>{const u=URL.createObjectURL(file),im=new Image();
   im.onload=()=>{const S=192,k=Math.min(im.naturalWidth,im.naturalHeight),c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d');
     x.drawImage(im,(im.naturalWidth-k)/2,(im.naturalHeight-k)/2,k,k,0,0,S,S);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.8))};
@@ -284,9 +308,10 @@ function achicar(file){return new Promise((ok,ko)=>{const u=URL.createObjectURL(
 document.body.insertAdjacentHTML('beforeend','<input type="file" id="fotoIn" accept="image/*" hidden>');
 $('fotoIn').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;
   let d='';try{d=await achicar(f)}catch(x){toast('No se pudo abrir esa imagen');return}
-  if(me())setMe(Object.assign({},me(),{foto:d}));else fotoNueva=d;
-  // Se conserva lo que ya estaba escrito en el formulario.
-  const keep=['pfNom','pfApe','pfApo'].map(i=>$(i)&&$(i).value);openPerfil();['pfNom','pfApe','pfApo'].forEach((i,k)=>{if($(i)&&keep[k]!=null)$(i).value=keep[k]});toast('Foto lista')});
+  if(me())setMe(Object.assign({},me(),{foto:d,ico:''}));else{fotoNueva=d;icoNuevo=''}
+  reabrir();toast('Foto lista')});
+// Redibuja Mi perfil sin perder lo que ya estaba escrito ni el lugar de la pantalla.
+function reabrir(){const keep=['pfNom','pfApe','pfApo'].map(i=>$(i)&&$(i).value),y=$('pfSheetB').scrollTop;openPerfil();['pfNom','pfApe','pfApo'].forEach((i,k)=>{if($(i)&&keep[k]!=null)$(i).value=keep[k]});$('pfSheetB').scrollTop=y}
 
 // ---------- Pasar el partido: QR (uno o varios) y archivo ----------
 let qL=[],qI=0,qT=0,qAuto=true,qRec=null,qData='',qKey='';
@@ -452,7 +477,7 @@ $('rxFile').addEventListener('change',async e=>{const f=e.target.files&&e.target
 function adoptar(id,name,ext){
   const old=me();
   if(old&&old.id!==id){const a=ST().hist();a.forEach(r=>{(r.cfg.pids||[]).forEach(q=>q.forEach((v,k)=>{if(v===old.id)q[k]=id}))});ST().putHist(a)}
-  const e=ext||{};wr(PK,{id,name,nombre:cut(e.nombre,24)||name,apellido:cut(e.apellido,30),apodo:cut(e.apodo),foto:okFoto(e.foto)||(old?old.foto||'':'')});wr(AK,amigos().filter(x=>x.id!==id));
+  const e=ext||{};wr(PK,{id,name,nombre:cut(e.nombre,24)||name,apellido:cut(e.apellido,30),apodo:cut(e.apodo),foto:okFoto(e.foto)||(old?old.foto||'':''),ico:okIco(e.ico)||(old?okIco(old.ico):'')});wr(AK,amigos().filter(x=>x.id!==id));
   const c=M().S.cfg;if(old&&c.pids){c.pids.forEach(q=>q.forEach((v,k)=>{if(v===old.id)q[k]=id}));M().setSlots(c.players,c.pids)}
   syncAj();
 }
@@ -477,7 +502,7 @@ async function respaldoIn(d){
   let o;
   try{if(d[0]==='z'&&!canZ)throw 0;const u=b64.dec(d.slice(1)),j=d[0]==='z'?await pipe(u,new DecompressionStream('deflate')):u;o=JSON.parse(new TextDecoder().decode(j));if(!o||o.v!==1||!Array.isArray(o.h))throw 0}
   catch(e){toast('No se pudo leer el historial');return}
-  const yo=o.yo&&okId(o.yo.id)&&o.yo.name?{id:o.yo.id,name:cut(o.yo.name),ext:{nombre:o.yo.nombre,apellido:o.yo.apellido,apodo:o.yo.apodo,foto:o.yo.foto}}:null;
+  const yo=o.yo&&okId(o.yo.id)&&o.yo.name?{id:o.yo.id,name:cut(o.yo.name),ext:{nombre:o.yo.nombre,apellido:o.yo.apellido,apodo:o.yo.apodo,foto:o.yo.foto,ico:o.yo.ico}}:null;
   const p=me();
   if(yo&&p&&p.id!==yo.id&&!o.ok){
     abrir('imSheet',`<section class="grp"><h3>Historial de otro dispositivo</h3><div class="card"><p class="ft">Es el historial de ${esc(yo.name)}. ¿Sos vos?</p>
@@ -529,7 +554,7 @@ function openMe(){
   const p=me();
   if(!p){abrir('meSheet',`<section class="grp"><h3>Primero, tu perfil</h3><div class="card"><button class="b y" id="meSave">Crear mi perfil</button><p class="hint">Así la app sabe cuál sos en cada partido y suma tus números, juegues con quien juegues.</p></div></section>`);return}
   const L=misPartidos(),A=sumar(L);
-  let h=`<div class="card sum2"><div class="mh"><div class="ava">${ava(p.foto,p.name)}</div><div class="snm"><div class="sn w">${esc(p.name)}</div>${completo(p)&&completo(p)!==p.name?`<p class="meta">${esc(completo(p))}</p>`:''}<p class="meta">${L.length} partido${L.length===1?'':'s'}${A.sin?` (${A.sin} sin terminar)`:''} · ${amigos().length} amigo${amigos().length===1?'':'s'}</p></div></div><button class="b" id="meCarnet" style="border-radius:999px;min-height:42px">Mi carnet</button></div>`;
+  let h=`<div class="card sum2"><div class="mh"><div class="ava">${avaP(p)}</div><div class="snm"><div class="sn w">${esc(p.name)}</div>${completo(p)&&completo(p)!==p.name?`<p class="meta">${esc(completo(p))}</p>`:''}<p class="meta">${L.length} partido${L.length===1?'':'s'}${A.sin?` (${A.sin} sin terminar)`:''} · ${amigos().length} amigo${amigos().length===1?'':'s'}</p></div></div><button class="b" id="meCarnet" style="border-radius:999px;min-height:42px">Mi carnet</button></div>`;
   if(!L.length){h+=`<p class="hint">Todavía no hay partidos tuyos. Aparecen los que anotes en este teléfono con tu nombre en la cancha, y los que te pasen con el código QR o por archivo.</p>
     <section class="grp end"><div class="two"><button class="b y" id="meScan">Escanear un partido</button><button class="b" id="meFile">Abrir archivo</button></div></section>`;abrir('meSheet',h);return}
   h+=`<section class="grp"><h3>Resultados</h3><div class="card"><div class="kp">${kp(A.pj,'Jugados')}${kp(A.pg,'Ganados')}${kp(A.pj-A.pg,'Perdidos')}${kp(A.pj?pct(A.pg,A.pj)+'%':'–','De victorias')}</div>
