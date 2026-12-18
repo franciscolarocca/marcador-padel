@@ -12,11 +12,21 @@ Marcador para anotar partidos de pádel desde el teléfono, sin publicidad.
 - Los partidos terminados (y los que se dejan a medias al tocar *Nuevo partido*) se guardan en el teléfono (`localStorage`, clave `marcador-historial`).
 - PDF: se arma en el propio teléfono, sin librerías ni internet. En el navegador se descarga o se comparte; en la app de Android (0.2.5 en adelante) se guarda en Descargas con `Android.savePdf`. También está *Copiar resumen*.
 
+## Perfiles, amigos y Mis estadísticas (sin servidores)
+
+- Cada uno pone su nombre y queda un perfil con un id al azar (`marcador-perfil`) y un **carnet** en QR. No hay cuentas: todo queda en el dispositivo.
+- Quien anota elige los 4 jugadores desde sus amigos (`marcador-amigos`), escaneando el carnet o escribiendo el nombre. Al terminar, **Pasar a los jugadores** muestra el partido en uno o más QR (pasan solos) o lo manda como archivo `.txt`.
+- El QR y el archivo llevan un link `…/marcador-padel/#p=parte.total.clave.datos` (partido comprimido con `CompressionStream`). Lo que va después del `#` no se manda a ningún servidor: si se escanea con la cámara del teléfono, se abre el marcador en el navegador y lo guarda ahí.
+- El mismo perfil en varios dispositivos: Mi perfil → *Mostrar mi perfil en QR* (`#y=`) o *Pasar mi historial* (archivo con `#r=`: perfil, amigos y partidos; se suma sin repetir). No se sincroniza solo.
+- `jugadores.js` tiene todo esto; `qr.js` (cargado solo cuando hace falta) junta qrcode-generator (MIT) y jsQR (Apache 2.0), ver `QR-LICENSES.txt`. jsQR no lee códigos de versión 23: se usa la 24.
+- La app de Android 0.2.6 suma cámara (permiso al primer uso), elegir archivos, `Android.shareFile`, `Android.pendingImport` y abrir archivos de texto o links del marcador. Con la 0.2.5 se puede mostrar el QR, pero no escanear ni mandar archivos.
+
 ## Estructura
 
 | Archivo | Qué es |
 |---|---|
-| `index.html` | Todo el marcador (HTML + CSS + JS en un archivo) |
+| `index.html` | El marcador (HTML + CSS + JS) |
+| `jugadores.js`, `qr.js` | Perfiles, amigos, pasar partidos por QR o archivo, Mis estadísticas |
 | `sw.js`, `manifest.webmanifest` | Funciona sin conexión e instalable |
 | `fonts/`, `fonts.css` | Fuente Barlow incluida (sin depender de Google) |
 | `android/` | Código del APK (WebView + voz nativa + pantalla siempre encendida) |

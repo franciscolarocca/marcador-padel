@@ -115,11 +115,91 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         if (req.isForMainFrame() && res.getStatusCode() >= 400) v.loadUrl(LOCAL);
       }
     });
+    web.setWebChromeClient(new android.webkit.WebChromeClient() {
+      // Cámara para leer códigos QR (carnets y partidos). Se pide el permiso la primera vez.
+      @Override public void onPermissionRequest(final android.webkit.PermissionRequest r) {
+        runOnUiThread(new Runnable() { public void run() {
+          boolean cam = false;
+          for (String x : r.getResources()) if (android.webkit.PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(x)) cam = true;
+          if (!cam) { r.deny(); return; }
+          if (Build.VERSION.SDK_INT < 23 || checkSelfPermission(android.Manifest.permission.CAMERA) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            r.grant(new String[] { android.webkit.PermissionRequest.RESOURCE_VIDEO_CAPTURE });
+          } else {
+            camReq = r;
+            requestPermissions(new String[] { android.Manifest.permission.CAMERA }, 7);
+          }
+        }});
+      }
+      // Elegir un archivo (para recibir un partido o un historial).
+      @Override public boolean onShowFileChooser(WebView v, android.webkit.ValueCallback<android.net.Uri[]> cb, FileChooserParams p) {
+        if (fileCb != null) fileCb.onReceiveValue(null);
+        fileCb = cb;
+        android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_GET_CONTENT);
+        i.addCategory(android.content.Intent.CATEGORY_OPENABLE);
+        i.setType("*/*");
+        try { startActivityForResult(android.content.Intent.createChooser(i, "Elegir archivo"), 8); }
+        catch (Exception e) { fileCb = null; return false; }
+        return true;
+      }
+    });
     web.addJavascriptInterface(new Bridge(), "Android");
     setContentView(web);
     tts = new TextToSpeech(this, this);
     web.loadUrl(REMOTE);
     immersive();
+    recibido(getIntent());
+  }
+
+  // ---- Cámara, archivos y lo que llega de otras apps ----
+  private android.webkit.PermissionRequest camReq;
+  private android.webkit.ValueCallback<android.net.Uri[]> fileCb;
+  private volatile String pending = "";
+
+  @Override public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
+    if (code != 7 || camReq == null) return;
+    if (res.length > 0 && res[0] == android.content.pm.PackageManager.PERMISSION_GRANTED)
+      camReq.grant(new String[] { android.webkit.PermissionRequest.RESOURCE_VIDEO_CAPTURE });
+    else camReq.deny();
+    camReq = null;
+  }
+
+  @Override protected void onActivityResult(int code, int result, android.content.Intent data) {
+    if (code != 8 || fileCb == null) { super.onActivityResult(code, result, data); return; }
+    android.net.Uri u = (result == RESULT_OK && data != null) ? data.getData() : null;
+    fileCb.onReceiveValue(u != null ? new android.net.Uri[] { u } : null);
+    fileCb = null;
+  }
+
+  @Override protected void onNewIntent(android.content.Intent i) { super.onNewIntent(i); setIntent(i); recibido(i); }
+
+  // Un archivo abierto con la app, algo compartido a la app o un link del marcador: se guarda y la página lo levanta.
+  private void recibido(android.content.Intent i) {
+    if (i == null) return;
+    String t = null;
+    try {
+      String a = i.getAction();
+      if (android.content.Intent.ACTION_VIEW.equals(a) && i.getData() != null) {
+        android.net.Uri u = i.getData();
+        t = "https".equals(u.getScheme()) ? u.toString() : leer(u);
+      } else if (android.content.Intent.ACTION_SEND.equals(a)) {
+        android.net.Uri u = i.getParcelableExtra(android.content.Intent.EXTRA_STREAM);
+        t = u != null ? leer(u) : i.getStringExtra(android.content.Intent.EXTRA_TEXT);
+      }
+    } catch (Exception e) {}
+    if (t == null || t.isEmpty()) return;
+    pending = t;
+    i.setAction(null); i.setData(null);
+    if (web != null) web.evaluateJavascript("window.revisarRecibido&&revisarRecibido()", null);
+  }
+
+  private String leer(android.net.Uri u) throws java.io.IOException {
+    java.io.InputStream in = getContentResolver().openInputStream(u);
+    if (in == null) return null;
+    java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
+    byte[] b = new byte[16384]; int n;
+    while ((n = in.read(b)) > 0) { o.write(b, 0, n); if (o.size() > 4000000) break; }
+    in.close();
+    return new String(o.toByteArray(), "UTF-8");
   }
 
   @Override public void onInit(int status) {
@@ -247,6 +327,27 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
       } catch (Exception e) {
         return "error";
       }
+    }
+    // Lo que llegó de afuera (archivo o link), una sola vez.
+    @JavascriptInterface public String pendingImport() { String t = pending; pending = ""; return t; }
+    // Comparte un archivo de texto (partido o historial) con el menú de Android: WhatsApp, Drive, etc.
+    @JavascriptInterface public void shareFile(String text, String name) {
+      try {
+        String file = name.replaceAll("[^A-Za-z0-9._-]", "_");
+        if (!file.endsWith(".txt")) file += ".txt";
+        java.io.File f = new java.io.File(ShareProvider.dir(MainActivity.this), file);
+        java.io.FileOutputStream o = new java.io.FileOutputStream(f);
+        o.write(text.getBytes("UTF-8")); o.close();
+        android.net.Uri uri = ShareProvider.uriFor(f);
+        android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_SEND);
+        i.setType("text/plain");
+        i.putExtra(android.content.Intent.EXTRA_STREAM, uri);
+        i.setClipData(android.content.ClipData.newRawUri("", uri));
+        i.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        final android.content.Intent ch = android.content.Intent.createChooser(i, "Mandar archivo");
+        ch.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        runOnUiThread(new Runnable() { public void run() { try { startActivity(ch); } catch (Exception e) {} }});
+      } catch (Exception e) {}
     }
     @JavascriptInterface public void remote(String mode) {
       remoteMode = ("dos".equals(mode) || "uno".equals(mode)) ? mode : "off";
