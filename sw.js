@@ -1,4 +1,4 @@
-const CACHE = 'marcador-v33';
+const CACHE = 'marcador-v35';
 const ASSETS = ['./', 'index.html', 'manifest.webmanifest', 'NoSleep.min.js', 'fonts.css', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'vivo.js', 'vivo.html', 'qrcode.min.js'];
 
 self.addEventListener('install', e => {
@@ -17,11 +17,6 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const isPage = req.mode === 'navigate';
-  // La página del espectador (vivo.html) no debe pisar la copia sin conexión del marcador.
-  if (isPage && new URL(req.url).pathname.endsWith('/vivo.html')) {
-    e.respondWith(fetch(req.url, { cache: 'no-store' }).catch(() => caches.match('vivo.html')));
-    return;
-  }
   if (isPage) {
     e.respondWith(fetch(req.url, { cache: 'no-store' }).then(r => {
       // Solo se guarda como copia sin conexión si es la página (no, por ejemplo, el APK).
