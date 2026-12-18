@@ -13,6 +13,9 @@ Marcador para anotar partidos de pádel desde el teléfono, sin publicidad.
 | `sw.js`, `manifest.webmanifest` | Funciona sin conexión e instalable |
 | `fonts/`, `fonts.css` | Fuente Barlow incluida (sin depender de Google) |
 | `android/` | Código del APK (WebView + voz nativa + pantalla siempre encendida) |
+| `vivo.html` | Página del espectador del marcador en vivo (se abre con el enlace `vivo.html#código`) |
+| `vivo.js` | Conexión en vivo: publica y recibe el partido por MQTT sobre WebSocket |
+| `qrcode.min.js` | Genera el código QR del enlace en vivo ([qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator), MIT) |
 
 ## Actualizar
 
@@ -37,3 +40,10 @@ Ajustes muestra los tres primeros números de la app más `VER`.
 Solo hace falta un APK nuevo si se cambia algo de `android/` (ver `android/build.sh`).
 
 Desde la app 0.2.5, la app de Android le ofrece a la página `Android.shareImage(base64)` (compartir la imagen del resultado con el menú de Android, a través de `ShareProvider`) y `Android.savePdf(base64, nombre)` (guardar el PDF de estadísticas en Descargas y abrirlo). Para compilar en Ubuntu: `apt install android-sdk-build-tools dalvik-exchange` y un `android.jar` de API 34. La clave de firma **no** está en el repositorio; sin la misma clave, Android no deja instalar la actualización encima. Desde la app 0.2.5 se usa una clave nueva (alias `marcador`, SHA-256 `3C:DE:06:5A:…:16:78:FD`), guardada en los archivos del proyecto: quien tenga la 0.2.4 o anterior tiene que desinstalarla antes de instalar la 0.2.5.
+
+## Marcador en vivo
+En Ajustes → *En vivo* se activa la transmisión: el marcador arma un enlace (y un QR) para que cualquiera siga el partido desde el navegador, con estadísticas, ritmo del partido y juego a juego.
+- No usa servidor propio ni cuenta: publica en dos servidores MQTT públicos y gratuitos a la vez (`broker.emqx.io` y `broker.hivemq.com`), así si uno falla sigue el otro. El último estado queda guardado en el servidor ("retenido"), y quien abre el enlace lo ve al instante.
+- El marcador nunca espera a la red: sin señal sigue andando y, al volver la conexión, manda el último estado.
+- Cualquiera que tenga el código del enlace puede ver el partido (los nombres incluidos). *Cambiar enlace* deja el anterior sin actualizar.
+- La transmisión se guarda aparte del partido (`marcadorVivo` en el almacenamiento local), así Deshacer o Nuevo partido no la cortan.

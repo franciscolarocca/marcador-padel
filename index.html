@@ -106,6 +106,20 @@ h1{font:800 30px/1.05 "Barlow Condensed",sans-serif;letter-spacing:-.01em;margin
 .clkGo{font:700 14px/1 "Barlow Condensed",sans-serif;letter-spacing:.03em;color:#13240a;background:var(--ball);border:0;border-radius:999px;padding:6px 12px;cursor:pointer;flex:none;white-space:nowrap}
 .clkGo:active{transform:scale(.96)}
 [data-estilo=dia] .clk{color:#5b6576}
+.vivoPill{flex:none;display:inline-flex;align-items:center;gap:5px;font:700 12px/1 Barlow,sans-serif;letter-spacing:.08em;color:#c2cbd8;border:1px solid #4a4f58;border-radius:999px;padding:4px 8px 4px 7px;cursor:pointer}
+.vivoPill::before{content:'';width:7px;height:7px;border-radius:50%;background:#8d939c}
+.vivoPill.ok{color:#fff;border-color:#e5484d;background:rgba(229,72,77,.18)}
+.vivoPill.ok::before{background:#e5484d;animation:recdot 1.4s steps(2,jump-none) infinite}
+[data-estilo=dia] .vivoPill{color:#5b6576;border-color:#cfd8e3}[data-estilo=dia] .vivoPill.ok{color:#c4302b;border-color:#e5484d;background:rgba(229,72,77,.1)}
+.vivoBox{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center}
+.vivoQr{width:124px;height:124px;background:#fff;border-radius:10px;padding:6px;display:grid;place-items:center}
+.vivoQr svg{width:100%;height:100%;display:block}
+.vivoInfo{display:grid;gap:8px;min-width:0}
+.vivoInfo code{font:600 14px/1.3 Barlow,sans-serif;color:var(--ink);word-break:break-all;user-select:all}
+.vivoInfo .b{min-height:44px}
+.vivoMore{display:flex;gap:16px;flex-wrap:wrap;grid-column:1/-1}
+.vivoMore a,.vivoMore button{font:600 14px Barlow,sans-serif;color:var(--mute);background:none;border:0;padding:0;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+@media(max-width:380px){.vivoBox{grid-template-columns:1fr}.vivoQr{justify-self:center}}
 button.b{font:600 16px Barlow,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--edge);border-radius:12px;min-height:50px;padding:0 10px;cursor:pointer}
 button.b:active{background:var(--edge)}
 button.b:disabled{opacity:.4}
@@ -289,6 +303,16 @@ header,.note{display:none}
     <div class="fld"><span class="ft">Cambio de lado</span><div class="seg" id="lado"><button data-v="manual">Manual</button><button data-v="auto">Automático</button><button data-v="set">Fin de set</button></div><span class="hint" id="ladoTxt"></span></div>
     <div class="fld" id="ctrlF" hidden><span class="ft">Control Bluetooth de fotos</span><div class="seg" id="ctrl"><button data-v="off">Apagado</button><button data-v="dos">Dos botones</button><button data-v="uno">Un botón</button></div><span class="hint" id="ctrlTxt"></span></div>
    </div></section>
+   <section class="grp" id="vivoG"><h3>En vivo</h3><div class="card">
+    <label class="tg"><span>Transmitir el partido<small>Quien tenga el enlace sigue el marcador en vivo desde el navegador, con estadísticas. No hace falta instalar nada.</small></span><input type="checkbox" class="sw" id="vivo"></label>
+    <div class="vivoBox" id="vivoBox" hidden>
+     <div class="vivoQr" id="vivoQr" aria-label="Código QR del enlace"></div>
+     <div class="vivoInfo"><code id="vivoUrl"></code><span class="hint" id="vivoEst"></span>
+      <button class="b y" id="vivoShare">Compartir enlace</button></div>
+     <div class="vivoMore"><button id="vivoCopy">Copiar enlace</button><a id="vivoOpen" target="_blank" rel="noopener">Ver como espectador</a><button id="vivoNew">Cambiar enlace</button></div>
+    </div>
+    <p class="hint" id="vivoHint"></p>
+   </div></section>
    <section class="grp"><h3>Voz</h3><div class="card">
     <label class="tg"><span>Cantar el marcador<small>Dice el resultado al ganar cada juego.</small></span><input type="checkbox" class="sw" id="voz"></label>
     <label class="tg"><span>Cantar set point y match point<small>Lo dice en voz alta. El break point solo se marca en la pista. Siempre primero la pareja de arriba, sin nombres.</small></span><input type="checkbox" class="sw" id="vozPress"></label>
@@ -322,6 +346,7 @@ header,.note{display:none}
 </div></div>
 
 <script src="NoSleep.min.js"></script>
+<script src="vivo.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -364,7 +389,7 @@ let S,H=[];
 const PAL=['#ff8a3d','#45d4ff','#ff5a7a','#b07bff','#2fd27a','#ffd23f','#ffffff'];
 const pcol=t=>(S.cfg.col&&S.cfg.col[t])||PAL[t];
 
-const save=()=>{try{localStorage.setItem('marcador',JSON.stringify({S,H:H.slice(-300)}))}catch(e){}};
+const save=()=>{try{localStorage.setItem('marcador',JSON.stringify({S,H:H.slice(-300)}))}catch(e){}liveSend()};
 const load=d=>{
   if(d&&d.S){S=d.S;H=d.H||[];return}
   try{const r=JSON.parse(localStorage.getItem('marcador'));if(r&&r.S){S=r.S;H=r.H||[];return}}catch(e){}
@@ -391,12 +416,26 @@ function gameWon(i){
   if((a+b)%2===1)S.chg=true;
   if(a===G&&b===G&&!(decisive()&&S.cfg.dec==='largo')){S.tb='tb7';S.tbSrv=S.srv}
 }
+// Qué pasa si la pareja i gana el próximo punto: 'm' partido, 's' set, 'b' break (gana el juego al resto), 'g' juego, '' nada.
+function crit(){
+  if(S.win!==null)return['',''];
+  const keep=S;
+  try{return[0,1].map(i=>{S=JSON.parse(JSON.stringify(keep));const s0=S.sets.length,g0=S.g[0]+S.g[1],sv=S.srv;score(i);
+    return S.win!==null?'m':S.sets.length>s0?'s':S.g[0]+S.g[1]>g0?(i!==sv?'b':'g'):''})}
+  finally{S=keep}
+}
+// Registro punto a punto (para las estadísticas del marcador en vivo). Un carácter por punto con:
+// 1 ganó la pareja 2 · 2 sacaba la pareja 2 · 4 era punto de break · 8 terminó un juego · 16 era tie-break · 32 terminó un set.
+const LG='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 function point(i){
   if(S.win!==null)return;
+  const ck=crit(),sv0=S.srv,tb0=!!S.tb;
   H.push(JSON.stringify(S));S.ex=false;S.chg=false;if(!S.t0)S.t0=Date.now();
   const pv={g:S.g[0]+S.g[1],s:S.sets.length};
   score(i);
-  try{navigator.vibrate&&navigator.vibrate(S.win!==null?[60,60,160]:15)}catch(e){}
+  const se=S.sets.length>pv.s,ge=se||S.g[0]+S.g[1]>pv.g;
+  S.lg=(S.lg||'')+LG[i|sv0<<1|(!tb0&&ck[1-sv0]?4:0)|(ge?8:0)|(tb0?16:0)|(se?32:0)];
+    try{navigator.vibrate&&navigator.vibrate(S.win!==null?[60,60,160]:15)}catch(e){}
   // Modo "al terminar el set": solo se cambia de lado entre sets.
   if(S.cfg.lado==='set')S.chg=S.win===null&&S.sets.length>pv.s;
   const af=S.chg&&autoLado()&&S.win===null;if(af)S.flip=!S.flip;
@@ -546,7 +585,7 @@ function render(){
   $('board').innerHTML=[0,1].map(i=>`<div class="row" style="--pc:var(--c${i})">
     <div class="name"><i class="srv ${S.srv===i&&S.win===null?'on':''}"></i><span>${esc(n[i])}</span></div>
     <div class="pts">${S.win!==null?'':L[i]}</div>
-    <div class="sets">${S.sets.map(s=>`<span class="set ${s.w===i?'w':''}">${s.sup?s.t[i]:s.g[i]}${s.t&&!s.sup&&s.w!==i?`<sup>${s.t[i]}</sup>`:''}</span>`).join('')}${S.win===null&&(!S.tb||S.tb==='tb7')?`<span class="set cur">${S.g[i]}</span>`:''}</div></div>`).join('')+`<div class="status"><span>${SK.map((x,t)=>x?`<b class="stk k-${x.k}">${esc(stakeTxt(x))}</b>`:'').join('')}${esc(setStatus(L[2]))}</span>${S.t0?`<b class="clk${S.win===null?' on':''}" id="clk"${!H.length&&S.win===null?' role="button" title="Tocar para volver a cero"':''}></b>`:'<button class="clkGo" id="clkGo">▶ Iniciar reloj</button>'}</div>`;tick();
+    <div class="sets">${S.sets.map(s=>`<span class="set ${s.w===i?'w':''}">${s.sup?s.t[i]:s.g[i]}${s.t&&!s.sup&&s.w!==i?`<sup>${s.t[i]}</sup>`:''}</span>`).join('')}${S.win===null&&(!S.tb||S.tb==='tb7')?`<span class="set cur">${S.g[i]}</span>`:''}</div></div>`).join('')+`<div class="status"><span>${SK.map((x,t)=>x?`<b class="stk k-${x.k}">${esc(stakeTxt(x))}</b>`:'').join('')}${esc(setStatus(L[2]))}</span>${LV.on?`<b class="vivoPill${lvN?' ok':''}" id="vivoPill" role="button" title="Transmisión en vivo">VIVO</b>`:''}${S.t0?`<b class="clk${S.win===null?' on':''}" id="clk"${!H.length&&S.win===null?' role="button" title="Tocar para volver a cero"':''}></b>`:'<button class="clkGo" id="clkGo">▶ Iniciar reloj</button>'}</div>`;tick();
   const si=srvInfo();
   [0,1].forEach(k=>{const i=ORD()[k];$('p'+k).textContent=S.win!==null?'':L[i];$('n'+k).textContent=n[i];$('h'+k).style.setProperty('--pc',`var(--c${i})`);
     const q=$('q'+k),x=SK[i];q.hidden=!x;if(x){q.className='pp k-'+x.k;q.textContent=stakeTxt(x)}
@@ -722,6 +761,7 @@ function syncSheet(){
   $('decLbl').textContent=g5?'Quinto set (si quedan 2 a 2)':'Tercer set (si quedan 1 a 1)';
   $('decTxt').textContent={set:'Se juega un '+uS+' completo, con tie-break en '+(c.mini?'4-4':'6-6')+'.',largo:US+' sin tie-break: se sigue hasta sacar 2 juegos de diferencia.',tbd:'El '+uS+' se reemplaza por un tie-break a 7 puntos, diferencia de 2.',super:'El '+uS+' se reemplaza por un tie-break a 10 puntos, diferencia de 2.'}[c.dec];
   document.querySelectorAll('#adv button').forEach(b=>b.classList.toggle('on',b.dataset.v===c.adv));
+  lvSync();
   $('advTxt').textContent={star:'Reglamento FIP 2026: hasta 2 ventajas; al tercer iguales, punto decisivo.',oro:'El primer 40-40 ya se define con un solo punto.',ilim:'Ventajas sin límite, el sistema clásico.'}[c.adv];
 }
 if(window.Android)$('fs').closest('label').hidden=true;
@@ -770,6 +810,67 @@ $('vozPress').onchange=e=>{S.cfg.vozPress=e.target.checked;save();if(S.cfg.vozPr
 [0,1].forEach(t=>$('col'+t).addEventListener('click',e=>{const v=e.target.dataset.v;if(!v)return;if(!S.cfg.col)S.cfg.col=[PAL[0],PAL[1]];S.cfg.col[t]=v;syncSheet();render();save()}));
 $('vozPts').onchange=e=>{S.cfg.vozPts=e.target.checked;save();if(S.cfg.vozPts)say('15 a 0.')};
 $('voz').onchange=e=>{S.cfg.voz=e.target.checked;$('vozPts').disabled=$('vozPress').disabled=!S.cfg.voz;save();if(S.cfg.voz){const[A,B]=[0,1];say(`${S.g[A]} a ${S.g[B]}.`)}};
+// ---- Marcador en vivo (vivo.js + vivo.html) ----
+// Se guarda aparte del partido, así Deshacer o Nuevo partido no cortan la transmisión.
+let LV={on:false,id:''};try{Object.assign(LV,JSON.parse(localStorage.getItem('marcadorVivo'))||{})}catch(e){}
+let lvConn=null,lvN=0,lvT=0,lvArm=0;
+const lvSave=()=>{try{localStorage.setItem('marcadorVivo',JSON.stringify(LV))}catch(e){}};
+const hasVivo=()=>!!window.Vivo&&'WebSocket' in window;
+// En la app sin conexión (copia interna) el enlace igual apunta a la página publicada.
+const lvBase=()=>/^https?:$/.test(location.protocol)?new URL('.',location.href).href:'https://franciscolarocca.github.io/marcador-padel/';
+const lvUrl=()=>lvBase()+'vivo.html#'+LV.id;
+function lvSnap(){
+  const L=ptLabels(),c=S.cfg;
+  return{v:1,ts:Date.now(),L,st:setStatus(L[2]),si:srvInfo(),ck:crit(),
+    S:{cfg:{best:c.best,mini:c.mini,dec:c.dec,adv:c.adv,names:c.names,players:c.players},sets:S.sets,g:S.g,p:S.p,tb:S.tb,srv:S.srv,ps:S.ps,win:S.win,dc:S.dc||0,t0:S.t0||0,t1:S.t1||0,ex:!!S.ex,chg:!!S.chg,lg:S.lg||''}};
+}
+function lvState(n){lvN=n;const e=$('vivoPill');if(e)e.classList.toggle('ok',n>0);if(!$('sheet').hidden)lvSync()}
+// Nunca frena el marcador: si no hay señal, queda el último estado y se manda al reconectar.
+function liveSend(){
+  if(!LV.on||!hasVivo()||!S)return;
+  try{if(!lvConn)lvConn=Vivo.sender(LV.id,lvState)}catch(e){return}
+  clearTimeout(lvT);lvT=setTimeout(()=>{try{lvConn&&lvConn.send(lvSnap())}catch(e){}},150);
+}
+// Avisa a los espectadores que terminó y cierra la conexión.
+function lvEnd(){if(!lvConn)return;const c=lvConn;lvConn=null;lvN=0;clearTimeout(lvT);try{c.send(Object.assign(lvSnap(),{off:true}))}catch(e){}setTimeout(()=>c.close(),2000)}
+function lvSync(){
+  const ok=hasVivo();
+  $('vivo').checked=LV.on&&ok;$('vivo').disabled=!ok;$('vivoBox').hidden=!(LV.on&&ok);
+  $('vivoHint').textContent=!ok?'Este navegador no puede transmitir.':LV.on?'El enlace sirve también para los próximos partidos. Sin señal, el marcador sigue andando y se pone al día solo al volver la conexión.':'Se puede apagar cuando quieras.';
+  if(!LV.on||!ok)return;
+  const u=lvUrl();
+  $('vivoUrl').textContent=u.replace(/^https?:\/\//,'');$('vivoOpen').href=u;$('vivoOpen').hidden=!!window.Android;
+  $('vivoShare').textContent=navigator.share?'Compartir enlace':'Copiar enlace';$('vivoCopy').hidden=!navigator.share;
+  $('vivoEst').textContent=lvN?'● Transmitiendo en vivo':navigator.onLine===false?'Sin señal · se actualiza al volver la conexión':'Conectando…';
+  lvQr(u);
+}
+function lvQr(u){
+  const box=$('vivoQr');if(box.dataset.u===u)return;
+  const draw=()=>{try{const q=qrcode(0,'M');q.addData(u);q.make();box.innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true});box.dataset.u=u}catch(e){}};
+  if(window.qrcode)draw();else{const s=document.createElement('script');s.src='qrcode.min.js';s.onload=draw;document.head.appendChild(s)}
+}
+function lvCopy(){
+  const u=lvUrl(),ok=()=>toast('Enlace copiado');
+  const old=()=>{const t=document.createElement('textarea');t.value=u;t.style.cssText='position:fixed;opacity:0';document.body.appendChild(t);t.select();try{document.execCommand('copy');ok()}catch(e){}t.remove()};
+  try{navigator.clipboard.writeText(u).then(ok,old)}catch(e){old()}
+}
+$('vivo').onchange=e=>{
+  if(e.target.checked){if(!Vivo.validId(LV.id))LV.id=Vivo.newId();LV.on=true;lvSave();liveSend()}
+  else{lvEnd();LV.on=false;lvSave()}
+  lvSync();render();
+};
+$('vivoShare').onclick=()=>{
+  if(!navigator.share)return lvCopy();
+  navigator.share({title:'Marcador en vivo',text:'Seguí el partido en vivo: '+S.cfg.names[0]+' vs '+S.cfg.names[1],url:lvUrl()}).catch(()=>{});
+};
+$('vivoCopy').onclick=lvCopy;
+$('vivoNew').onclick=()=>{
+  const b=$('vivoNew');
+  if(Date.now()-lvArm>3000){lvArm=Date.now();b.textContent='¿Seguro? El enlace anterior deja de actualizarse';setTimeout(()=>{if(Date.now()-lvArm>=2900)b.textContent='Cambiar enlace'},3000);return}
+  lvArm=0;b.textContent='Cambiar enlace';lvEnd();LV.id=Vivo.newId();lvSave();liveSend();lvSync();toast('Enlace nuevo');
+};
+document.addEventListener('click',e=>{if(e.target.closest('#vivoPill')){$('open').click();setTimeout(()=>$('vivoG').scrollIntoView({block:'center'}),50)}});
+
 // Partido en 0 si quedó guardado el de ejemplo, o la primera vez que se abre un APK nuevo (ajustes e historial se mantienen).
 function apkNuevo(){
   let v='';try{if(window.Android&&typeof Android.version==='function')v=String(Android.version()).split('.').slice(0,3).join('.')}catch(e){}
@@ -777,7 +878,7 @@ function apkNuevo(){
   let prev=null;try{prev=localStorage.getItem('marcador-apk');localStorage.setItem('marcador-apk',v)}catch(e){}
   return prev!==null&&prev!==v;
 }
-const start=d=>{load(d);if(S.ex||apkNuevo()){S=fresh(S.cfg);H=[];save()}norm();ctrlSync();if(window.Android)Android.keep(S.cfg.awake!==false);if(S.cfg.sport==='tenis')S.cfg.adv='star';if(!S.cfg.adv)S.cfg.adv='star';S.cfg.sport='padel';render();if(S.cfg.awake!==false&&'wakeLock' in navigator)natLock()};
+const start=d=>{load(d);if(S.ex||apkNuevo()){S=fresh(S.cfg);H=[];save()}norm();ctrlSync();if(window.Android)Android.keep(S.cfg.awake!==false);if(S.cfg.sport==='tenis')S.cfg.adv='star';if(!S.cfg.adv)S.cfg.adv='star';S.cfg.sport='padel';render();liveSend();if(S.cfg.awake!==false&&'wakeLock' in navigator)natLock()};
 window.claude?.hot?.snapshot?.(()=>({S,H}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
