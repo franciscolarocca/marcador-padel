@@ -383,7 +383,8 @@ function srvInfo(){
 }
 const dec=()=>{const d=S.dc||0,m=S.cfg.adv;return m==='oro'?d>=1:m==='star'?d>=3:false};
 const fresh=c=>({cfg:c,sets:[],g:[0,0],p:[0,0],tb:null,srv:0,tbSrv:0,win:null,ex:false,dc:0,ps:[0,0]});
-const sample=()=>Object.assign(fresh({...cfg0}),{sets:[{g:[6,4],t:null,w:0}],g:[3,2],p:[2,3],srv:1,ex:true});
+// La primera vez arranca con el partido en 0 (antes mostraba uno de ejemplo, con 30-40).
+const sample=()=>fresh({...cfg0});
 let S,H=[];
 const PAL=['#ff8a3d','#45d4ff','#ff5a7a','#b07bff','#2fd27a','#ffd23f','#ffffff'];
 const pcol=t=>(S.cfg.col&&S.cfg.col[t])||PAL[t];
@@ -632,7 +633,8 @@ $('whoSheet').addEventListener('click',e=>{if(e.target.id==='whoSheet')$('whoShe
 // ---- Compartir el resultado final como imagen (formato historia 1080×1920) ----
 async function drawCard(){
   const F='"Barlow Condensed",sans-serif',FB='Barlow,sans-serif';
-  try{await Promise.all(['800 100px "Barlow Condensed"','700 100px "Barlow Condensed"','600 40px Barlow'].map(f=>document.fonts.load(f)))}catch(e){}
+  // Espera las fuentes, pero nunca más de 1,5 s (en algunas tablets la carga no termina nunca).
+  try{await Promise.race([Promise.all(['800 100px "Barlow Condensed"','700 100px "Barlow Condensed"','600 40px Barlow'].map(f=>document.fonts.load(f))),new Promise(r=>setTimeout(r,1500))])}catch(e){}
   const W=1080,Hh=1920,c=document.createElement('canvas');c.width=W;c.height=Hh;
   const x=c.getContext('2d'),w=S.win,l=1-w,n=S.cfg.names,col=[pcol(0),pcol(1)];
   const rr=(X,Y,w_,h_,r)=>{x.beginPath();x.roundRect?x.roundRect(X,Y,w_,h_,r):x.rect(X,Y,w_,h_)};
@@ -690,25 +692,34 @@ async function drawCard(){
   // Pie
   const rules=[S.cfg.best===5?'Al mejor de 5':'Al mejor de 3',S.cfg.mini?'mini sets':'',{star:'star point',oro:'punto de oro',ilim:'ventajas sin límite'}[S.cfg.adv]].filter(Boolean).join(' · ');
   x.fillStyle='#9fb3cf';x.font=`600 34px ${FB}`;x.fillText(rules,W/2,Hh-120);
-  x.fillStyle='#c8ff2e';x.font=`700 40px ${F}`;x.fillText('franciscolarocca.github.io/marcador-padel',W/2,Hh-66);
+  x.fillStyle='#c8ff2e';x.font=`700 40px ${F}`;x.fillText('Creado por Francisco La Rocca',W/2,Hh-66);
   return c;
 }
 function resultText(){
   const w=S.win,n=S.cfg.names;
   return `Ganan ${n[w]} a ${n[1-w]}: `+S.sets.map(s=>{const v=s.sup?s.t:s.g;return `${v[w]}-${v[1-w]}`}).join(', ')+'. Marcador de pádel';
 }
-let shBlob=null;
+let shBlob=null,shN=0;
+// La imagen se pasa a archivo desde el data URL (sin toBlob, que en algunos WebView no responde nunca).
+function dataBlob(u){const b=atob(u.split(',')[1]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return new Blob([a],{type:'image/png'})}
 async function openShare(){
   if(S.win===null)return;
-  const sh=$('shSheet'),inApp=!!window.Android,nat=inApp&&typeof Android.shareImage==='function';
-  $('shImg').removeAttribute('src');sh.hidden=false;$('shTxt').textContent='Preparando la imagen…';
-  const c=await drawCard();
-  shBlob=await new Promise(r=>c.toBlob(r,'image/png'));
-  $('shImg').src=c.toDataURL('image/png');
-  const f=shBlob&&new File([shBlob],'resultado-padel.png',{type:'image/png'});
-  const can=nat||!!(f&&navigator.canShare&&navigator.canShare({files:[f]}));
-  $('shGo').hidden=!can;$('shSave').hidden=inApp;
-  $('shTxt').textContent=can?'Lista para subir a historias o mandar por WhatsApp.':inApp?'Para subirla a historias: sacá una captura de esta pantalla. Desde Chrome, la página la comparte directo.':'Guardala y subila a historias o mandala por WhatsApp.';
+  const n=++shN,sh=$('shSheet'),inApp=!!window.Android,nat=inApp&&typeof Android.shareImage==='function',img=$('shImg');
+  shBlob=null;img.hidden=true;img.removeAttribute('src');$('shGo').hidden=$('shSave').hidden=true;
+  sh.hidden=false;$('shTxt').textContent='Preparando la imagen…';
+  try{
+    const c=await drawCard(),u=c.toDataURL('image/png');
+    if(n!==shN)return;
+    if(!u||u.length<1000)throw new Error('imagen vacía');
+    shBlob=dataBlob(u);img.src=u;img.hidden=false;
+    let can=nat;
+    if(!can)try{can=!!(navigator.canShare&&navigator.canShare({files:[new File([shBlob],'resultado-padel.png',{type:'image/png'})]}))}catch(e){}
+    $('shGo').hidden=!can;$('shSave').hidden=inApp;
+    $('shTxt').textContent=can?'Lista para subir a historias o mandar por WhatsApp.':inApp?'Para subirla a historias: sacá una captura de esta pantalla. Desde Chrome, la página la comparte directo.':'Guardala y subila a historias o mandala por WhatsApp.';
+  }catch(e){
+    if(n!==shN)return;
+    $('shTxt').textContent='No se pudo armar la imagen. Cerrá y probá de nuevo.';
+  }
 }
 $('dShare').onclick=openShare;
 $('shGo').onclick=async()=>{
@@ -718,7 +729,7 @@ $('shGo').onclick=async()=>{
   try{await navigator.share({files:[f],title:'Resultado del partido',text:resultText()})}catch(e){}
 };
 $('shSave').onclick=()=>{if(!shBlob)return;const a=document.createElement('a'),u=URL.createObjectURL(shBlob);a.href=u;a.download='resultado-padel.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)};
-$('shClose').onclick=()=>{$('shSheet').hidden=true};
+$('shClose').onclick=()=>{shN++;$('shSheet').hidden=true};
 $('shSheet').addEventListener('click',e=>{if(e.target.id==='shSheet')$('shSheet').hidden=true});
 
 function newMatch(){S=fresh(JSON.parse(JSON.stringify(S.cfg)));H=[];$('shSheet').hidden=true;render();save()}
@@ -860,7 +871,14 @@ $('vivoNew').onclick=()=>{
 };
 document.addEventListener('click',e=>{if(e.target.closest('#vivoPill')){$('open').click();setTimeout(()=>$('vivoG').scrollIntoView({block:'center'}),50)}});
 
-const start=d=>{load(d);norm();ctrlSync();if(window.Android)Android.keep(S.cfg.awake!==false);if(S.cfg.sport==='tenis')S.cfg.adv='star';if(!S.cfg.adv)S.cfg.adv='star';S.cfg.sport='padel';render();liveSend();if(S.cfg.awake!==false&&'wakeLock' in navigator)natLock()};
+// Partido en 0 si quedó guardado el de ejemplo, o la primera vez que se abre un APK nuevo (ajustes e historial se mantienen).
+function apkNuevo(){
+  let v='';try{if(window.Android&&typeof Android.version==='function')v=String(Android.version()).split('.').slice(0,3).join('.')}catch(e){}
+  if(!v)return false;
+  let prev=null;try{prev=localStorage.getItem('marcador-apk');localStorage.setItem('marcador-apk',v)}catch(e){}
+  return prev!==null&&prev!==v;
+}
+const start=d=>{load(d);if(S.ex||apkNuevo()){S=fresh(S.cfg);H=[];save()}norm();ctrlSync();if(window.Android)Android.keep(S.cfg.awake!==false);if(S.cfg.sport==='tenis')S.cfg.adv='star';if(!S.cfg.adv)S.cfg.adv='star';S.cfg.sport='padel';render();liveSend();if(S.cfg.awake!==false&&'wakeLock' in navigator)natLock()};
 window.claude?.hot?.snapshot?.(()=>({S,H}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
@@ -868,7 +886,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 
 <script>
 // Versión publicada. Al subir un cambio se incrementa acá y en version.json.
-const VER='2';
+const VER='4';
 // Al abrir la app o volver a ella, se fija si hay una versión nueva y recarga (el partido queda guardado).
 function checkUpdate(){
   if(location.protocol!=='https:'||document.visibilityState!=='visible')return;
