@@ -25,15 +25,19 @@ Marcador para anotar partidos de pádel desde el teléfono, sin publicidad.
 
 Cambios en `index.html` → commit a `main` → GitHub Pages publica en ~1 minuto. No hace falta reinstalar el APK.
 
-En cada cambio subir el número de versión en tres lugares: `VER` en `index.html`, `version.json` y `CACHE` en `sw.js`. Al abrir la app (o volver a ella) la página compara su `VER` con `version.json` y, si hay una nueva, recarga sola.
+En cada cambio subir el número de versión en tres lugares: `VER` en `index.html`, `version.json` y `CACHE` en `sw.js`. Al abrir la app (o volver a ella) la página compara su `VER` con `version.json` y, si es distinta (mayor o menor), recarga sola.
 
 `version.json` también tiene `apk`: la última versión de la app de Android. Al compilar una app nueva, copiar el APK a `Marcador-padel.apk` (raíz) y actualizar `apk`; Ajustes avisa a quien tenga una más vieja.
 
-### Numeración de versiones: `0.2.4.24`
+### Numeración de versiones: `0.2.5.2`
 - `0`: beta (pasa a 1 cuando esté todo listo).
 - `2`: beta 2.
-- `4`: versión del APK. Sube cada vez que hay que reinstalar la app (`versionName` y `versionCode` en `android/AndroidManifest.xml`, y `apk` en `version.json`).
-- `24`: versión de la página (`VER`). Sube con cada cambio que llega sin reinstalar.
+- `5`: versión del APK. Sube cada vez que hay que reinstalar la app (`versionName` y `versionCode` en `android/AndroidManifest.xml`, y `apk` en `version.json`). **Cuando sube, el último número vuelve a 0.**
+- `2`: versión de la página (`VER`). Sube de a 1 con cada cambio que llega sin reinstalar. Se cuenta desde 0 en cada APK: la 0.2.5.0 es la del APK, la .1 y la .2 los cambios que vinieron después.
+
+Hay que cambiar el número en tres lugares: `VER` en `index.html`, `v` en `version.json` y `CACHE` en `sw.js` (`marcador-0.2.5.2`).
+
+Los PR que esperan para sumarse no reservan número: no tocan esos tres lugares, y el número se pone recién al mergearlos (el que sigue al de `main` en ese momento).
 
 Ajustes muestra los tres primeros números de la app más `VER`.
 
