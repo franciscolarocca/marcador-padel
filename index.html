@@ -196,7 +196,6 @@ button.b.danger:active{background:rgba(255,120,110,.12)}
 #shSheet>div{max-width:520px}
 #shSheet img{display:block;width:auto;max-width:100%;max-height:min(58vh,640px);margin:0 auto;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.45)}
 @media(orientation:landscape){#shSheet>div{border-radius:18px;max-height:100%;grid-template-columns:auto 1fr;align-items:center;max-width:820px}#shSheet img{grid-row:1/6;max-height:calc(100vh - 60px)}}
-@media(orientation:portrait) and (max-width:480px){.bar.five{gap:5px}.bar.five button.b{font-size:13px;padding:0 2px}}
 @media(prefers-reduced-motion:reduce){.pp{animation:none}}
 @media(max-height:620px){h1{font-size:24px}.row{height:44px}.pts{font-size:26px}.set{font-size:25px}.sv{font-size:14px;padding:5px 10px;margin-top:4px}}
 @media(orientation:landscape){
@@ -260,7 +259,6 @@ header,.note{display:none}
   </div>
   <div class="bar">
     <button class="b" id="undo">Deshacer</button>
-    <button class="b" id="redo" hidden>Rehacer</button>
     <button class="b" id="swap">Saque</button>
     <button class="b" id="flip">Cambiar lado</button>
     <button class="b" id="open">Ajustes</button>
@@ -361,15 +359,15 @@ function srvInfo(){
 const dec=()=>{const d=S.dc||0,m=S.cfg.adv;return m==='oro'?d>=1:m==='star'?d>=3:false};
 const fresh=c=>({cfg:c,sets:[],g:[0,0],p:[0,0],tb:null,srv:0,tbSrv:0,win:null,ex:false,dc:0,ps:[0,0]});
 const sample=()=>Object.assign(fresh({...cfg0}),{sets:[{g:[6,4],t:null,w:0}],g:[3,2],p:[2,3],srv:1,ex:true});
-let S,H=[],R=[];
+let S,H=[];
 const PAL=['#ff8a3d','#45d4ff','#ff5a7a','#b07bff','#2fd27a','#ffd23f','#ffffff'];
 const pcol=t=>(S.cfg.col&&S.cfg.col[t])||PAL[t];
 
-const save=()=>{try{localStorage.setItem('marcador',JSON.stringify({S,H:H.slice(-300),R:R.slice(-300)}))}catch(e){}};
+const save=()=>{try{localStorage.setItem('marcador',JSON.stringify({S,H:H.slice(-300)}))}catch(e){}};
 const load=d=>{
-  if(d&&d.S){S=d.S;H=d.H||[];R=d.R||[];return}
-  try{const r=JSON.parse(localStorage.getItem('marcador'));if(r&&r.S){S=r.S;H=r.H||[];R=r.R||[];return}}catch(e){}
-  S=sample();H=[];R=[];
+  if(d&&d.S){S=d.S;H=d.H||[];return}
+  try{const r=JSON.parse(localStorage.getItem('marcador'));if(r&&r.S){S=r.S;H=r.H||[];return}}catch(e){}
+  S=sample();H=[];
 };
 
 const setsWon=i=>S.sets.filter(s=>s.w===i).length;
@@ -395,7 +393,6 @@ function gameWon(i){
 function point(i){
   if(S.win!==null)return;
   H.push(JSON.stringify(S));S.ex=false;S.chg=false;if(!S.t0)S.t0=Date.now();
-  R=[];
   const pv={g:S.g[0]+S.g[1],s:S.sets.length};
   score(i);
   try{navigator.vibrate&&navigator.vibrate(S.win!==null?[60,60,160]:15)}catch(e){}
@@ -540,8 +537,8 @@ function render(){
   else if(S.chg&&S.win===null){ab.hidden=false;ab.textContent='Cambio de lado'}
   $('mode').textContent=(S.cfg.best===5?'Grand Slam · al mejor de 5':'Pádel · al mejor de 3')+(S.cfg.mini?' · mini sets':'');
   $('note').textContent=S.ex?'Partido de ejemplo. Abre Ajustes y toca Nuevo partido para empezar el tuyo.':'Toca la mitad de la pista del equipo que gana el punto.';
-  $('flip').classList.toggle('y',!!S.chg&&S.win===null);$('flip').hidden=autoLado();$('redo').hidden=!R.length;
-  const nb=[...document.querySelectorAll('.bar>button')].filter(b=>!b.hidden).length;document.querySelector('.bar').classList.toggle('odd',nb%2===1);document.querySelector('.bar').classList.toggle('five',nb>4);
+  $('flip').classList.toggle('y',!!S.chg&&S.win===null);$('flip').hidden=autoLado();
+  const nb=[...document.querySelectorAll('.bar>button')].filter(b=>!b.hidden).length;document.querySelector('.bar').classList.toggle('odd',nb%2===1);
   const rs=document.documentElement.style;rs.setProperty('--c0',pcol(0));rs.setProperty('--c1',pcol(1));
   const SK=[stake(0),stake(1)];
   $('board').classList.toggle('many',S.sets.length+(S.win===null&&(!S.tb||S.tb==='tb7')?1:0)>=4);
@@ -570,9 +567,7 @@ function fx(i,e){
 }
 [0,1].forEach(k=>$('h'+k).addEventListener('click',e=>{fx(k,e);point(ORD()[k])}));
 const autoLado=()=>S.cfg.lado==='auto'||S.cfg.lado==='set';
-const undo=()=>{if(!H.length)return;const f=!!S.flip;R.push(JSON.stringify(S));S=JSON.parse(H.pop());if(!autoLado())S.flip=f;norm();render();save();ctrlSync()};
-// Rehacer: vuelve a aplicar lo que se deshizo (se pierde si se anota un punto nuevo).
-const redo=()=>{if(!R.length)return;const f=!!S.flip;H.push(JSON.stringify(S));S=JSON.parse(R.pop());if(!autoLado())S.flip=f;norm();render();save();ctrlSync()};
+const undo=()=>{if(!H.length)return;const f=!!S.flip;S=JSON.parse(H.pop());if(!autoLado())S.flip=f;norm();render();save();ctrlSync()};
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),1300)}
 const hasRemote=()=>!!(window.Android&&typeof Android.remote==='function');
 function ctrlSync(){if(hasRemote())try{Android.remote(S.cfg.ctrl||'off')}catch(e){}}
@@ -586,12 +581,12 @@ const spin=()=>{const c=$('court'),b=$('board'),k=LAND.matches?'slide':'spin';
   c.classList.remove('spin','slide');b.classList.remove('slide');void c.offsetWidth;c.classList.add(k);
   clearTimeout(spin.t);spin.t=setTimeout(()=>{c.classList.remove(k);b.classList.remove('slide')},600)};
 $('flip').onclick=()=>{S.flip=!S.flip;S.chg=false;render();save();spin()};
-$('undo').onclick=undo;$('redo').onclick=()=>{redo();toast('Punto rehecho')};$('dUndo').onclick=undo;
+$('undo').onclick=undo;$('dUndo').onclick=undo;
 $('swap').onclick=()=>{if(S.win!==null)return;
   $('whoList').innerHTML=[0,1].flatMap(t=>[0,1].map(k=>`<button class="b ${S.srv===t&&S.ps[t]===k?'y':''}" data-t="${t}" data-k="${k}">${esc(pName(t,k))}<small>${esc(S.cfg.names[t])}</small></button>`)).join('');
   $('whoSheet').hidden=false};
 $('whoList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const t=+b.dataset.t,k=+b.dataset.k;
-  H.push(JSON.stringify(S));R=[];if(S.tb&&t!==S.srv)S.tbSrv=1-S.tbSrv;S.srv=t;S.ps[t]=k;$('whoSheet').hidden=true;render();save()});
+  H.push(JSON.stringify(S));if(S.tb&&t!==S.srv)S.tbSrv=1-S.tbSrv;S.srv=t;S.ps[t]=k;$('whoSheet').hidden=true;render();save()});
 $('whoClose').onclick=()=>{$('whoSheet').hidden=true};
 $('whoSheet').addEventListener('click',e=>{if(e.target.id==='whoSheet')$('whoSheet').hidden=true});
 
@@ -687,7 +682,7 @@ $('shSave').onclick=()=>{if(!shBlob)return;const a=document.createElement('a'),u
 $('shClose').onclick=()=>{$('shSheet').hidden=true};
 $('shSheet').addEventListener('click',e=>{if(e.target.id==='shSheet')$('shSheet').hidden=true});
 
-function newMatch(){S=fresh(JSON.parse(JSON.stringify(S.cfg)));H=[];R=[];$('shSheet').hidden=true;render();save()}
+function newMatch(){S=fresh(JSON.parse(JSON.stringify(S.cfg)));H=[];$('shSheet').hidden=true;render();save()}
 $('dNew').onclick=newMatch;
 let armed=0;
 $('newm').onclick=()=>{
