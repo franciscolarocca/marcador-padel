@@ -190,6 +190,64 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
       int m = getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK;
       return m == android.content.res.Configuration.UI_MODE_NIGHT_YES;
     }
+    // Comparte la imagen del resultado (PNG en base64) con el menú de Android: WhatsApp, historias de Instagram, etc.
+    @JavascriptInterface public void shareImage(String b64) {
+      try {
+        byte[] data = android.util.Base64.decode(b64, android.util.Base64.DEFAULT);
+        java.io.File f = new java.io.File(ShareProvider.dir(MainActivity.this), "resultado-padel.png");
+        java.io.FileOutputStream o = new java.io.FileOutputStream(f);
+        o.write(data); o.close();
+        android.net.Uri uri = ShareProvider.uriFor(f);
+        android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_SEND);
+        i.setType("image/png");
+        i.putExtra(android.content.Intent.EXTRA_STREAM, uri);
+        i.setClipData(android.content.ClipData.newRawUri("", uri));
+        i.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        final android.content.Intent ch = android.content.Intent.createChooser(i, "Compartir resultado");
+        ch.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        runOnUiThread(new Runnable() { public void run() {
+          try { startActivity(ch); } catch (Exception e) {}
+        }});
+      } catch (Exception e) {}
+    }
+    // Guarda el PDF de estadísticas en Descargas y lo abre (desde ahí se puede compartir).
+    // Devuelve "ok" o "error".
+    @JavascriptInterface public String savePdf(String b64, String name) {
+      try {
+        byte[] data = android.util.Base64.decode(b64, android.util.Base64.DEFAULT);
+        String file = name.replaceAll("[^A-Za-z0-9._-]", "_");
+        android.net.Uri uri;
+        if (Build.VERSION.SDK_INT >= 29) {
+          android.content.ContentValues v = new android.content.ContentValues();
+          v.put("_display_name", file);
+          v.put("mime_type", "application/pdf");
+          v.put("relative_path", android.os.Environment.DIRECTORY_DOWNLOADS);
+          uri = getContentResolver().insert(android.net.Uri.parse("content://media/external/downloads"), v);
+          if (uri == null) return "error";
+          java.io.OutputStream o = getContentResolver().openOutputStream(uri);
+          o.write(data); o.close();
+        } else {
+          java.io.File dir = getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS);
+          if (dir == null) dir = getFilesDir();
+          dir.mkdirs();
+          java.io.File f = new java.io.File(dir, file);
+          java.io.FileOutputStream o = new java.io.FileOutputStream(f);
+          o.write(data); o.close();
+          // Antes de Android 10 no hay MediaStore de descargas: se abre el archivo directo.
+          android.os.StrictMode.setVmPolicy(new android.os.StrictMode.VmPolicy.Builder().build());
+          uri = android.net.Uri.fromFile(f);
+        }
+        final android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_VIEW);
+        i.setDataAndType(uri, "application/pdf");
+        i.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION | android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+        runOnUiThread(new Runnable() { public void run() {
+          try { startActivity(i); } catch (Exception e) {} // sin visor de PDF: queda guardado igual
+        }});
+        return "ok";
+      } catch (Exception e) {
+        return "error";
+      }
+    }
     @JavascriptInterface public void remote(String mode) {
       remoteMode = ("dos".equals(mode) || "uno".equals(mode)) ? mode : "off";
     }
