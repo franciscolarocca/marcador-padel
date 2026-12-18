@@ -52,7 +52,7 @@ function slim(r){
   return{v:1,id:r.id,t0,t1:r.t1||0,c:{pl:c.players,pi:c.pids||null,co:c.col||null,a:c.adv,b:c.best,m:c.mini?1:0,d:c.dec},
     s:r.sets,g:r.g,p:r.p,tb:r.tb||0,w:r.win==null?-1:r.win,
     L:(r.log||[]).map(e=>{const dt=Math.max(0,Math.round(((e.t||pt)-pt)/1000));pt+=dt*1000;const o=e.o||[0,0];
-      const a=[e.w,e.s,e.k||0,o[0],o[1],e.d||0,TBC[e.tb]||0,e.n,e.g[0],e.g[1],e.p[0],e.p[1],dt];if(e.x)a.push(e.x);return a})};
+      const a=[e.w,e.s,e.k||0,o[0],o[1],e.d||0,TBC[e.tb]||0,e.n,e.g[0],e.g[1],e.p[0],e.p[1],dt];if(e.x||e.a)a.push(e.x||0);if(e.a)a.push(e.f||0);return a})};
 }
 const n01=v=>v===1?1:0,int=v=>Math.max(0,Math.min(999,v|0));
 function fat(o){
@@ -66,7 +66,7 @@ function fat(o){
     cfg:{names:[0,1].map(t=>pl[t].filter(Boolean).join(' / ')||'Pareja '+(t+1)),players:pl,pids:pi,col,adv:['star','oro','ilim'].includes(c.a)?c.a:'star',best:c.b===5?5:3,mini:!!c.m,dec:['set','largo','tbd','super'].includes(c.d)?c.d:'set'},
     sets,g:[int((o.g||[])[0]),int((o.g||[])[1])],p:[int((o.p||[])[0]),int((o.p||[])[1])],tb:TBR[TBC[o.tb]||0]||null,win:o.w===0||o.w===1?o.w:null,
     log:o.L.map(a=>{pt+=int(a[12])*1000;const e={w:n01(a[0]),s:n01(a[1]),k:n01(a[2]),o:[int(a[3]),int(a[4])],d:n01(a[5]),tb:TBR[a[6]]||0,n:int(a[7]),g:[int(a[8]),int(a[9])],p:[int(a[10]),int(a[11])],t:pt};
-      if(typeof a[13]==='string'&&/^[we][01]$/.test(a[13]))e.x=a[13];return e})};
+      if(typeof a[13]==='string'&&/^[we][01]$/.test(a[13]))e.x=a[13];if(a.length>14){e.a=1;e.f=Math.min(2,int(a[14]))}return e})};
 }
 const b64={enc(u){let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')},
   dec(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}};
@@ -495,7 +495,7 @@ function respaldoAplicar(o,yo){
 // ---------- Mis estadísticas ----------
 function misPartidos(){const p=me();if(!p)return[];return ST().hist().map(r=>{const w=quienSoy(r,p);return w?{r,t:w[0],k:w[1]}:null}).filter(Boolean)}
 function sumar(L){
-  const A={pj:0,pg:0,sin:0,sets:[0,0],gw:[0,0],pts:[0,0],srvP:0,srvW:0,sg:0,sgW:0,tbP:0,tbW:0,dP:0,dW:0,bpP:0,bpW:0,bsP:0,bsW:0,brk:0,marks:0,win:0,ue:0,res:[],comp:{},riv:{}};
+  const A={pj:0,pg:0,sin:0,sets:[0,0],gw:[0,0],pts:[0,0],srvP:0,srvW:0,sg:0,sgW:0,tbP:0,tbW:0,dP:0,dW:0,bpP:0,bpW:0,bsP:0,bsW:0,brk:0,marks:0,win:0,ue:0,fP:0,f1:0,df:0,res:[],comp:{},riv:{}};
   const per=(o,r,t,k,gano)=>{const n=(r.cfg.players[t]||[])[k];if(!n)return;const id=((r.cfg.pids||[])[t]||[])[k],key=id?'i:'+id:'n:'+low(n);const x=o[key]||(o[key]={n,pj:0,pg:0});x.pj++;if(gano)x.pg++};
   L.forEach(({r,t,k})=>{
     const s=ST().calc(r),P=s.P[t][k],u=1-t;
@@ -506,6 +506,7 @@ function sumar(L){
     A.tbP+=s.tbP;A.tbW+=s.tbW[t];A.dP+=s.dP;A.dW+=s.dW[t];
     A.bpP+=s.bpP[t];A.bpW+=s.bpW[t];A.bsP+=s.bpP[u];A.bsW+=s.bpP[u]-s.bpW[u];A.brk+=s.brk[t];
     if(s.marks){A.marks++;A.win+=P.win;A.ue+=P.ue}
+    if(P.fP){A.fP+=P.fP;A.f1+=P.f1;A.df+=P.df}
   });
   return A;
 }
@@ -524,7 +525,7 @@ function openMe(){
   h+=`<section class="grp"><h3>Resultados</h3><div class="card"><div class="kp">${kp(A.pj,'Jugados')}${kp(A.pg,'Ganados')}${kp(A.pj-A.pg,'Perdidos')}${kp(A.pj?pct(A.pg,A.pj)+'%':'–','De victorias')}</div>
     ${A.res.length?`<div><span class="hint">Últimos partidos (el más nuevo a la derecha)</span><div class="rach">${A.res.slice(0,12).reverse().map(g=>`<i class="${g?'':'l'}">${g?'G':'P'}</i>`).join('')}</div></div>`:''}</div></section>`;
   h+='<div class="sg2">';
-  h+=`<section class="grp"><h3>Tu saque</h3><div class="card pc">${fila('Juegos de saque ganados',A.sgW,A.sg)}${fila('Puntos ganados con tu saque',A.srvW,A.srvP)}<p class="hint">Cuenta solo los juegos en los que sacaste vos.</p></div></section>`;
+  h+=`<section class="grp"><h3>Tu saque</h3><div class="card pc">${fila('Juegos de saque ganados',A.sgW,A.sg)}${fila('Puntos ganados con tu saque',A.srvW,A.srvP)}${A.fP?fila('Primeros saques adentro',A.f1,A.fP,` · ${A.df} doble${A.df===1?'':'s'} falta${A.df===1?'':'s'}`):''}<p class="hint">Cuenta solo los juegos en los que sacaste vos.</p></div></section>`;
   h+=`<section class="grp"><h3>Con tu pareja de ese día</h3><div class="card pc">${fila('Sets ganados',A.sets[0],A.sets[0]+A.sets[1])}${fila('Juegos ganados',A.gw[0],A.gw[0]+A.gw[1])}${fila('Puntos ganados',A.pts[0],A.pts[0]+A.pts[1])}${fila('Break points convertidos',A.bpW,A.bpP,` · ${A.brk} quiebre${A.brk===1?'':'s'}`)}${fila('Break points salvados',A.bsW,A.bsP)}</div></section>`;
   h+=`<section class="grp"><h3>Bajo presión</h3><div class="card pc">${fila('Tie-breaks ganados',A.tbW,A.tbP)}${fila('Puntos de oro y star points ganados',A.dW,A.dP)}</div></section>`;
   if(A.marks)h+=`<section class="grp"><h3>Con anotador</h3><div class="card pc"><div class="pr"><b>${A.win}</b><span>Winners</span></div><div class="pr"><b>${A.ue}</b><span>Errores no forzados</span></div><p class="hint">De ${A.marks} partido${A.marks===1?'':'s'} con la opción “Hay un anotador”.</p></div></section>`;
