@@ -3,6 +3,7 @@
 Marcador para anotar partidos de pádel desde el teléfono, sin publicidad.
 
 - **Web:** https://franciscolarocca.github.io/marcador-padel/ (se puede instalar como app desde Chrome: menú ⋮ → *Agregar a pantalla principal*).
+- **iPhone / iPad:** abrir la web en Safari → botón *Compartir* → *Agregar a inicio*. Queda con ícono, a pantalla completa, sin internet y se actualiza sola. Sin control Bluetooth; la imagen del resultado y los PDF salen por el menú de compartir de iOS (*Guardar imagen* la deja en Fotos). Ojo: lo guardado en Safari y en la app de inicio son independientes (historial aparte).
 - **APK de Android:** carga esa misma página, así que cada cambio que se sube acá llega solo al teléfono la próxima vez que se abre la app. Si no hay internet, usa la última versión guardada.
 
 ## Estadísticas e historial
