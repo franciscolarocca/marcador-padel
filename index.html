@@ -260,7 +260,7 @@ header,.note{display:none}
     <div class="net"></div>
     <div class="advb" id="advb" hidden></div>
     <div class="ballfx" id="fx"></div>
-    <div class="done" id="done" hidden><h2 id="dw"></h2><p id="ds"></p><div class="two"><button class="b y share" id="dShare">Compartir resultado</button><button class="b" id="dUndo">Deshacer</button><button class="b" id="dNew">Nuevo partido</button></div><button class="b" id="dStats">Ver estadísticas</button></div>
+    <div class="done" id="done" hidden><h2 id="dw"></h2><p id="ds"></p><div class="two"><button class="b y share" id="dShare">Compartir resultado</button><button class="b share" id="dPass">Pasar a los jugadores</button><button class="b" id="dUndo">Deshacer</button><button class="b" id="dNew">Nuevo partido</button></div><button class="b" id="dStats">Ver estadísticas</button></div>
   </div>
   <div class="bar">
     <button class="b" id="undo">Deshacer</button>
@@ -277,7 +277,13 @@ header,.note{display:none}
  <div class="ajHead"><div class="ht"><button class="ib" id="close" aria-label="Volver"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2 id="ajT">Ajustes</h2></div></div>
  <div class="ajBody">
   <div class="col">
+   <section class="grp"><h3>Mi perfil</h3><div class="card">
+    <div class="pfRow"><span class="ft" id="pfTxt">Todavía no pusiste tu nombre</span><button class="b" id="pfOpen">Mi carnet y amigos</button></div>
+    <div class="two"><button class="b y" id="meOpen">Mis estadísticas</button><button class="b" id="rxOpen">Recibir partido</button></div>
+    <p class="hint">Tus partidos y tus números, aunque juegues con gente distinta. Se pasan de teléfono a teléfono con un código QR o un archivo, sin cuentas ni internet.</p>
+   </div></section>
    <section class="grp"><h3>Jugadores</h3><div class="card">
+    <button class="b" id="jgOpen">Elegir jugadores (amigos o carnet QR)</button>
     <div class="pair"><label for="j00">Pareja 1</label><input id="j00" maxlength="18" autocomplete="off" placeholder="Jugador 1" aria-label="Pareja 1, jugador 1"><input id="j01" maxlength="18" autocomplete="off" placeholder="Jugador 2" aria-label="Pareja 1, jugador 2"><div class="cols" id="col0" role="group" aria-label="Color de la pareja 1"></div></div>
     <div class="pair"><label for="j10">Pareja 2</label><input id="j10" maxlength="18" autocomplete="off" placeholder="Jugador 1" aria-label="Pareja 2, jugador 1"><input id="j11" maxlength="18" autocomplete="off" placeholder="Jugador 2" aria-label="Pareja 2, jugador 2"><div class="cols" id="col1" role="group" aria-label="Color de la pareja 2"></div></div>
     <p class="hint">Los nombres y colores se pueden cambiar en cualquier momento. El color marca a cada pareja en el tablero, la pista y la imagen para compartir.</p>
@@ -367,7 +373,7 @@ try{LAND.addEventListener('change',e=>{if(!e.matches)exitFull()})}catch(e){}
 const LBL=['0','15','30','40'];
 const cfg0={sport:'padel',adv:'star',best:3,dec:'set',mini:false,names:['Nosotros','Ellos'],players:[['',''],['','']]};
 const TBN={tb7:'Tie-break',super:'Súper tie-break',tbd:'Tie-break decisivo'};
-const norm=()=>{if(!S.ps)S.ps=[0,0];if(!S.id)S.id=newId();if(S.nl==null)S.nl=0;const c=S.cfg;if(c.best!==5)c.best=3;if(!c.dec)c.dec=c.stb===false?'set':'super';c.mini=!!c.mini;if(!S.cfg.players)S.cfg.players=[['',''],['','']];S.cfg.names=[0,1].map(t=>S.cfg.players[t].filter(Boolean).join(' / ')||'Pareja '+(t+1))};
+const norm=()=>{if(!S.ps)S.ps=[0,0];if(!S.id)S.id=newId();if(S.nl==null)S.nl=0;const c=S.cfg;if(c.best!==5)c.best=3;if(!c.dec)c.dec=c.stb===false?'set':'super';c.mini=!!c.mini;if(!S.cfg.players)S.cfg.players=[['',''],['','']];if(!Array.isArray(S.cfg.pids))S.cfg.pids=[[null,null],[null,null]];S.cfg.names=[0,1].map(t=>S.cfg.players[t].filter(Boolean).join(' / ')||'Pareja '+(t+1))};
 const ORD=()=>S.flip?[1,0]:[0,1];
 const pName=(t,k)=>(S.cfg.players&&S.cfg.players[t][k])||('Jugador '+(k+1));
 function srvInfo(){
@@ -736,7 +742,7 @@ $('iosTipX').onclick=()=>{$('iosTip').hidden=true};document.addEventListener('po
 $('shClose').onclick=()=>{shN++;$('shSheet').hidden=true};
 $('shSheet').addEventListener('click',e=>{if(e.target.id==='shSheet')$('shSheet').hidden=true});
 
-function newMatch(){if(window.Stats)Stats.archive();S=fresh(JSON.parse(JSON.stringify(S.cfg)));H=[];LOG=[];$('shSheet').hidden=true;render();save();if(window.Stats)Stats.sync()}
+function newMatch(){if(window.Stats)Stats.archive();S=fresh(JSON.parse(JSON.stringify(S.cfg)));H=[];LOG=[];$('shSheet').hidden=true;render();save();if(window.Stats)Stats.sync();if(window.Jug)setTimeout(()=>Jug.afterNew(),0)}
 $('dNew').onclick=newMatch;
 let armed=0;
 $('newm').onclick=()=>{
@@ -823,6 +829,8 @@ function apkNuevo(){
 const start=d=>{load(d);if(S.ex||apkNuevo()){S=fresh(S.cfg);H=[];LOG=[];save()}norm();ctrlSync();if(window.Android)Android.keep(S.cfg.awake!==false);if(S.cfg.sport==='tenis')S.cfg.adv='star';if(!S.cfg.adv)S.cfg.adv='star';S.cfg.sport='padel';render();if(S.cfg.awake!==false&&'wakeLock' in navigator)natLock()};
 // Lo que usa el bloque de estadísticas (más abajo).
 window.MP={get S(){return S},get L(){return LOG.slice(0,S.nl||0)},pName,toast,save,render,
+  // Jugadores elegidos desde amigos o carnet (QR): nombre y, si tiene perfil, su id.
+  setSlots(pl,ids){S.cfg.players=pl.map(p=>p.map(v=>String(v||'').trim().slice(0,18)));S.cfg.pids=ids.map(p=>p.map(v=>v||null));norm();render();save();if(!$('sheet').hidden)syncSheet()},
   note:x=>{const e=LOG[(S.nl||0)-1];if(!e)return null;e.x=e.x===x?undefined:x;save();return e.x||null}};
 window.claude?.hot?.snapshot?.(()=>({S,H,L:LOG}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
@@ -876,7 +884,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 .hit{all:unset;cursor:pointer;display:grid;gap:5px;background:var(--card);border:1px solid var(--edge);border-radius:14px;padding:12px 14px}
 .hit:active{background:var(--edge)}
 .hit:focus-visible{outline:2px solid var(--ball)}
-.hd{font-size:13px;color:var(--mute)}.hd em{font-style:normal;color:#ffb35c;margin-left:4px}
+.hd{font-size:13px;color:var(--mute)}.hd em{font-style:normal;color:#ffb35c;margin-left:4px}.hd em.rc{color:var(--c1)}
 .hr{display:flex;align-items:center;gap:8px;font:700 19px/1.1 "Barlow Condensed";text-transform:uppercase;color:var(--mute)}
 .hr>span:first-of-type{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hr.w{color:var(--ink)}
@@ -921,6 +929,7 @@ input.sw:checked{background:var(--ball)}input.sw:checked::before{background:#0b1
 [data-estilo=dia] input.sw{background:#cfd8e3}
 #sheet .pair input{background:var(--chip);border-color:transparent}
 #sheet .two .b{background:var(--chip);border:0;border-radius:12px;min-height:46px}
+#sheet .two .b.y{background:var(--ball);color:#13240a}
 #sheet .ajBody{padding-top:12px;row-gap:24px}#sheet .col{gap:24px}
 #sheet .card{padding:16px;gap:16px}#sheet .card>*+*:not([hidden]){padding-top:16px;border-top-color:rgba(255,255,255,.07)}
 [data-estilo=dia] #sheet .card>*+*:not([hidden]){border-top-color:#e3e8ef}
@@ -981,7 +990,7 @@ em.bk{font:800 12px/1 "Barlow Condensed";letter-spacing:.1em;text-transform:uppe
 const $=id=>document.getElementById(id);
 const M=()=>window.MP;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const HK='marcador-historial',MAXH=150;
+const HK='marcador-historial',MAXH=300;
 const z=()=>[0,0];
 const pct=(a,b)=>b?Math.round(100*a/b):0;
 const nm=(r,t,k)=>(r.cfg.players&&r.cfg.players[t]&&r.cfg.players[t][k])||('J'+(k+1)+' · '+r.cfg.names[t]);
@@ -993,7 +1002,7 @@ function putHist(a){a=a.slice(0,MAXH);for(;;){try{localStorage.setItem(HK,JSON.s
 function recNow(){
   const S=M().S,c=S.cfg,L=M().L,last=L.length?L[L.length-1].t:null;
   return{id:S.id,t0:S.t0||(L[0]&&L[0].t)||Date.now(),t1:S.win!==null?(S.t1||last||Date.now()):last,
-    cfg:{names:c.names.slice(),players:c.players.map(p=>p.slice()),col:c.col?c.col.slice():null,adv:c.adv,best:c.best,mini:!!c.mini,dec:c.dec},
+    cfg:{names:c.names.slice(),players:c.players.map(p=>p.slice()),pids:(c.pids||[[null,null],[null,null]]).map(p=>p.slice()),col:c.col?c.col.slice():null,adv:c.adv,best:c.best,mini:!!c.mini,dec:c.dec},
     sets:JSON.parse(JSON.stringify(S.sets)),g:S.g.slice(),p:S.p.slice(),tb:S.tb||null,win:S.win,log:JSON.parse(JSON.stringify(L))};
 }
 // Partido terminado: queda guardado (si se deshace el último punto, sale del historial hasta que termine de nuevo).
@@ -1080,7 +1089,7 @@ document.body.insertAdjacentHTML('beforeend',`
  <div class="ajHead"><div class="ht"><button class="ib" id="hiClose" aria-label="Volver">${IC.back}</button><h2 id="hiT">Historial</h2></div><div class="acts"><button class="ib" id="hiPdfH" aria-label="Exportar historial en PDF" title="Exportar historial en PDF">${IC.pdf}</button></div></div>
  <div class="ajBody" id="hiBody"></div></div></div>
 <div class="qn" id="qn" hidden></div>`);
-let cur=null,curSet=null,curTab='res',fromHist=false,qT=0,verTodo=false;
+let cur=null,curSet=null,curTab='res',fromHist=false,qT=0,verTodo=false,backTo=null;
 const show=id=>{['sheet','stSheet','hiSheet'].forEach(k=>$(k).hidden=k!==id)};
 
 function flowSvg(s,r){
@@ -1184,7 +1193,7 @@ function drawStats(){
   $('stBody').innerHTML=h;
 }
 const paint=(el,c)=>{['#ff8a3d','#45d4ff'].forEach((d,t)=>el.style.setProperty('--c'+t,(c.col&&c.col[t])||d))};
-function openStats(rec,fromH){cur=rec;paint($('stSheet'),rec.cfg);paint($('hiSheet'),{});curSet=null;curTab='res';verTodo=false;fromHist=!!fromH;drawStats();show('stSheet');$('stBody').scrollTop=0}
+function openStats(rec,fromH,back){backTo=back||null;cur=rec;paint($('stSheet'),rec.cfg);paint($('hiSheet'),{});curSet=null;curTab='res';verTodo=false;fromHist=!!fromH;drawStats();show('stSheet');$('stBody').scrollTop=0}
 const openLive=()=>openStats(recNow(),false);
 function drawHist(){
   const a=hist();
@@ -1192,7 +1201,7 @@ function drawHist(){
   const done=a.filter(r=>r.win!=null),agg={};
   done.forEach(r=>{const c=calc(r);[0,1].forEach(t=>[0,1].forEach(k=>{const v=((r.cfg.players[t]||[])[k]||'').trim();if(!v)return;const o=agg[v.toLowerCase()]||(agg[v.toLowerCase()]={v,pj:0,pg:0,pt:0,pa:0});o.pj++;if(r.win===t)o.pg++;o.pt+=c.pts[t];o.pa+=c.n}))});
   const rk=Object.values(agg).sort((x,y)=>y.pg-x.pg||pct(y.pg,y.pj)-pct(x.pg,x.pj)||y.pj-x.pj);
-  $('hiBody').innerHTML=`<section class="grp"><h3>Partidos (${a.length})</h3><div class="hl">${a.map((r,i)=>`<button class="hit" data-i="${i}"><span class="hd">${fecha(r.t0)}${r.t1?' · '+durTxt(r.t1-r.t0):''}${r.win==null?'<em>Sin terminar</em>':''}</span>${[0,1].map(t=>`<span class="hr ${r.win===t?'w':''}"><i class="dot t${t}"></i><span>${esc(r.cfg.names[t])}</span>${r.sets.map(x=>`<b>${setV(x,t)}</b>`).join('')}${r.win==null&&(r.g[0]+r.g[1])?`<b>${r.g[t]}</b>`:''}</span>`).join('')}</button>`).join('')}</div></section>
+  $('hiBody').innerHTML=`<section class="grp"><h3>Partidos (${a.length})</h3><div class="hl">${a.map((r,i)=>`<button class="hit" data-i="${i}"><span class="hd">${fecha(r.t0)}${r.t1?' · '+durTxt(r.t1-r.t0):''}${r.win==null?'<em>Sin terminar</em>':''}${r.imp?'<em class="rc">Recibido</em>':''}</span>${[0,1].map(t=>`<span class="hr ${r.win===t?'w':''}"><i class="dot t${t}"></i><span>${esc(r.cfg.names[t])}</span>${r.sets.map(x=>`<b>${setV(x,t)}</b>`).join('')}${r.win==null&&(r.g[0]+r.g[1])?`<b>${r.g[t]}</b>`:''}</span>`).join('')}</button>`).join('')}</div></section>
   ${rk.length?`<section class="grp"><h3>Jugadores</h3><div class="card tw"><table class="pt"><thead><tr><th>Jugador</th><th>Jugados</th><th>Ganados</th><th>% victorias</th><th>% puntos</th></tr></thead><tbody>${rk.map(o=>`<tr><td>${esc(o.v)}</td><td>${o.pj}</td><td>${o.pg}</td><td>${pct(o.pg,o.pj)}%</td><td>${pct(o.pt,o.pa)}%</td></tr>`).join('')}</tbody></table><p class="hint">Cuenta los partidos terminados, por nombre de jugador.</p></div></section>`:''}
   <section class="grp end"><button class="b danger" id="hiDel">Borrar todo el historial</button></section>`;
 }
@@ -1205,11 +1214,11 @@ $('stBody').addEventListener('click',e=>{
   if(b.closest('#stSeg')){curSet=b.dataset.v===''?null:+b.dataset.v;drawStats();return}
   if(b.closest('#stTabs')){curTab=b.dataset.t;drawStats();$('stBody').scrollTop=0;return}
   if(b.id==='stMas'){verTodo=!verTodo;drawStats();return}
-  if(b.id==='stDel'&&confirm2(b,'d'+cur.id,'¿Seguro? Toca otra vez')){putHist(hist().filter(r=>r.id!==cur.id));toast('Partido borrado');openHist()}
+  if(b.id==='stDel'&&confirm2(b,'d'+cur.id,'¿Seguro? Toca otra vez')){putHist(hist().filter(r=>r.id!==cur.id));toast('Partido borrado');if(backTo){$('stSheet').hidden=true;backTo()}else openHist()}
 });
 $('stPdf').onclick=()=>exportPdf(cur);
 $('stCopyH').onclick=()=>copyTxt(resumen(cur));
-$('stBack').onclick=()=>{if(fromHist)openHist();else $('stSheet').hidden=true};
+$('stBack').onclick=()=>{if(backTo){$('stSheet').hidden=true;backTo()}else if(fromHist)openHist();else $('stSheet').hidden=true};
 $('hiPdfH').onclick=()=>exportHistPdf(hist());
 $('hiClose').onclick=()=>{$('hiSheet').hidden=true};
 $('hiBody').addEventListener('click',e=>{
@@ -1422,13 +1431,14 @@ function deliver(bytes,name){
 function exportPdf(r){if(!r)return;try{deliver(pdfMatch(r),`partido-${slug(r.t0)}.pdf`)}catch(e){console.error(e);toast('No se pudo armar el PDF')}}
 function exportHistPdf(a){if(!a.length){toast('No hay partidos');return}try{deliver(pdfHist(a),`historial-${slug(Date.now())}.pdf`)}catch(e){console.error(e);toast('No se pudo armar el PDF')}}
 
-window.Stats={sync,archive,afterPoint,calc,pdfMatch,pdfHist,recNow,hist};
+window.Stats={sync,archive,afterPoint,calc,pdfMatch,pdfHist,recNow,hist,putHist,openStats,get cur(){return cur},fecha,scoreTxt};
 }
 </script>
 
+<script src="jugadores.js"></script>
 <script>
 // Versión publicada. Al subir un cambio se incrementa acá y en version.json.
-const VER='8';
+const VER='0';
 // Al abrir la app o volver a ella, se fija si hay una versión nueva y recarga (el partido queda guardado).
 function checkUpdate(){
   if(location.protocol!=='https:'||document.visibilityState!=='visible')return;

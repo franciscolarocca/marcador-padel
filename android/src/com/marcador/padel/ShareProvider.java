@@ -30,6 +30,7 @@ public class ShareProvider extends ContentProvider {
 
   @Override public String getType(Uri u) {
     String n = u.getLastPathSegment();
+    if (n != null && n.endsWith(".txt")) return "text/plain";
     return n != null && n.endsWith(".pdf") ? "application/pdf" : "image/png";
   }
 
