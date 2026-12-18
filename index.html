@@ -268,7 +268,7 @@ header,.note{display:none}
 <div class="toast" id="toast" aria-live="polite"></div>
 
 <div class="sheet" id="sheet" hidden><div class="aj" role="dialog" aria-labelledby="ajT">
- <div class="ajHead"><h2 id="ajT">Ajustes</h2><button class="b y" id="close">Listo</button></div>
+ <div class="ajHead"><div class="ht"><button class="ib" id="close" aria-label="Volver"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2 id="ajT">Ajustes</h2></div></div>
  <div class="ajBody">
   <div class="col">
    <section class="grp"><h3>Jugadores</h3><div class="card">
@@ -865,6 +865,81 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 .qn::after{content:'';position:absolute;left:0;bottom:-3px;height:3px;background:var(--ball);animation:qnt 6s linear forwards;border-radius:2px}
 @keyframes qnt{from{width:100%}to{width:0}}
 .done #dStats{margin-top:2px}
+/* ---- Ajustes, Estadísticas e Historial a pantalla completa ---- */
+:root{--page:linear-gradient(170deg,#0f2550 0%,#081530 45%,#050b1a 100%);--chip:rgba(255,255,255,.08);--card2:rgba(255,255,255,.055)}
+:root[data-estilo=dia]{--page:linear-gradient(170deg,#f4f7fb,#e6ecf4);--chip:#e3e9f1;--card2:#fff}
+#sheet>.aj,.sheet>.aj.x{position:fixed;inset:0;width:100%;max-width:none!important;height:100%;max-height:none!important;border:0;border-radius:0!important;background:var(--page);display:flex;flex-direction:column;padding:0;gap:0;overflow:hidden}
+#sheet,#stSheet,#hiSheet{background:none;padding:0!important}
+#sheet .ajHead,.x .ajHead{border-bottom:0;padding:calc(10px + env(safe-area-inset-top,0px)) max(14px,env(safe-area-inset-right,0px)) 8px max(14px,env(safe-area-inset-left,0px));max-width:1240px;width:100%;margin:0 auto}
+.ajHead .ht{display:flex;align-items:center;gap:12px;min-width:0}
+.ajHead .ht h2{font:800 26px/1 "Barlow Condensed",sans-serif;margin:0}
+.ib{all:unset;cursor:pointer;width:44px;height:44px;border-radius:50%;background:var(--chip);color:var(--ink);display:grid;place-items:center;flex:none}
+.ib:active{transform:scale(.94)}.ib:focus-visible{outline:2px solid var(--ball)}
+.ajHead .acts{display:flex;gap:10px}
+#sheet .ajBody,.x .ajBody{max-width:1240px;width:100%;margin:0 auto;padding-top:6px;flex:1}
+#sheet .card,.x .card{background:var(--card2);border:0;border-radius:16px}
+[data-estilo=dia] #sheet .card,[data-estilo=dia] .x .card{box-shadow:0 1px 3px rgba(11,26,51,.08)}
+#sheet .grp h3,.x .grp h3{font:700 13px/1 "Barlow Condensed",sans-serif;letter-spacing:.14em;margin:0 2px;display:flex;justify-content:space-between}
+.x .grp h3 span{letter-spacing:.1em}
+/* Opciones como píldoras y filas título + control */
+#sheet .fld{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px}
+#sheet .fld>.ft{flex:1 1 150px}
+#sheet .fld>.hint{flex-basis:100%;order:3;margin:0}
+#sheet .seg,.tabs{display:flex;flex-wrap:wrap;gap:6px;background:none;padding:0;border-radius:0}
+#sheet .seg.g2{display:flex}
+#sheet .seg button,.tabs button{flex:0 0 auto;min-height:38px;padding:0 15px;border-radius:999px;background:var(--chip);color:var(--ink);font:600 15px/1 Barlow,sans-serif;border:0;cursor:pointer}
+#sheet .seg button.on,.tabs button.on{background:var(--ball);color:#13240a}
+[data-estilo=dia] #sheet .seg button.on,[data-estilo=dia] .tabs button.on{color:#13240a}
+input.sw:checked{background:var(--ball)}input.sw:checked::before{background:#0b1a33}
+[data-estilo=dia] input.sw{background:#cfd8e3}
+#sheet .pair input{background:var(--chip);border-color:transparent}
+#sheet .grp.end .b,.x .grp.end .b{border-radius:999px}
+@media(min-width:700px) and (orientation:landscape),(min-width:820px){#sheet .ajBody{grid-template-columns:1fr 1fr;column-gap:20px}}
+/* Estadísticas */
+.sum2{display:flex!important;align-items:center;justify-content:space-between;gap:12px}
+.sum2>*+*{border-top:0!important;padding-top:0!important}
+.snm{min-width:0;display:grid;gap:4px}
+.sn{font:700 20px/1.15 "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.02em;color:var(--mute);border-left:4px solid var(--c0);padding-left:9px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sn.t1{border-left-color:var(--c1)}.sn.w{color:var(--ink)}
+.meta{margin:4px 0 0;font-size:13px;color:var(--mute);line-height:1.4}
+.sbx{display:grid;gap:5px;flex:none}.sbx>div{display:flex;gap:5px}
+.sbx b{width:34px;height:34px;display:grid;place-items:center;border-radius:8px;background:var(--chip);font:800 20px/1 "Barlow Condensed";color:var(--mute);font-variant-numeric:tabular-nums}
+.sbx b.w{color:var(--ink)}.sbx b.cur{color:var(--ball)}[data-estilo=dia] .sbx b.cur{color:#1d5fae}
+.tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:2px -2px;padding:2px}
+.tabs::-webkit-scrollbar{display:none}
+.tabs.sm button{min-height:32px;font-size:14px;padding:0 13px}
+.tabs.sm button.on{background:var(--ink);color:var(--bg)}
+.an ul{list-style:none;margin:0;padding:0;display:grid;gap:9px}
+.an li{display:flex;gap:10px;font-size:15px;line-height:1.35}.an li>span{flex:none;width:20px;text-align:center}
+.mas{all:unset;cursor:pointer;color:var(--mute);font-size:14px}.an>.mas{border-top:0!important;padding-top:0!important}
+.sg2{display:grid;gap:22px}
+@media(min-width:760px){.sg2{grid-template-columns:1fr 1fr;column-gap:16px}}
+.card.sc{gap:12px}.card.sc>*+*{border-top:0!important;padding-top:0!important}
+.sb{display:grid;gap:4px}.sb .lb{text-align:center;font-size:13.5px;color:var(--mute)}
+.sbr{display:grid;grid-template-columns:58px 1fr 58px;align-items:center;gap:10px}
+.sbr b{font:800 20px/1 "Barlow Condensed";color:var(--mute);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}.sbr b:last-child{text-align:left}
+.sbr b.hi{color:var(--ink)}
+.sbr i{display:flex;height:7px;border-radius:4px;overflow:hidden;gap:3px}
+.sbr u{display:block;background:var(--c0);border-radius:4px;min-width:3px}.sbr u+u{background:var(--c1)}
+.pj{display:grid;gap:12px;grid-template-columns:1fr}
+@media(min-width:520px){.pj{grid-template-columns:1fr 1fr}}@media(min-width:1000px){.pj{grid-template-columns:repeat(4,1fr)}}
+.pc{gap:9px!important}.pc>*+*{border-top:0!important;padding-top:0!important}
+.pc h4{margin:0 0 2px;font:700 19px/1.1 "Barlow Condensed";text-transform:uppercase;border-left:4px solid var(--c0);padding-left:8px}.pc.t1 h4{border-left-color:var(--c1)}
+.pr{display:grid;grid-template-columns:62px 1fr;align-items:baseline;gap:8px}.pr b{font:800 24px/1 "Barlow Condensed";font-variant-numeric:tabular-nums}
+.pr span{font-size:14px;color:var(--mute)}.pr small{font-size:12px}
+.pbar{display:block;height:6px;border-radius:3px;background:var(--chip);overflow:hidden;margin-top:4px}.pbar u{display:block;height:100%;background:var(--c0)}.pc.t1 .pbar u{background:var(--c1)}
+.pap{display:grid;gap:8px}
+.pg{display:grid!important;grid-template-columns:150px 1fr auto;align-items:center;gap:10px!important;padding:10px 14px!important}
+.pg>*+*{border-top:0!important;padding-top:0!important}
+@media(max-width:560px){.pg{grid-template-columns:1fr auto}.pgc{grid-column:1/-1;grid-row:2}}
+.pgh b{display:block;font:700 17px/1.1 "Barlow Condensed"}.pgh small{font-size:12.5px;color:var(--mute)}
+.pgc{display:flex;flex-wrap:wrap;gap:5px}
+.pq{display:grid;justify-items:center;gap:2px;min-width:46px;padding:5px 6px 4px;border-radius:10px;background:var(--chip);border-bottom:3px solid var(--c0)}
+.pq.t1{border-bottom-color:var(--c1)}.pq.d{box-shadow:inset 0 0 0 1.5px var(--ball)}
+.pq b{font:700 13px/1 "Barlow Condensed";letter-spacing:.02em}.pq small{font-size:10.5px;color:var(--mute);font-variant-numeric:tabular-nums}
+em.bk{font:800 12px/1 "Barlow Condensed";letter-spacing:.1em;text-transform:uppercase;font-style:normal;background:var(--ball);color:#13240a;border-radius:999px;padding:5px 10px}
+.x .hit{background:var(--card2);border:0}
+.x .ajBody{align-content:start;grid-auto-rows:max-content}.tabs{flex:none}.sg2 .grp{align-content:start}#stSeg{margin-top:-10px}
 </style>
 
 <script>
@@ -907,14 +982,16 @@ function calc(r,only){
   const L=(r.log||[]).filter(e=>only==null||e.n===only);
   const P=()=>({srvP:0,srvW:0,sg:0,sgW:0,win:0,ue:0});
   const s={n:L.length,pts:z(),srvP:z(),srvW:z(),retP:z(),retW:z(),sg:z(),sgW:z(),brk:z(),bpP:z(),bpW:z(),dP:0,dW:z(),spP:z(),spW:z(),mpP:z(),mpW:z(),tbP:0,tbW:z(),ps:z(),gs:z(),win:z(),ue:z(),
-    P:[[P(),P()],[P(),P()]],games:[],flow:[],cuts:[],marks:false,dur:0};
+    P:[[P(),P()],[P(),P()]],games:[],flow:[],cuts:[],marks:false,dur:0,gw:z(),kP:0,kW:z(),dsP:z(),dsW:z(),drP:z(),drW:z()};
   let pr=[-1,0],gr=[-1,0],d=0,pn=null;
   L.forEach(e=>{
     const w=e.w,l=1-w,sv=e.s,rc=1-sv,o=e.o||z(),pp=s.P[sv][e.k||0];
     s.pts[w]++;s.srvP[sv]++;s.retP[rc]++;pp.srvP++;
     if(w===sv){s.srvW[sv]++;pp.srvW++}else s.retW[rc]++;
     if(!e.tb&&o[rc]>=1){s.bpP[rc]++;if(w===rc)s.bpW[rc]++}
-    if(e.d){s.dP++;s.dW[w]++}
+    if(e.d){s.dP++;s.dW[w]++;s.dsP[sv]++;s.drP[rc]++;if(w===sv)s.dsW[sv]++;else s.drW[rc]++}
+    // Puntos clave: break points y puntos desde 30-30.
+    if(!e.tb&&(o[rc]>=1||(e.p[0]>=2&&e.p[1]>=2))){s.kP++;s.kW[w]++}
     [0,1].forEach(t=>{if(o[t]>=2){s.spP[t]++;if(w===t)s.spW[t]++}if(o[t]>=3){s.mpP[t]++;if(w===t)s.mpW[t]++}});
     pr=pr[0]===w?[w,pr[1]+1]:[w,1];s.ps[w]=Math.max(s.ps[w],pr[1]);
     if(e.x){s.marks=true;const k=+e.x[1]||0;if(e.x[0]==='w'){s.win[w]++;s.P[w][k].win++}else{s.ue[l]++;s.P[l][k].ue++}}
@@ -923,6 +1000,7 @@ function calc(r,only){
     if(e.tb?o[w]>=2:o[w]>=1){
       if(e.tb){s.tbP++;s.tbW[w]++;const p=e.p.slice();p[w]++;s.games.push({n:e.n,w,tb:e.tb,p})}
       else{const g=e.g.slice();g[w]++;s.sg[sv]++;pp.sg++;if(w===sv){s.sgW[sv]++;pp.sgW++}else s.brk[w]++;s.games.push({n:e.n,w,g,brk:w!==sv,d:e.d})}
+      if(!e.tb||e.tb==='tb7')s.gw[w]++;
       gr=gr[0]===w?[w,gr[1]+1]:[w,1];s.gs[w]=Math.max(s.gs[w],gr[1]);
     }
   });
@@ -957,52 +1035,123 @@ const setV=(s,t)=>s.sup?s.t[t]:s.g[t];
 const scoreTxt=(r,sep)=>r.sets.map(s=>s.sup?`${s.t[0]}-${s.t[1]}`:`${s.g[0]}-${s.g[1]}`+(s.t&&!s.sup?`(${Math.min(s.t[0],s.t[1])})`:'')).concat(r.win==null&&(r.g[0]+r.g[1]||r.tb)?[(r.tb&&r.tb!=='tb7'?`${r.p[0]}-${r.p[1]}`:`${r.g[0]}-${r.g[1]}`)]:[]).join(sep||'  ');
 const rulesTxt=r=>{const c=r.cfg,u=c.best===5?'quinto':'tercer';return`Al mejor de ${c.best===5?5:3}${c.mini?' · mini sets':''} · ${c.adv==='oro'?'punto de oro':c.adv==='star'?'star point':'ventajas sin límite'} · ${u} set: ${({set:'normal',largo:'sin tie-break',tbd:'tie-break a 7',super:'súper tie-break'})[c.dec]||'normal'}`};
 
-// ---------- Hojas ----------
+// ---------- Hojas (pantalla completa) ----------
+const IC={back:'<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  copy:'<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 5.5V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
+  pdf:'<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 2.5h8l4.5 4.5v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-17.5a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M14 2.5V7h4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><text x="12" y="17.5" text-anchor="middle" font-size="6.5" font-weight="800" font-family="Barlow,sans-serif" fill="currentColor">PDF</text></svg>'};
 document.body.insertAdjacentHTML('beforeend',`
 <div class="sheet" id="stSheet" hidden><div class="aj x" role="dialog" aria-labelledby="stT">
- <div class="ajHead"><h2 id="stT"><button class="bk" id="stBack" aria-label="Volver al historial" hidden>‹</button>Estadísticas</h2><div class="acts"><button class="b" id="stPdf">PDF</button><button class="b y" id="stClose">Listo</button></div></div>
+ <div class="ajHead"><div class="ht"><button class="ib" id="stBack" aria-label="Volver">${IC.back}</button><h2 id="stT">Estadísticas</h2></div><div class="acts"><button class="ib" id="stCopyH" aria-label="Copiar resumen" title="Copiar resumen">${IC.copy}</button><button class="ib" id="stPdf" aria-label="Exportar PDF" title="Exportar PDF">${IC.pdf}</button></div></div>
  <div class="ajBody" id="stBody"></div></div></div>
 <div class="sheet" id="hiSheet" hidden><div class="aj x" role="dialog" aria-labelledby="hiT">
- <div class="ajHead"><h2 id="hiT">Historial</h2><div class="acts"><button class="b y" id="hiClose">Listo</button></div></div>
+ <div class="ajHead"><div class="ht"><button class="ib" id="hiClose" aria-label="Volver">${IC.back}</button><h2 id="hiT">Historial</h2></div><div class="acts"><button class="ib" id="hiPdfH" aria-label="Exportar historial en PDF" title="Exportar historial en PDF">${IC.pdf}</button></div></div>
  <div class="ajBody" id="hiBody"></div></div></div>
 <div class="qn" id="qn" hidden></div>`);
-let cur=null,curSet=null,fromHist=false,qT=0;
+let cur=null,curSet=null,curTab='res',fromHist=false,qT=0,verTodo=false;
 const show=id=>{['sheet','stSheet','hiSheet'].forEach(k=>$(k).hidden=k!==id)};
 
 function flowSvg(s,r){
-  const W=400,H=170,m=H/2,f=s.flow,n=f.length,mx=Math.max(3,...f.map(Math.abs)),X=i=>14+(W-28)*i/Math.max(1,n),Y=v=>m-v*(m-14)/mx;
+  const W=720,H=220,m=H/2,f=s.flow,n=f.length,mx=Math.max(3,...f.map(Math.abs)),X=i=>16+(W-32)*i/Math.max(1,n),Y=v=>m-v*(m-18)/mx;
   const pts=[`${X(0)},${m}`].concat(f.map((v,i)=>`${X(i+1)},${Y(v)}`)).join(' '),poly=`${pts} ${X(n)},${m}`;
-  const cuts=s.cuts.map(c=>`<line x1="${X(c.i)}" x2="${X(c.i)}" y1="6" y2="${H-6}" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="4 4"/><text x="${X(c.i)+4}" y="${H-8}">Set ${c.n+1}</text>`).join('');
+  const cuts=s.cuts.map(c=>`<line x1="${X(c.i)}" x2="${X(c.i)}" y1="8" y2="${H-8}" stroke="currentColor" stroke-opacity=".3" stroke-dasharray="4 5"/><text x="${X(c.i)+5}" y="${H-10}">Set ${c.n+1}</text>`).join('');
   return`<svg class="flow" viewBox="0 0 ${W} ${H}" role="img" aria-label="Diferencia de puntos a lo largo del partido">
   <defs><clipPath id="fT"><rect x="0" y="0" width="${W}" height="${m}"/></clipPath><clipPath id="fB"><rect x="0" y="${m}" width="${W}" height="${m}"/></clipPath></defs>
-  <polygon points="${poly}" fill="var(--c0)" fill-opacity=".55" clip-path="url(#fT)"/><polygon points="${poly}" fill="var(--c1)" fill-opacity=".55" clip-path="url(#fB)"/>
-  <line x1="14" x2="${W-14}" y1="${m}" y2="${m}" stroke="currentColor" stroke-opacity=".4"/>
+  <polygon points="${poly}" fill="var(--c0)" fill-opacity=".5" clip-path="url(#fT)"/><polygon points="${poly}" fill="var(--c1)" fill-opacity=".5" clip-path="url(#fB)"/>
+  <line x1="16" x2="${W-16}" y1="${m}" y2="${m}" stroke="currentColor" stroke-opacity=".35"/>
   <polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>${cuts}
-  <text x="16" y="16">${esc(r.cfg.names[0])} +${Math.max(0,...f)}</text><text x="16" y="${H-24}">${esc(r.cfg.names[1])} +${Math.max(0,...f.map(v=>-v))}</text></svg>`;
+  <text x="18" y="20">${esc(r.cfg.names[0])} · hasta +${Math.max(0,...f)}</text><text x="18" y="${H-30}">${esc(r.cfg.names[1])} · hasta +${Math.max(0,...f.map(v=>-v))}</text></svg>`;
+}
+// Tanteo después de cada punto, para "Punto a punto".
+const LB=['0','15','30','40'];
+function ptLab(e){const a=e.p.slice();a[e.w]++;const o=e.o||z();
+  if(e.tb)return a[0]+'-'+a[1];if(o[e.w]>=1)return'Juego';
+  if(a[0]>=3&&a[1]>=3)return a[0]===a[1]?'40-40':a[0]>a[1]?'AD-40':'40-AD';return LB[Math.min(a[0],3)]+'-'+LB[Math.min(a[1],3)]}
+function juegos(r,only){
+  const L=(r.log||[]).filter(e=>only==null||e.n===only),G=[],t0=(r.log&&r.log[0]&&r.log[0].t)||0;let g=null;
+  L.forEach(e=>{const key=e.n+'|'+(e.g[0]+e.g[1])+'|'+(e.tb||'');
+    if(!g||g.key!==key){g={key,n:e.n,sv:e.s,k:e.k||0,tb:e.tb,pts:[],w:null};G.push(g)}
+    const mm=Math.floor((e.t-t0)/60000),ss=Math.floor((e.t-t0)/1000)%60;
+    g.pts.push({l:ptLab(e),w:e.w,tm:mm+':'+String(ss).padStart(2,'0'),d:e.d});
+    if(e.tb?(e.o||z())[e.w]>=2:(e.o||z())[e.w]>=1){g.w=e.w;const a=e.g.slice();if(!e.tb||e.tb==='tb7')a[e.w]++;g.after=e.tb&&e.tb!=='tb7'?null:a;g.brk=!e.tb&&e.w!==e.s;g.fin=e.tb?(()=>{const p=e.p.slice();p[e.w]++;return p})():null}});
+  return G;
+}
+// Análisis escrito del partido.
+function analisis(r,s,only){
+  const n=r.cfg.names,A=[],W=r.win,ps=t=>pct(s.srvW[t],s.srvP[t]);
+  if(!s.n)return A;
+  if(W!=null){const L=1-W;
+    if(s.srvP[W]&&s.srvP[L]&&ps(W)>ps(L))A.push(['🏆',`${n[W]} ganó con el saque: se quedó con el ${ps(W)}% de los puntos con su saque; ${n[L]}, con el ${ps(L)}%.`]);
+    else if(s.retP[W])A.push(['🏆',`${n[W]} ganó al resto: ganó el ${pct(s.retW[W],s.retP[W])}% de los puntos devolviendo.`]);
+    if(r.sets.length>1&&r.sets[0].w===L)A.push(['💡',`${n[W]} ganó después de perder el primer set.`]);
+  }else if(s.pts[0]!==s.pts[1]){const t=s.pts[0]>s.pts[1]?0:1;A.push(['📈',`Por ahora ${n[t]} ganó más puntos: ${s.pts[t]} contra ${s.pts[1-t]}.`])}
+  if(s.brk[0]!==s.brk[1]&&(s.bpP[0]||s.bpP[1])){const t=s.brk[0]>s.brk[1]?0:1;A.push(['💡',`Los quiebres marcaron la diferencia: ${n[t]} convirtió ${s.bpW[t]} de ${s.bpP[t]} break points; ${n[1-t]}, ${s.bpW[1-t]} de ${s.bpP[1-t]}.`])}
+  if(s.n>=24){const k=Math.floor(s.n/3),L0=(r.log||[]).filter(e=>only==null||e.n===only),a=L0.slice(0,k),b=L0.slice(-k);
+    [0,1].forEach(t=>{const p1=pct(a.filter(e=>e.w===t).length,k),p3=pct(b.filter(e=>e.w===t).length,k);
+      if(p3-p1>=15)A.push(['📈',`${n[t]} fue de menos a más: ganó el ${p3}% de los puntos en el último tercio y el ${p1}% en el primero.`])})}
+  if(s.dP)A.push(['⚡',`${decLbl(r)}: ${s.dW[0]===s.dW[1]?`quedaron ${s.dW[0]} a ${s.dW[1]}`:`${n[s.dW[0]>s.dW[1]?0:1]} ganó ${Math.max(...s.dW)} de ${s.dP}`}.`]);
+  if(s.kP){const t=s.kW[0]===s.kW[1]?-1:s.kW[0]>s.kW[1]?0:1;A.push(['🎯',t<0?`En los puntos clave quedaron parejos: ${s.kW[0]} cada uno.`:`En los puntos clave ganó ${n[t]}: ${s.kW[t]} de ${s.kP}.`])}
+  const gt=s.gs[0]===s.gs[1]?-1:s.gs[0]>s.gs[1]?0:1;if(gt>=0&&s.gs[gt]>=3)A.push(['🔥',`Mejor racha de juegos: ${s.gs[gt]} seguidos para ${n[gt]}.`]);
+  const pt=s.ps[0]>=s.ps[1]?0:1;if(s.ps[pt]>=5)A.push(['🔥',`Mejor racha de puntos: ${s.ps[pt]} seguidos para ${n[pt]}.`]);
+  if(s.marks&&(s.win[0]+s.win[1]+s.ue[0]+s.ue[1])){const t=s.ue[0]===s.ue[1]?-1:s.ue[0]<s.ue[1]?0:1;if(t>=0)A.push(['🎾',`${n[t]} cometió menos errores no forzados: ${s.ue[t]} contra ${s.ue[1-t]}.`])}
+  return A;
+}
+// Fila con barra partida: izquierda pareja 1, derecha pareja 2.
+function sbar(lab,a,b,ta,tb,low){
+  const sa=a+b?a/(a+b):.5,hi=a===b?-1:(a>b)!==!!low?0:1;
+  return`<div class="sb"><span class="lb">${esc(lab)}</span><div class="sbr"><b class="${hi===0?'hi':''}">${ta}</b><i><u style="flex:${(sa*1000).toFixed(0)}"></u><u style="flex:${((1-sa)*1000).toFixed(0)}"></u></i><b class="${hi===1?'hi':''}">${tb}</b></div></div>`;
+}
+const fr=(w,p)=>p?w+'/'+p:'–';
+function tabRes(r,s){
+  const A=analisis(r,s,curSet),n=r.cfg.names,cnt=(l,a,low)=>sbar(l,a[0],a[1],a[0],a[1],low),
+    pc=(l,w,p)=>(p[0]||p[1])?sbar(l,pct(w[0],p[0]),pct(w[1],p[1]),p[0]?pct(w[0],p[0])+'%':'–',p[1]?pct(w[1],p[1])+'%':'–'):'',
+    rt=(l,w,p)=>(p[0]||p[1])?sbar(l,p[0]?w[0]/p[0]:0,p[1]?w[1]/p[1]:0,fr(w[0],p[0]),fr(w[1],p[1])):'';
+  const sv=[s.bpP[1]-s.bpW[1],s.bpP[0]-s.bpW[0]],svP=[s.bpP[1],s.bpP[0]];
+  const card=(t,h,x)=>h.trim()?`<section class="grp"><h3>${t}${x?`<span>${x}</span>`:''}</h3><div class="card sc">${h}</div></section>`:'';
+  let h='';
+  if(A.length)h+=`<section class="grp"><h3>Análisis del partido</h3><div class="card an"><ul>${A.map(([i,t],k)=>`<li${k>=2&&!verTodo?' hidden':''}><span>${i}</span>${esc(t)}</li>`).join('')}</ul>${A.length>2?`<button class="mas" id="stMas">${verTodo?'Ver menos':'Ver todo el análisis'}</button>`:''}</div></section>`;
+  h+='<div class="sg2">';
+  h+=card('Parejas',cnt('Puntos ganados',s.pts)+(s.marks?cnt('Winners',s.win)+cnt('Errores no forzados',s.ue,true):'')+pc('Puntos ganados con su saque',s.srvW,s.srvP),s.n+' puntos');
+  h+=card('Momentos',rt('Break points convertidos',s.bpW,s.bpP)+(s.dP?rt(decLbl(r)+' ganados',s.dW,[s.dP,s.dP]):'')+cnt('Puntos seguidos (máximo)',s.ps)+cnt('Juegos ganados',s.gw));
+  h+=card('Saque y resto',pc('Puntos ganados al resto',s.retW,s.retP)+rt('Juegos de saque ganados',s.sgW,s.sg)+rt('Break points salvados',sv,svP)+(s.tbP?cnt('Tie-breaks ganados',s.tbW):''));
+  h+=card('Bajo presión',(s.kP?rt('Puntos clave ganados',s.kW,[s.kP,s.kP]):'')+rt(decLbl(r)+' ganados con su saque',s.dsW,s.dsP)+rt(decLbl(r)+' ganados al resto',s.drW,s.drP)+rt('Set points convertidos',s.spW,s.spP)+rt('Match points convertidos',s.mpW,s.mpP)+(s.games.length?cnt('Juegos seguidos (máximo)',s.gs):'')+(s.kP?'<p class="hint">Puntos clave: break points y puntos desde 30-30.</p>':''));
+  return h+'</div>';
+}
+function tabEvo(r,s){
+  const n=r.cfg.names;let h=`<section class="grp"><h3>Cómo fue el partido</h3><div class="card">${flowSvg(s,r)}<p class="hint">La línea sube con cada punto de ${esc(n[0])} y baja con cada punto de ${esc(n[1])}.</p></div></section>`;
+  if(s.games.length){const by={};s.games.forEach(g=>(by[g.n]=by[g.n]||[]).push(g));
+    h+=`<section class="grp"><h3>Juego por juego</h3><div class="card">${Object.keys(by).map(k=>`<div class="gg"><span>Set ${+k+1}</span><div class="gc">${by[k].map(g=>`<span class="gm t${g.w} ${g.brk?'brk':''}" title="${esc(n[g.w])}${g.brk?' quiebra':''}">${g.tb?(g.tb==='tb7'?'TB ':'STB ')+g.p[0]+'-'+g.p[1]:g.g[0]+'-'+g.g[1]}</span>`).join('')}</div></div>`).join('')}
+    <div class="gc"><span class="gm leg t0">${esc(n[0])}</span><span class="gm leg t1">${esc(n[1])}</span><span class="gm leg brk">Quiebre de saque</span></div></div></section>`}
+  return h;
+}
+function tabJug(r,s){
+  return`<div class="pj">${[0,1].flatMap(t=>[0,1].map(k=>{const p=s.P[t][k],q=pct(p.srvW,p.srvP);return`<div class="card pc t${t}"><h4>${esc(nm(r,t,k))}</h4>
+   <div class="pr"><b>${p.srvP?q+'%':'–'}</b><span>Puntos ganados con su saque${p.srvP?` <small>${p.srvW}/${p.srvP}</small>`:''}</span></div>
+   <div class="pr"><b>${fr(p.sgW,p.sg)}</b><span>Juegos de saque ganados</span></div>
+   ${s.marks?`<div class="pr"><b>${p.win}</b><span>Winners</span></div><div class="pr"><b>${p.ue}</b><span>Errores no forzados</span></div>`:''}
+   <i class="pbar"><u style="width:${p.srvP?q:0}%"></u></i></div>`})).join('')}</div>${s.marks?'':'<p class="hint">Si hay un anotador, en Ajustes se pueden sumar winners y errores no forzados por jugador.</p>'}`;
+}
+function tabPap(r){
+  const G=juegos(r,curSet);if(!G.length)return'';
+  return`<div class="pap">${G.map(g=>{const T=g.tb==='super'?'Súper tie-break':g.tb==='tbd'?'Tie-break decisivo':'Tie-break',
+      sc=g.after?`${g.after[0]}-${g.after[1]}`+(g.fin?` (tie-break ${g.fin[0]}-${g.fin[1]})`:''):g.fin?`${T} ${g.fin[0]}-${g.fin[1]}`:g.tb?T+' en juego':'en juego';
+    return`<div class="card pg"><div class="pgh"><b>Set ${g.n+1} · ${sc}</b><small>${g.tb?'tie-break':'saca '+esc(nm(r,g.sv,g.k))}</small></div>
+    <div class="pgc">${g.pts.map(p=>`<span class="pq t${p.w}${p.d?' d':''}"><b>${p.l}</b><small>${p.tm}</small></span>`).join('')}</div>${g.brk?'<em class="bk">Quiebre</em>':''}</div>`}).join('')}</div>`;
 }
 function drawStats(){
-  const r=cur,s=calc(r,curSet),n=r.cfg.names,isLive=!fromHist&&r.win==null;
-  const nsets=Math.max(r.sets.length+(r.win==null?1:0),1),usados=[...new Set((r.log||[]).map(e=>e.n))];
-  let h=`<section class="grp"><div class="card"><div class="sum">${[0,1].map(t=>`<div class="sr ${r.win===t?'w':''}"><i class="dot t${t}"></i><span>${esc(n[t])}</span>${r.sets.map(x=>`<b class="${x.w===t?'w':''}">${setV(x,t)}</b>`).join('')}${r.win==null&&(r.g[0]+r.g[1]||!r.sets.length||r.tb)?`<b class="cur">${r.tb&&r.tb!=='tb7'?r.p[t]:r.g[t]}</b>`:''}</div>`).join('')}</div>
-   <p class="hint">${fecha(r.t0)}${s.dur||r.t1?' · '+durTxt(calc(r).dur):''} · ${r.win!=null?'Terminado':isLive?'En juego':'Sin terminar'}<br>${esc(rulesTxt(r))}</p></div></section>`;
-  if(usados.length>1)h+=`<div class="seg" id="stSeg"><button data-v="" class="${curSet==null?'on':''}">Partido</button>${usados.slice(0,5).map(k=>`<button data-v="${k}" class="${curSet===k?'on':''}">Set ${k+1}</button>`).join('')}</div>`;
+  const r=cur,s=calc(r,curSet),n=r.cfg.names,isLive=!fromHist&&r.win==null,usados=[...new Set((r.log||[]).map(e=>e.n))];
+  const cur1=r.win==null&&(r.g[0]+r.g[1]||!r.sets.length||r.tb);
+  let h=`<div class="card sum2"><div class="snm">${[0,1].map(t=>`<div class="sn t${t} ${r.win===t?'w':''}">${esc(n[t])}${r.win===t?' <span aria-label="ganador">🏆</span>':''}</div>`).join('')}
+    <p class="meta">${fecha(r.t0)}${s.dur||r.t1?' · '+durTxt(calc(r).dur):''} · ${r.win!=null?'terminado':isLive?'en juego':'sin terminar'}<br>${esc(rulesTxt(r))}</p></div>
+    <div class="sbx">${[0,1].map(t=>`<div>${r.sets.map(x=>`<b class="${x.w===t?'w':''}">${setV(x,t)}</b>`).join('')}${cur1?`<b class="cur">${r.tb&&r.tb!=='tb7'?r.p[t]:r.g[t]}</b>`:''}</div>`).join('')}</div></div>`;
+  h+=`<div class="tabs" id="stTabs">${[['res','Resumen'],['evo','Evolución'],['jug','Jugadores'],['pap','Punto a punto']].map(([k,l])=>`<button data-t="${k}" class="${curTab===k?'on':''}">${l}</button>`).join('')}</div>`;
+  if(usados.length>1)h+=`<div class="tabs sm" id="stSeg"><button data-v="" class="${curSet==null?'on':''}">Partido</button>${usados.slice(0,5).map(k=>`<button data-v="${k}" class="${curSet===k?'on':''}">Set ${k+1}</button>`).join('')}</div>`;
   if(!s.n)h+=`<p class="hint">Todavía no hay puntos anotados. Las estadísticas se arman solas a medida que se juega.</p>`;
-  else{
-    h+=`<section class="grp"><h3>Comparación</h3><div class="card cmp">${rows(s,r).map(x=>`<div class="cr"><div class="v ${x.hi===0?'hi':''}"><b>${x.v[0]}</b><small>${x.sub[0]}</small></div><span class="lb">${esc(x.lab)}</span><div class="v r ${x.hi===1?'hi':''}"><small>${x.sub[1]}</small><b>${x.v[1]}</b></div><div class="bars"><i><u style="width:${(x.bar[0]*100).toFixed(1)}%"></u></i><i><u style="width:${(x.bar[1]*100).toFixed(1)}%"></u></i></div></div>`).join('')}</div></section>`;
-    h+=`<section class="grp"><h3>Cómo fue el partido</h3><div class="card">${flowSvg(s,r)}<p class="hint">La línea sube con cada punto de ${esc(n[0])} y baja con cada punto de ${esc(n[1])}.</p></div></section>`;
-    if(s.games.length){
-      const by={};s.games.forEach(g=>(by[g.n]=by[g.n]||[]).push(g));
-      h+=`<section class="grp"><h3>Juego por juego</h3><div class="card">${Object.keys(by).map(k=>`<div class="gg"><span>Set ${+k+1}</span><div class="gc">${by[k].map(g=>`<span class="gm t${g.w} ${g.brk?'brk':''}" title="${esc(n[g.w])}${g.brk?' quiebra':''}">${g.tb?(g.tb==='tb7'?'TB ':'STB ')+g.p[0]+'-'+g.p[1]:g.g[0]+'-'+g.g[1]}</span>`).join('')}</div></div>`).join('')}
-      <div class="gc"><span class="gm leg t0">${esc(n[0])}</span><span class="gm leg t1">${esc(n[1])}</span><span class="gm leg brk">Quiebre de saque</span></div></div></section>`;
-    }
-    h+=`<section class="grp"><h3>Jugadores</h3><div class="card tw"><table class="pt"><thead><tr><th>Jugador</th><th>Puntos con su saque</th><th>Juegos de saque</th>${s.marks?'<th>Winners</th><th>Errores</th>':''}</tr></thead><tbody>${[0,1].flatMap(t=>[0,1].map(k=>{const p=s.P[t][k];return`<tr><td><i class="dot t${t}"></i>${esc(nm(r,t,k))}</td><td>${p.srvP?pct(p.srvW,p.srvP)+'% <small>'+p.srvW+'/'+p.srvP+'</small>':'–'}</td><td>${p.sg?p.sgW+'/'+p.sg:'–'}</td>${s.marks?`<td>${p.win}</td><td>${p.ue}</td>`:''}</tr>`})).join('')}</tbody></table>${s.marks?'':'<p class="hint">Si hay un anotador, en Ajustes se pueden sumar winners y errores no forzados.</p>'}</div></section>`;
-  }
-  h+=`<section class="grp end"><div class="two"><button class="b" id="stCopy">Copiar resumen</button><button class="b" id="stPdf2">Exportar PDF</button></div>${fromHist?'<button class="b danger" id="stDel">Borrar este partido</button>':''}</section>`;
-  $('stBody').innerHTML=h;$('stBack').hidden=!fromHist;
+  else h+=curTab==='evo'?tabEvo(r,s):curTab==='jug'?tabJug(r,s):curTab==='pap'?tabPap(r):tabRes(r,s);
+  if(fromHist)h+=`<section class="grp end"><button class="b danger" id="stDel">Borrar este partido</button></section>`;
+  $('stBody').innerHTML=h;
 }
-// Cada pareja con el color que eligió en Ajustes.
 const paint=(el,c)=>{['#ff8a3d','#45d4ff'].forEach((d,t)=>el.style.setProperty('--c'+t,(c.col&&c.col[t])||d))};
-function openStats(rec,fromH){cur=rec;paint($('stSheet'),rec.cfg);paint($('hiSheet'),{});curSet=null;fromHist=!!fromH;drawStats();show('stSheet');$('stBody').scrollTop=0}
+function openStats(rec,fromH){cur=rec;paint($('stSheet'),rec.cfg);paint($('hiSheet'),{});curSet=null;curTab='res';verTodo=false;fromHist=!!fromH;drawStats();show('stSheet');$('stBody').scrollTop=0}
 const openLive=()=>openStats(recNow(),false);
 function drawHist(){
   const a=hist();
@@ -1012,7 +1161,7 @@ function drawHist(){
   const rk=Object.values(agg).sort((x,y)=>y.pg-x.pg||pct(y.pg,y.pj)-pct(x.pg,x.pj)||y.pj-x.pj);
   $('hiBody').innerHTML=`<section class="grp"><h3>Partidos (${a.length})</h3><div class="hl">${a.map((r,i)=>`<button class="hit" data-i="${i}"><span class="hd">${fecha(r.t0)}${r.t1?' · '+durTxt(r.t1-r.t0):''}${r.win==null?'<em>Sin terminar</em>':''}</span>${[0,1].map(t=>`<span class="hr ${r.win===t?'w':''}"><i class="dot t${t}"></i><span>${esc(r.cfg.names[t])}</span>${r.sets.map(x=>`<b>${setV(x,t)}</b>`).join('')}${r.win==null&&(r.g[0]+r.g[1])?`<b>${r.g[t]}</b>`:''}</span>`).join('')}</button>`).join('')}</div></section>
   ${rk.length?`<section class="grp"><h3>Jugadores</h3><div class="card tw"><table class="pt"><thead><tr><th>Jugador</th><th>Jugados</th><th>Ganados</th><th>% victorias</th><th>% puntos</th></tr></thead><tbody>${rk.map(o=>`<tr><td>${esc(o.v)}</td><td>${o.pj}</td><td>${o.pg}</td><td>${pct(o.pg,o.pj)}%</td><td>${pct(o.pt,o.pa)}%</td></tr>`).join('')}</tbody></table><p class="hint">Cuenta los partidos terminados, por nombre de jugador.</p></div></section>`:''}
-  <section class="grp end"><button class="b" id="hiPdf">Exportar historial en PDF</button><button class="b danger" id="hiDel">Borrar todo el historial</button></section>`;
+  <section class="grp end"><button class="b danger" id="hiDel">Borrar todo el historial</button></section>`;
 }
 function openHist(){drawHist();show('hiSheet');$('hiBody').scrollTop=0}
 
@@ -1021,18 +1170,18 @@ const confirm2=(b,id,txt)=>{if(armedId===id&&Date.now()-armed<3000){armed=0;arme
 $('stBody').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.closest('#stSeg')){curSet=b.dataset.v===''?null:+b.dataset.v;drawStats();return}
-  if(b.id==='stCopy')copyTxt(resumen(cur));
-  if(b.id==='stPdf2')exportPdf(cur);
+  if(b.closest('#stTabs')){curTab=b.dataset.t;drawStats();$('stBody').scrollTop=0;return}
+  if(b.id==='stMas'){verTodo=!verTodo;drawStats();return}
   if(b.id==='stDel'&&confirm2(b,'d'+cur.id,'¿Seguro? Toca otra vez')){putHist(hist().filter(r=>r.id!==cur.id));toast('Partido borrado');openHist()}
 });
 $('stPdf').onclick=()=>exportPdf(cur);
-$('stClose').onclick=()=>{$('stSheet').hidden=true};
-$('stBack').onclick=openHist;
+$('stCopyH').onclick=()=>copyTxt(resumen(cur));
+$('stBack').onclick=()=>{if(fromHist)openHist();else $('stSheet').hidden=true};
+$('hiPdfH').onclick=()=>exportHistPdf(hist());
 $('hiClose').onclick=()=>{$('hiSheet').hidden=true};
 $('hiBody').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.classList.contains('hit')){const r=hist()[+b.dataset.i];if(r)openStats(r,true);return}
-  if(b.id==='hiPdf')exportHistPdf(hist());
   if(b.id==='hiDel'&&confirm2(b,'all','¿Borrar todo? Toca otra vez')){putHist([]);drawHist();toast('Historial borrado')}
 });
 ['stSheet','hiSheet'].forEach(k=>$(k).addEventListener('click',e=>{if(e.target.id===k)$(k).hidden=true}));
@@ -1144,6 +1293,10 @@ function pdfMatch(r){
     });
     y+=18;
     if(!s.n){D.text(L,y,'Sin puntos anotados.',{size:11,color:PC.mute});return}
+    const AN=analisis(r,s,null).slice(0,5);
+    if(AN.length){D.text(L,y,'ANÁLISIS DEL PARTIDO',{size:9,bold:1,color:PC.mute});y+=8;D.line(L,y,Rr,y,PC.edge,.6);y+=16;
+      AN.forEach(([,t])=>{D.rect(L+2,y-6,4,4,PC.c1);let line='';const ws=t.split(' ');ws.forEach(w=>{if(D.width(line+' '+w,10)>Wd-16){D.text(L+14,y,line,{size:10});y+=14;line=w}else line=line?line+' '+w:w});D.text(L+14,y,line,{size:10});y+=18});
+      y+=8}
     // Comparación
     const sec=(t,h)=>{need(h+30);D.text(L,y,t.toUpperCase(),{size:9,bold:1,color:PC.mute});y+=8;D.line(L,y,Rr,y,PC.edge,.6);y+=16};
     sec('Comparación',30);
@@ -1242,7 +1395,7 @@ window.Stats={sync,archive,afterPoint,calc,pdfMatch,pdfHist,recNow,hist};
 
 <script>
 // Versión publicada. Al subir un cambio se incrementa acá y en version.json.
-const VER='5';
+const VER='6';
 // Al abrir la app o volver a ella, se fija si hay una versión nueva y recarga (el partido queda guardado).
 function checkUpdate(){
   if(location.protocol!=='https:'||document.visibilityState!=='visible')return;
