@@ -30,4 +30,6 @@ En cada cambio subir el número de versión en tres lugares: `VER` en `index.htm
 
 Ajustes muestra los tres primeros números de la app más `VER`.
 
-Solo hace falta un APK nuevo si se cambia algo de `android/` (ver `android/build.sh`). La clave de firma **no** está en el repositorio; sin la misma clave, Android no deja instalar la actualización encima.
+Solo hace falta un APK nuevo si se cambia algo de `android/` (ver `android/build.sh`).
+
+Desde la app 0.2.5, la app de Android le ofrece a la página `Android.shareImage(base64)` (compartir la imagen del resultado con el menú de Android, a través de `ShareProvider`) y `Android.savePdf(base64, nombre)` (guardar el PDF de estadísticas en Descargas y abrirlo). Para compilar en Ubuntu: `apt install android-sdk-build-tools dalvik-exchange` y un `android.jar` de API 34. La clave de firma **no** está en el repositorio; sin la misma clave, Android no deja instalar la actualización encima.
