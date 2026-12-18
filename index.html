@@ -259,6 +259,7 @@ header,.note{display:none}
     <button class="half bot" id="h1" aria-label="Punto equipo 2"><i class="sl"></i><i class="cl"></i><div class="lab"><em class="pp" id="q1" hidden></em><b id="p1"></b><small id="n1"></small><em class="sv" id="s1" hidden></em></div></button>
     <div class="net"></div>
     <div class="advb" id="advb" hidden></div>
+    <button class="flt" id="flt" hidden>Falta de saque</button>
     <div class="ballfx" id="fx"></div>
     <div class="done" id="done" hidden><h2 id="dw"></h2><p id="ds"></p><div class="two"><button class="b y share" id="dShare">Compartir resultado</button><button class="b share" id="dPass">Pasar a los jugadores</button><button class="b" id="dUndo">Deshacer</button><button class="b" id="dNew">Nuevo partido</button></div><button class="b" id="dStats">Ver estadísticas</button></div>
   </div>
@@ -418,11 +419,20 @@ function gameWon(i){
   if((a+b)%2===1)S.chg=true;
   if(a===G&&b===G&&!(decisive()&&S.cfg.dec==='largo')){S.tb='tb7';S.tbSrv=S.srv}
 }
+// ---- Faltas de saque (solo con anotador) ----
+let dobleF=false;
+function falta(){
+  if(S.win!==null||!S.cfg.det)return;
+  if(!S.flt){H.push(JSON.stringify(S));S.flt=1;{const q=$('qn');if(q)q.hidden=true}render();save();toast('Falta · segundo saque');try{navigator.vibrate&&navigator.vibrate(15)}catch(e){}return}
+  const r=1-S.srv;dobleF=true;fx(ORD().indexOf(r));point(r);toast('Doble falta · punto para el resto');
+}
 function point(i){
   if(S.win!==null)return;
   // Registro del punto: w ganó, s sacaba (k jugador), o qué definía cada pareja, d punto de oro/star point.
   const e={w:i,s:S.srv,k:(S.ps||[0,0])[S.srv],o:[lvl(0),lvl(1)],d:!S.tb&&S.p[0]===3&&S.p[1]===3&&dec()?1:0,tb:S.tb||0,n:S.sets.length,g:S.g.slice(),p:S.p.slice(),t:Date.now()};
-  H.push(JSON.stringify(S));S.ex=false;S.chg=false;if(!S.t0)S.t0=Date.now();
+  // Con anotador: f = 0 primer saque adentro, 1 segundo saque, 2 doble falta.
+  if(S.cfg.det){e.a=1;e.f=dobleF?2:S.flt?1:0}dobleF=false;
+  H.push(JSON.stringify(S));S.ex=false;S.chg=false;S.flt=0;if(!S.t0)S.t0=Date.now();
   LOG.length=Math.min(LOG.length,S.nl||0);LOG.push(e);S.nl=LOG.length;
   const pv={g:S.g[0]+S.g[1],s:S.sets.length};
   score(i);
@@ -595,7 +605,8 @@ function render(){
   const si=srvInfo();
   [0,1].forEach(k=>{const i=ORD()[k];$('p'+k).textContent=S.win!==null?'':L[i];$('n'+k).textContent=n[i];$('h'+k).style.setProperty('--pc',`var(--c${i})`);
     const q=$('q'+k),x=SK[i];q.hidden=!x;if(x){q.className='pp k-'+x.k;q.textContent=stakeTxt(x)}
-    const e=$('s'+k);e.hidden=!si||si.t!==i;if(si&&si.t===i)e.textContent='Saca '+si.who+' · '+si.side});
+    const e=$('s'+k);e.hidden=!si||si.t!==i;if(si&&si.t===i)e.textContent='Saca '+si.who+' · '+(S.flt&&S.cfg.det?'2º saque':si.side)});
+  {const f=$('flt');f.hidden=!S.cfg.det||S.win!==null;f.classList.toggle('f2',!!S.flt);f.textContent=S.flt?'Doble falta':'Falta de saque'}
   $('undo').disabled=$('dUndo').disabled=!H.length;
   const d=$('done');d.hidden=S.win===null;
   if(S.win!==null){
@@ -828,7 +839,8 @@ function apkNuevo(){
 }
 const start=d=>{load(d);if(S.ex||apkNuevo()){S=fresh(S.cfg);H=[];LOG=[];save()}norm();ctrlSync();if(window.Android)Android.keep(S.cfg.awake!==false);if(S.cfg.sport==='tenis')S.cfg.adv='star';if(!S.cfg.adv)S.cfg.adv='star';S.cfg.sport='padel';render();if(S.cfg.awake!==false&&'wakeLock' in navigator)natLock()};
 // Lo que usa el bloque de estadísticas (más abajo).
-window.MP={get S(){return S},get L(){return LOG.slice(0,S.nl||0)},pName,toast,save,render,
+$('flt').onclick=e=>{e.stopPropagation();falta()};
+window.MP={get S(){return S},get L(){return LOG.slice(0,S.nl||0)},pName,toast,save,render,newMatch,
   // Jugadores elegidos desde amigos o carnet (QR): nombre y, si tiene perfil, su id.
   setSlots(pl,ids){S.cfg.players=pl.map(p=>p.map(v=>String(v||'').trim().slice(0,18)));S.cfg.pids=ids.map(p=>p.map(v=>v||null));norm();render();save();if(!$('sheet').hidden)syncSheet()},
   note:x=>{const e=LOG[(S.nl||0)-1];if(!e)return null;e.x=e.x===x?undefined:x;save();return e.x||null}};
@@ -898,6 +910,17 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 .qn::after{content:'';position:absolute;left:0;bottom:-3px;height:3px;background:var(--ball);animation:qnt 6s linear forwards;border-radius:2px}
 @keyframes qnt{from{width:100%}to{width:0}}
 .done #dStats{margin-top:2px}
+.flt{position:absolute;z-index:3;right:22px;top:50%;transform:translateY(-50%);font:800 15px/1 "Barlow Condensed",sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#13240a;background:#fff;border:0;border-radius:999px;padding:9px 14px;box-shadow:0 4px 14px rgba(0,0,0,.35);cursor:pointer}
+.flt.f2{background:#ff3b5c;color:#fff}
+.flt:active{transform:translateY(-50%) scale(.95)}
+@media(orientation:landscape){.flt{right:auto;left:50%;top:18px;bottom:auto;transform:translateX(-50%)}.flt:active{transform:translateX(-50%) scale(.95)}}
+#nmSheet>div{max-width:560px}
+.nmo{display:grid;gap:10px}
+.nmo button{all:unset;cursor:pointer;display:grid;gap:4px;padding:16px 18px;border-radius:16px;background:var(--chip,rgba(255,255,255,.08));border:2px solid transparent;position:relative}
+.nmo button b{font:800 22px/1.1 "Barlow Condensed",sans-serif}.nmo button small{font-size:14px;color:var(--mute);line-height:1.35}
+.nmo button.on{border-color:var(--ball)}
+.nmo button em{position:absolute;top:14px;right:14px;font:700 11px/1 Barlow,sans-serif;font-style:normal;letter-spacing:.06em;text-transform:uppercase;background:var(--ball);color:#13240a;border-radius:999px;padding:5px 8px}
+.nmo button:focus-visible{outline:2px solid var(--ball)}
 /* ---- Ajustes, Estadísticas e Historial a pantalla completa ---- */
 :root{--page:linear-gradient(170deg,#0f2550 0%,#081530 45%,#050b1a 100%);--chip:rgba(255,255,255,.08);--card2:rgba(255,255,255,.055)}
 :root[data-estilo=dia]{--page:linear-gradient(170deg,#f4f7fb,#e6ecf4);--chip:#e3e9f1;--card2:#fff}
@@ -1022,14 +1045,17 @@ function archive(){
 // ---------- Cálculo ----------
 function calc(r,only){
   const L=(r.log||[]).filter(e=>only==null||e.n===only);
-  const P=()=>({srvP:0,srvW:0,sg:0,sgW:0,win:0,ue:0});
+  const P=()=>({srvP:0,srvW:0,sg:0,sgW:0,win:0,ue:0,fP:0,f1:0,w1:0,f2:0,w2:0,df:0});
   const s={n:L.length,pts:z(),srvP:z(),srvW:z(),retP:z(),retW:z(),sg:z(),sgW:z(),brk:z(),bpP:z(),bpW:z(),dP:0,dW:z(),spP:z(),spW:z(),mpP:z(),mpW:z(),tbP:0,tbW:z(),ps:z(),gs:z(),win:z(),ue:z(),
-    P:[[P(),P()],[P(),P()]],games:[],flow:[],cuts:[],marks:false,dur:0,gw:z(),kP:0,kW:z(),dsP:z(),dsW:z(),drP:z(),drW:z()};
+    P:[[P(),P()],[P(),P()]],games:[],flow:[],cuts:[],marks:false,dur:0,gw:z(),kP:0,kW:z(),dsP:z(),dsW:z(),drP:z(),drW:z(),fa:false,fP:z(),f1:z(),w1:z(),f2:z(),w2:z(),df:z()};
   let pr=[-1,0],gr=[-1,0],d=0,pn=null;
   L.forEach(e=>{
     const w=e.w,l=1-w,sv=e.s,rc=1-sv,o=e.o||z(),pp=s.P[sv][e.k||0];
     s.pts[w]++;s.srvP[sv]++;s.retP[rc]++;pp.srvP++;
     if(w===sv){s.srvW[sv]++;pp.srvW++}else s.retW[rc]++;
+    // Saques (solo puntos anotados con anotador): 1er saque adentro, 2º saque y dobles faltas.
+    if(e.a){s.fa=true;const f=e.f||0;s.fP[sv]++;pp.fP++;
+      if(f===0){s.f1[sv]++;pp.f1++;if(w===sv){s.w1[sv]++;pp.w1++}}else if(f===1){s.f2[sv]++;pp.f2++;if(w===sv){s.w2[sv]++;pp.w2++}}else{s.df[sv]++;pp.df++}}
     if(!e.tb&&o[rc]>=1){s.bpP[rc]++;if(w===rc)s.bpW[rc]++}
     if(e.d){s.dP++;s.dW[w]++;s.dsP[sv]++;s.drP[rc]++;if(w===sv)s.dsW[sv]++;else s.drW[rc]++}
     // Puntos clave: break points y puntos desde 30-30.
@@ -1068,6 +1094,7 @@ function rows(s,r){
   if(s.tbP)cnt('Tie-breaks ganados',s.tbW);
   cnt('Racha más larga de puntos',s.ps);
   if(s.games.length)cnt('Racha más larga de juegos',s.gs);
+  if(s.fa){rat('Primeros saques adentro',s.f1,s.fP);rat('Puntos ganados con 1er saque',s.w1,s.f1);rat('Puntos ganados con 2º saque',s.w2,[s.f2[0]+s.df[0],s.f2[1]+s.df[1]]);cnt('Dobles faltas',s.df,true)}
   if(s.marks){cnt('Winners',s.win);cnt('Errores no forzados',s.ue,true)}
   return R;
 }
@@ -1134,6 +1161,7 @@ function analisis(r,s,only){
   if(s.kP){const t=s.kW[0]===s.kW[1]?-1:s.kW[0]>s.kW[1]?0:1;A.push(['🎯',t<0?`En los puntos clave quedaron parejos: ${s.kW[0]} cada uno.`:`En los puntos clave ganó ${n[t]}: ${s.kW[t]} de ${s.kP}.`])}
   const gt=s.gs[0]===s.gs[1]?-1:s.gs[0]>s.gs[1]?0:1;if(gt>=0&&s.gs[gt]>=3)A.push(['🔥',`Mejor racha de juegos: ${s.gs[gt]} seguidos para ${n[gt]}.`]);
   const pt=s.ps[0]>=s.ps[1]?0:1;if(s.ps[pt]>=5)A.push(['🔥',`Mejor racha de puntos: ${s.ps[pt]} seguidos para ${n[pt]}.`]);
+  if(s.fa&&s.fP[0]&&s.fP[1]){const q=[0,1].map(t=>pct(s.f1[t],s.fP[t])),t=q[0]>=q[1]?0:1;A.push(['🎾',`Primeros saques adentro: ${n[t]} ${q[t]}%, ${n[1-t]} ${q[1-t]}%.`+(s.df[0]+s.df[1]?` Dobles faltas: ${s.df[0]} y ${s.df[1]}.`:'')])}
   if(s.marks&&(s.win[0]+s.win[1]+s.ue[0]+s.ue[1])){const t=s.ue[0]===s.ue[1]?-1:s.ue[0]<s.ue[1]?0:1;if(t>=0)A.push(['🎾',`${n[t]} cometió menos errores no forzados: ${s.ue[t]} contra ${s.ue[1-t]}.`])}
   return A;
 }
@@ -1154,6 +1182,7 @@ function tabRes(r,s){
   h+='<div class="sg2">';
   h+=card('Parejas',cnt('Puntos ganados',s.pts)+(s.marks?cnt('Winners',s.win)+cnt('Errores no forzados',s.ue,true):'')+pc('Puntos ganados con su saque',s.srvW,s.srvP),s.n+' puntos');
   h+=card('Momentos',rt('Break points convertidos',s.bpW,s.bpP)+(s.dP?rt(decLbl(r)+' ganados',s.dW,[s.dP,s.dP]):'')+cnt('Puntos seguidos (máximo)',s.ps)+cnt('Juegos ganados',s.gw));
+  h+=s.fa?card('Saques',pc('Primeros saques adentro',s.f1,s.fP)+pc('Puntos ganados con 1er saque',s.w1,s.f1)+pc('Puntos ganados con 2º saque',s.w2,[s.f2[0]+s.df[0],s.f2[1]+s.df[1]])+cnt('Dobles faltas',s.df,true)):'';
   h+=card('Saque y resto',pc('Puntos ganados al resto',s.retW,s.retP)+rt('Juegos de saque ganados',s.sgW,s.sg)+rt('Break points salvados',sv,svP)+(s.tbP?cnt('Tie-breaks ganados',s.tbW):''));
   h+=card('Bajo presión',(s.kP?rt('Puntos clave ganados',s.kW,[s.kP,s.kP]):'')+rt(decLbl(r)+' ganados con su saque',s.dsW,s.dsP)+rt(decLbl(r)+' ganados al resto',s.drW,s.drP)+rt('Set points convertidos',s.spW,s.spP)+rt('Match points convertidos',s.mpW,s.mpP)+(s.games.length?cnt('Juegos seguidos (máximo)',s.gs):'')+(s.kP?'<p class="hint">Puntos clave: break points y puntos desde 30-30.</p>':''));
   return h+'</div>';
@@ -1169,8 +1198,9 @@ function tabJug(r,s){
   return`<div class="pj">${[0,1].flatMap(t=>[0,1].map(k=>{const p=s.P[t][k],q=pct(p.srvW,p.srvP);return`<div class="card pc t${t}"><h4>${esc(nm(r,t,k))}</h4>
    <div class="pr"><b>${p.srvP?q+'%':'–'}</b><span>Puntos ganados con su saque${p.srvP?` <small>${p.srvW}/${p.srvP}</small>`:''}</span></div>
    <div class="pr"><b>${fr(p.sgW,p.sg)}</b><span>Juegos de saque ganados</span></div>
+   ${s.fa?`<div class="pr"><b>${p.fP?pct(p.f1,p.fP)+'%':'–'}</b><span>Primeros saques adentro${p.fP?` <small>${p.f1}/${p.fP}</small>`:''}</span></div><div class="pr"><b>${p.df}</b><span>Dobles faltas</span></div>`:''}
    ${s.marks?`<div class="pr"><b>${p.win}</b><span>Winners</span></div><div class="pr"><b>${p.ue}</b><span>Errores no forzados</span></div>`:''}
-   <i class="pbar"><u style="width:${p.srvP?q:0}%"></u></i></div>`})).join('')}</div>${s.marks?'':'<p class="hint">Si hay un anotador, en Ajustes se pueden sumar winners y errores no forzados por jugador.</p>'}`;
+   <i class="pbar"><u style="width:${p.srvP?q:0}%"></u></i></div>`})).join('')}</div>${s.marks||s.fa?'':'<p class="hint">Con anotador se suman winners, errores no forzados y faltas de saque por jugador.</p>'}`;
 }
 function tabPap(r){
   const G=juegos(r,curSet);if(!G.length)return'';
@@ -1232,13 +1262,14 @@ $('verStats').onclick=openLive;$('verHist').onclick=openHist;$('dStats').onclick
 $('board').addEventListener('click',e=>{if(e.target.closest('#clk,#clkGo'))return;openLive()});
 $('board').style.cursor='pointer';$('board').title='Ver estadísticas';
 $('open').addEventListener('click',()=>{$('det').checked=!!M().S.cfg.det});
-$('det').onchange=e=>{M().S.cfg.det=e.target.checked;M().save();if(!e.target.checked)hideQ()};
+$('det').onchange=e=>{M().S.cfg.det=e.target.checked;M().save();M().render();if(!e.target.checked)hideQ()};
 
 // ---------- Winner / error no forzado, sin frenar el partido ----------
 const qn=$('qn');
 function hideQ(){clearTimeout(qT);qn.hidden=true}
 function afterPoint(w){
   const S=M().S;hideQ();if(!S.cfg.det)return;
+  const ul=M().L.slice(-1)[0];if(ul&&ul.f===2)return;
   const bar=document.querySelector('.bar'),b=bar.getBoundingClientRect(),l=1-w,r={cfg:S.cfg};
   if(!b.width)return;
   Object.assign(qn.style,{left:b.left+'px',top:b.top+'px',width:b.width+'px',height:b.height+'px'});
@@ -1431,14 +1462,31 @@ function deliver(bytes,name){
 function exportPdf(r){if(!r)return;try{deliver(pdfMatch(r),`partido-${slug(r.t0)}.pdf`)}catch(e){console.error(e);toast('No se pudo armar el PDF')}}
 function exportHistPdf(a){if(!a.length){toast('No hay partidos');return}try{deliver(pdfHist(a),`historial-${slug(Date.now())}.pdf`)}catch(e){console.error(e);toast('No se pudo armar el PDF')}}
 
-window.Stats={sync,archive,afterPoint,calc,pdfMatch,pdfHist,recNow,hist,putHist,openStats,get cur(){return cur},fecha,scoreTxt};
+// ---------- Nuevo partido: con o sin anotador (queda elegida la última) ----------
+document.body.insertAdjacentHTML('beforeend',`<div class="sheet" id="nmSheet" hidden><div role="dialog" aria-labelledby="nmT">
+  <h2 id="nmT">Nuevo partido</h2><p class="hint" style="margin:-6px 0 0">¿Cómo se anota este partido?</p>
+  <div class="nmo" id="nmOpts"><button data-d="0"><b>Sin anotador</b><small>Los jugadores anotan tocando la pista.</small></button><button data-d="1"><b>Con anotador</b><small>Alguien de afuera anota además las faltas de saque, los winners y los errores no forzados.</small></button></div>
+  <p class="hint" id="nmTxt"></p><button class="b" id="nmX">Cancelar</button></div></div>`);
+function openNuevo(){
+  const S=M().S,d=!!S.cfg.det;
+  document.querySelectorAll('#nmOpts button').forEach(b=>{const on=(b.dataset.d==='1')===d;b.classList.toggle('on',on);b.querySelector('em')?.remove();if(on)b.insertAdjacentHTML('beforeend','<em>La última vez</em>')});
+  $('nmTxt').textContent=M().L.length&&S.win===null?'El partido de ahora queda guardado en el historial como sin terminar. Se mantienen los nombres y las reglas.':'Se mantienen los nombres y las reglas.';
+  ['sheet','stSheet','hiSheet'].forEach(k=>{$(k).hidden=true});$('nmSheet').hidden=false;
+}
+$('nmOpts').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  M().S.cfg.det=b.dataset.d==='1';$('nmSheet').hidden=true;M().newMatch();toast(M().S.cfg.det?'Partido con anotador':'Partido sin anotador')});
+$('nmX').onclick=()=>{$('nmSheet').hidden=true};
+$('nmSheet').addEventListener('click',e=>{if(e.target.id==='nmSheet')$('nmSheet').hidden=true});
+$('newm').onclick=openNuevo;$('dNew').onclick=openNuevo;
+
+window.Stats={sync,archive,afterPoint,openNuevo,calc,pdfMatch,pdfHist,recNow,hist,putHist,openStats,get cur(){return cur},fecha,scoreTxt};
 }
 </script>
 
 <script src="jugadores.js"></script>
 <script>
 // Versión publicada. Al subir un cambio se incrementa acá y en version.json.
-const VER='0';
+const VER='1';
 // Al abrir la app o volver a ella, se fija si hay una versión nueva y recarga (el partido queda guardado).
 function checkUpdate(){
   if(location.protocol!=='https:'||document.visibilityState!=='visible')return;
