@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Marcador">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Marcador de pádel</title>
 <meta name="claude:search" content="Marcador para anotar partidos de pádel desde el teléfono. Tocas la mitad de la pista del equipo que gana el punto y el marcador lleva puntos, juegos, sets, tie-break, star point, punto de oro y saque, y canta el resultado en voz alta al ganar cada juego. Muestra cuántas ventajas se jugaron y la pista se pone dorada en el punto de oro. Avisa los cambios de lado y admite mini sets, tercer set sin tie-break y tie-break o súper tie-break decisivo. Funciona en vertical y en horizontal, con la pista acostada, el tablero arriba y pantalla completa, y mantiene la pantalla encendida. La pista y el tablero giran cuando las parejas cambian de lado, con un botón o de forma automática. Tiene estilo noche, con paredes de cristal, y estilo día claro para leer al sol. Indica qué jugador saca y desde qué lado, siguiendo la rotación del pádel. Pista azul vista desde arriba con red al centro y tablero de resultados arriba. Similar a un marcador electrónico de pista o una app de scoreboard.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -27,7 +27,12 @@
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Barlow,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;user-select:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Barlow,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+/* iPhone: los campos de texto se pueden escribir y la imagen del resultado se guarda manteniéndola apretada */
+input,textarea{-webkit-user-select:text;user-select:text}#shImg{-webkit-touch-callout:default}
+.iosTip{position:fixed;left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));margin:0 auto;max-width:460px;display:flex;align-items:center;gap:12px;background:var(--panel);color:var(--ink);border:1px solid var(--edge);border-radius:14px;padding:12px 12px 12px 16px;font-size:15px;line-height:1.35;box-shadow:0 8px 24px rgba(0,0,0,.45);z-index:7}
+.iosTip b{color:var(--ball)}[data-estilo=dia] .iosTip b{color:#1d5fae}
+.iosTip button{flex:none;width:36px;height:36px;border-radius:50%;border:0;background:var(--edge);color:var(--ink);font-size:20px;line-height:1}
 .app{height:100%;display:grid;grid-template-rows:auto auto 1fr auto;gap:10px;padding:calc(10px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));max-width:1240px;margin:0 auto}
 header{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 h1{font:800 30px/1.05 "Barlow Condensed",sans-serif;letter-spacing:-.01em;margin:0;flex:1}
@@ -195,7 +200,7 @@ button.b.danger:active{background:rgba(255,120,110,.12)}
 .done .two{grid-template-columns:1fr 1fr}.done .share{grid-column:1/-1}
 #shSheet>div{max-width:520px}
 #shSheet img{display:block;width:auto;max-width:100%;max-height:min(58vh,640px);margin:0 auto;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.45)}
-@media(orientation:landscape){#shSheet>div{border-radius:18px;max-height:100%;grid-template-columns:auto 1fr;align-items:center;max-width:820px}#shSheet img{grid-row:1/6;max-height:calc(100vh - 60px)}}
+@media(orientation:landscape){#shSheet>div{border-radius:18px;max-height:100%;grid-template-columns:auto 1fr;align-items:center;max-width:820px}#shSheet img{grid-row:1/6;max-height:calc(100vh - 60px);max-height:calc(100dvh - 60px)}}
 @media(prefers-reduced-motion:reduce){.pp{animation:none}}
 @media(max-height:620px){h1{font-size:24px}.row{height:44px}.pts{font-size:26px}.set{font-size:25px}.sv{font-size:14px;padding:5px 10px;margin-top:4px}}
 @media(orientation:landscape){
@@ -266,6 +271,7 @@ header,.note{display:none}
 </div>
 
 <div class="toast" id="toast" aria-live="polite"></div>
+<div class="iosTip" id="iosTip" role="note" hidden><span>Para tenerla como app en el iPhone: tocá <b>Compartir</b> y después <b>Agregar a inicio</b>.</span><button id="iosTipX" aria-label="Cerrar">×</button></div>
 
 <div class="sheet" id="sheet" hidden><div class="aj" role="dialog" aria-labelledby="ajT">
  <div class="ajHead"><div class="ht"><button class="ib" id="close" aria-label="Volver"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2 id="ajT">Ajustes</h2></div></div>
@@ -331,6 +337,12 @@ header,.note{display:none}
 {
 const $=id=>document.getElementById(id);
 let wl=null,ns=null,native=null;
+// iPhone / iPad (el iPad nuevo se presenta como Mac con pantalla táctil). Instalada = abierta desde el ícono de inicio.
+const IOS=/iP(hone|od|ad)/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+const INST=navigator.standalone===true||matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches;
+// Antes de iOS 18.4, la pantalla encendida nativa no anda en la app agregada a inicio: se usa el video de NoSleep.
+if(IOS&&INST){const m=/OS (\d+)_(\d+)/.exec(navigator.userAgent)||/Version\/(\d+)\.(\d+)/.exec(navigator.userAgent);
+  if(!m||+m[1]<18||(+m[1]===18&&+m[2]<4)){native=false;try{delete Navigator.prototype.wakeLock}catch(_){}}}
 async function natLock(){try{wl=await navigator.wakeLock.request('screen');native=true;wl.addEventListener('release',()=>{wl=null})}catch(e){native=false;try{delete Navigator.prototype.wakeLock}catch(_){}}}
 function awake(){
   if(!S||S.cfg.awake===false)return;
@@ -339,7 +351,9 @@ function awake(){
   try{if(!ns&&window.NoSleep)ns=new NoSleep();if(ns&&!ns.isEnabled)ns.enable()}catch(e){}
 }
 function sleepOk(){try{if(window.Android)Android.keep(false);if(wl)wl.release();wl=null;if(ns&&ns.isEnabled)ns.disable()}catch(e){}}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&native)awake()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;if(native)awake();
+  // El video de NoSleep se pausa al salir de la app: se rearma con el próximo toque.
+  try{if(ns&&ns.isEnabled&&ns.noSleepVideo&&ns.noSleepVideo.paused)ns.disable()}catch(e){}});
 document.addEventListener('click',()=>awake(),true);
 const LAND=matchMedia('(orientation:landscape)');
 function goFull(){if(window.Android)return;
@@ -469,13 +483,20 @@ const stakeTxt=x=>x.n>3?x.n+' '+STK[x.k].toLowerCase()+'s':x.n>1?['','','Doble',
 function say(t){
   if(S.cfg.voz===false)return;
   if(window.Android){try{Android.speak(t)}catch(e){}return}
-  try{const sp=window.speechSynthesis;if(!sp)return;sp.cancel();
+  try{const sp=window.speechSynthesis;if(!sp)return;
+    // Safari a veces se traga lo que se dice justo después de cancel(): solo se corta si hay algo sonando.
+    if((sp.speaking||sp.pending)&&!say.u)sp.cancel();if(sp.paused)sp.resume();
     const u=new SpeechSynthesisUtterance(t),vs=sp.getVoices().filter(v=>/^es/i.test(v.lang));
-    u.lang='es-AR';u.rate=1;
+    u.lang=IOS?'es-MX':'es-AR';u.rate=1;
     const v=['es-AR','es-419','es-US','es-MX','es-ES'].map(l=>vs.find(x=>x.lang.replace('_','-')===l)).find(Boolean)||vs[0];
     if(v){u.voice=v;u.lang=v.lang}
     sp.speak(u)}catch(e){}
 }
+// iPhone: la voz solo arranca si la primera frase sale de un toque. Se "despierta" con el primer toque, en silencio.
+(function(){const sp=window.speechSynthesis;if(!sp||!IOS)return;try{sp.getVoices();sp.addEventListener&&sp.addEventListener('voiceschanged',()=>sp.getVoices())}catch(e){}
+  const go=()=>{removeEventListener('pointerdown',go,true);removeEventListener('touchend',go,true);
+    try{if(!sp.speaking){const u=new SpeechSynthesisUtterance(' ');u.volume=0;say.u=u;u.onend=u.onerror=()=>{say.u=null};setTimeout(()=>{say.u=null},1500);sp.speak(u)}}catch(e){}};
+  addEventListener('pointerdown',go,true);addEventListener('touchend',go,true)})();
 function annText(i,pv){
   const n=S.cfg.names,si=srvInfo(),sq=si?` Saca ${si.who}.`:'',au=autoLado(),cl=S.chg&&au?' Cambio de lado.':'';
   const[A,B]=[0,1];
@@ -693,8 +714,8 @@ async function openShare(){
     shBlob=dataBlob(u);img.src=u;img.hidden=false;
     let can=nat;
     if(!can)try{can=!!(navigator.canShare&&navigator.canShare({files:[new File([shBlob],'resultado-padel.png',{type:'image/png'})]}))}catch(e){}
-    $('shGo').hidden=!can;$('shSave').hidden=inApp;
-    $('shTxt').textContent=can?'Lista para subir a historias o mandar por WhatsApp.':inApp?'Para subirla a historias: sacá una captura de esta pantalla. Desde Chrome, la página la comparte directo.':'Guardala y subila a historias o mandala por WhatsApp.';
+    $('shGo').hidden=!can;$('shSave').hidden=inApp||(IOS&&can);
+    $('shTxt').textContent=IOS?(can?'Tocá Compartir: desde ahí va a historias o WhatsApp, y con «Guardar imagen» queda en Fotos.':'Mantené apretada la imagen y elegí «Guardar en Fotos».'):can?'Lista para subir a historias o mandar por WhatsApp.':inApp?'Para subirla a historias: sacá una captura de esta pantalla. Desde Chrome, la página la comparte directo.':'Guardala y subila a historias o mandala por WhatsApp.';
   }catch(e){
     if(n!==shN)return;
     $('shTxt').textContent='No se pudo armar la imagen. Cerrá y probá de nuevo.';
@@ -708,6 +729,10 @@ $('shGo').onclick=async()=>{
   try{await navigator.share({files:[f],title:'Resultado del partido',text:resultText()})}catch(e){}
 };
 $('shSave').onclick=()=>{if(!shBlob)return;const a=document.createElement('a'),u=URL.createObjectURL(shBlob);a.href=u;a.download='resultado-padel.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)};
+// Primera vez en Safari del iPhone: cómo agregarla a inicio (se muestra una sola vez).
+try{if(IOS&&!INST&&!localStorage.getItem('marcador-ios-tip'))setTimeout(()=>{$('iosTip').hidden=false;localStorage.setItem('marcador-ios-tip','1');setTimeout(()=>{$('iosTip').hidden=true},12000)},2500)}catch(e){}
+// Se va sola a los 12 segundos o con cualquier toque.
+$('iosTipX').onclick=()=>{$('iosTip').hidden=true};document.addEventListener('pointerdown',()=>{if(!$('iosTip').hidden)setTimeout(()=>{$('iosTip').hidden=true},0)},true);
 $('shClose').onclick=()=>{shN++;$('shSheet').hidden=true};
 $('shSheet').addEventListener('click',e=>{if(e.target.id==='shSheet')$('shSheet').hidden=true});
 
@@ -742,7 +767,7 @@ function syncSheet(){
   document.querySelectorAll('#adv button').forEach(b=>b.classList.toggle('on',b.dataset.v===c.adv));
   $('advTxt').textContent={star:'Reglamento FIP 2026: hasta 2 ventajas; al tercer iguales, punto decisivo.',oro:'El primer 40-40 ya se define con un solo punto.',ilim:'Ventajas sin límite, el sistema clásico.'}[c.adv];
 }
-if(window.Android)$('fs').closest('label').hidden=true;
+if(window.Android||INST||!(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen))$('fs').closest('label').hidden=true;
 // ---- Versión (abajo de todo en Ajustes) ----
 // La app 2.5 en adelante informa su versión (Android.version); las anteriores se reconocen por lo que saben hacer.
 // Versión = beta.serie.apk (la app) + .página (VER). Ej: 0.2.4.24
@@ -755,7 +780,7 @@ function appVer(){
 const menor=(a,b)=>{for(let i=0;i<3;i++){if((a[i]||0)!==(b[i]||0))return (a[i]||0)<(b[i]||0)}return false};
 function showVer(apkNueva){
   const a=appVer(),pv=typeof VER!=='undefined'?VER:'—';
-  let h=!a?`Versión web ${pv} · abierta en el navegador`:a.base?`Versión <b class="vn">${a.base}.${pv}</b>`:`Versión página ${pv} · app anterior (${a.vieja})`;
+  let h=!a?`Versión web ${pv} · ${INST?'agregada a inicio':'abierta en el navegador'}`:a.base?`Versión <b class="vn">${a.base}.${pv}</b>`:`Versión página ${pv} · app anterior (${a.vieja})`;
   const nueva=a&&apkNueva&&menor(a.n,String(apkNueva).split('.').map(Number));
   if(a&&apkNueva&&!nueva)h+=' · la última';
   h+=' · Creado por Francisco La Rocca';
@@ -1403,7 +1428,7 @@ window.Stats={sync,archive,afterPoint,calc,pdfMatch,pdfHist,recNow,hist};
 
 <script>
 // Versión publicada. Al subir un cambio se incrementa acá y en version.json.
-const VER='7';
+const VER='8';
 // Al abrir la app o volver a ella, se fija si hay una versión nueva y recarga (el partido queda guardado).
 function checkUpdate(){
   if(location.protocol!=='https:'||document.visibilityState!=='visible')return;
