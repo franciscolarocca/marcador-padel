@@ -24,6 +24,57 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
   static final String LOCAL = "file:///android_asset/index.html";
   private long pausedAt = 0;
 
+  // ---- Copia de adentro de la app (sin internet) ----
+  // Antes, cualquier error al cargar dejaba la app en la copia que trae el APK (vieja) hasta cerrarla.
+  // Ahora: reintenta antes de usarla y, mientras está en la copia, se fija cada 20 s si volvió internet;
+  // al volver carga la página publicada y le pasa el partido y el historial jugados sin conexión.
+  private boolean local = false;
+  private int fallos = 0;
+  private boolean errado = false;
+  private String traer = null;
+  private final Runnable reintentar = new Runnable() { public void run() { if (!local && web != null) web.loadUrl(REMOTE); } };
+  private final Runnable vigilar = new Runnable() { public void run() {
+    if (!local) return;
+    new Thread(new Runnable() { public void run() {
+      boolean ok = false;
+      try {
+        java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(REMOTE + "version.json?t=" + System.currentTimeMillis()).openConnection();
+        c.setConnectTimeout(5000); c.setReadTimeout(5000); c.setUseCaches(false);
+        ok = c.getResponseCode() == 200; c.disconnect();
+      } catch (Exception e) {}
+      final boolean hay = ok;
+      h.post(new Runnable() { public void run() { if (hay) volver(); else if (local) h.postDelayed(vigilar, 20000); } });
+    }}).start();
+  }};
+
+  private void irLocal(WebView v) {
+    errado = true;
+    if (local) return;
+    if (fallos++ < 2) { v.loadUrl("about:blank"); h.removeCallbacks(reintentar); h.postDelayed(reintentar, 1500); return; }
+    local = true; v.loadUrl(LOCAL);
+    h.removeCallbacks(vigilar); h.postDelayed(vigilar, 20000);
+  }
+
+  private void volver() {
+    if (!local || web == null) return;
+    h.removeCallbacks(vigilar);
+    web.evaluateJavascript("JSON.stringify({m:localStorage.getItem('marcador'),h:localStorage.getItem('marcador-historial')})",
+      new android.webkit.ValueCallback<String>() { public void onReceiveValue(String v) {
+        traer = (v != null && v.startsWith("\"")) ? v : null;
+        local = false; fallos = 0; web.loadUrl(REMOTE);
+      }});
+  }
+
+  // Suma a la página publicada lo jugado en la copia: partidos del historial que no tenga y el partido en curso si es más nuevo.
+  static final String JUNTAR = "(function(d){try{d=JSON.parse(d);var c=false,K='marcador-historial';"
+    + "if(d.h){var a=JSON.parse(d.h)||[],b=JSON.parse(localStorage.getItem(K)||'[]')||[],ids={};b.forEach(function(r){ids[r.id]=1});"
+    + "a.forEach(function(r){if(r&&!ids[r.id]){b.push(r);c=true}});"
+    + "if(c){b.sort(function(x,y){return (y.t0||0)-(x.t0||0)});localStorage.setItem(K,JSON.stringify(b.slice(0,300)))}}"
+    + "if(d.m){var u=function(x){if(!x||!x.S)return 0;var L=x.L||[],t=L.length&&L[L.length-1].t||0;return Math.max(t,x.S.t0||0)};"
+    + "var lm=JSON.parse(d.m),rm=JSON.parse(localStorage.getItem('marcador')||'null');"
+    + "if(lm&&lm.L&&lm.L.length&&u(lm)>u(rm)){localStorage.setItem('marcador',d.m);c=true}}"
+    + "if(c)location.reload()}catch(e){}})(";
+
   // ---- Control Bluetooth de fotos (manda volumen + / volumen -) ----
   // Modo "off": el volumen funciona normal. "dos": + suma arriba/izquierda, - suma abajo/derecha.
   // "uno": 1 toque = arriba/izquierda, 2 toques = abajo/derecha. En ambos, mantener apretado = deshacer.
@@ -104,15 +155,23 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
       @Override public boolean shouldOverrideUrlLoading(WebView v, String url) {
         return !(url.startsWith("file:") || url.startsWith(REMOTE));
       }
-      // Sin internet y sin copia guardada: usa la versión que viene dentro de la app.
+      // Sin internet y sin copia guardada: reintenta y, si sigue sin poder, usa la versión que viene dentro de la app.
       @Override public void onReceivedError(WebView v, int code, String desc, String url) {
-        if (url != null && url.startsWith(REMOTE)) v.loadUrl(LOCAL);
+        if (Build.VERSION.SDK_INT < 23 && url != null && url.startsWith(REMOTE)) irLocal(v);
       }
       @Override public void onReceivedError(WebView v, android.webkit.WebResourceRequest req, android.webkit.WebResourceError err) {
-        if (req.isForMainFrame() && req.getUrl().toString().startsWith(REMOTE)) v.loadUrl(LOCAL);
+        if (req.isForMainFrame() && req.getUrl().toString().startsWith(REMOTE)) irLocal(v);
       }
       @Override public void onReceivedHttpError(WebView v, android.webkit.WebResourceRequest req, android.webkit.WebResourceResponse res) {
-        if (req.isForMainFrame() && res.getStatusCode() >= 400) v.loadUrl(LOCAL);
+        if (req.isForMainFrame() && res.getStatusCode() >= 400 && req.getUrl().toString().startsWith(REMOTE)) irLocal(v);
+      }
+      @Override public void onPageStarted(WebView v, String url, android.graphics.Bitmap icon) {
+        if (url != null && url.startsWith(REMOTE)) errado = false;
+      }
+      @Override public void onPageFinished(WebView v, String url) {
+        if (url == null || !url.startsWith(REMOTE) || local || errado) return;
+        fallos = 0;
+        if (traer != null) { String t = traer; traer = null; v.evaluateJavascript(JUNTAR + t + ")", null); }
       }
     });
     web.setWebChromeClient(new android.webkit.WebChromeClient() {
@@ -235,7 +294,8 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
   @Override protected void onResume() {
     super.onResume();
     immersive();
-    if (pausedAt > 0 && System.currentTimeMillis() - pausedAt > 10 * 60 * 1000) web.loadUrl(REMOTE);
+    if (local) { h.removeCallbacks(vigilar); h.post(vigilar); }
+    else if (pausedAt > 0 && System.currentTimeMillis() - pausedAt > 10 * 60 * 1000) web.loadUrl(REMOTE);
   }
 
   @Override public void onConfigurationChanged(android.content.res.Configuration c) {

@@ -1,4 +1,4 @@
-const CACHE = 'marcador-0.2.6.12';
+const CACHE = 'marcador-0.2.7.1';
 const ASSETS = ['./', 'index.html', 'manifest.webmanifest', 'NoSleep.min.js', 'fonts.css', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'jugadores.js', 'inicio.js', 'qr.js'];
 
 self.addEventListener('install', e => {
@@ -28,11 +28,15 @@ self.addEventListener('fetch', e => {
   }
   const isPage = req.mode === 'navigate';
   if (isPage) {
+    // Si GitHub contesta con error (por ejemplo mientras publica), se usa la copia guardada:
+    // antes el error llegaba a la app de Android y la mandaba a la versión vieja que trae adentro.
+    const guardada = r => caches.match('index.html').then(c => c || r || Response.error());
     e.respondWith(fetch(req.url, { cache: 'no-store' }).then(r => {
+      if (!r.ok) return guardada(r);
       // Solo se guarda como copia sin conexión si es la página (no, por ejemplo, el APK).
-      if (r.ok && (r.headers.get('content-type') || '').includes('text/html')) { const copy = r.clone(); caches.open(CACHE).then(c => c.put('index.html', copy)); }
+      if ((r.headers.get('content-type') || '').includes('text/html')) { const copy = r.clone(); caches.open(CACHE).then(c => c.put('index.html', copy)); }
       return r;
-    }).catch(() => caches.match('index.html')));
+    }).catch(() => guardada()));
     return;
   }
   e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(r => {

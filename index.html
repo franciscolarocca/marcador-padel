@@ -801,6 +801,7 @@ function showVer(apkNueva){
   let h=!a?`Versión web ${pv} · ${INST?'agregada a inicio':'abierta en el navegador'}`:a.base?`Versión <b class="vn">${a.base}.${pv}</b>`:`Versión página ${pv} · app anterior (${a.vieja})`;
   const nueva=a&&apkNueva&&menor(a.n,String(apkNueva).split('.').map(Number));
   if(a&&apkNueva&&!nueva)h+=' · la última';
+  if(location.protocol==='file:')h+=' · <b>sin internet: copia que trae la app</b> (vuelve sola a la última cuando hay señal)';
   h+=' · Creado por Francisco La Rocca';
   if(nueva)h+=`<br><b>Hay una app más nueva (${apkNueva}).</b> Abrí en Chrome: <code>franciscolarocca.github.io/marcador-padel/Marcador-padel.apk</code> e instalala encima; no se pierde el partido.`;
   // Desde la 0.2.5 la app se firma con otra clave: las anteriores hay que desinstalarlas primero.
@@ -1551,7 +1552,7 @@ window.Stats={sync,archive,afterPoint,openNuevo,calc,pdfMatch,pdfHist,recNow,his
 <script src="inicio.js"></script>
 <script>
 // Versión publicada. Al subir un cambio se incrementa acá y en version.json.
-const VER='12';
+const VER='1';
 // Al abrir la app o volver a ella, se fija si hay una versión nueva y recarga (el partido queda guardado).
 function checkUpdate(){
   if(location.protocol!=='https:'||document.visibilityState!=='visible')return;
