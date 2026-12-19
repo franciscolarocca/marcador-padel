@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.marcador.padel" android:versionCode="10" android:versionName="0.2.6">
+    package="com.marcador.padel" android:versionCode="11" android:versionName="0.2.7">
   <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="34"/>
   <uses-permission android:name="android.permission.INTERNET"/>
   <uses-permission android:name="android.permission.CAMERA"/>
@@ -32,6 +32,13 @@
         <category android:name="android.intent.category.DEFAULT"/>
         <category android:name="android.intent.category.BROWSABLE"/>
         <data android:scheme="https" android:host="franciscolarocca.github.io" android:pathPrefix="/marcador-padel"/>
+      </intent-filter>
+      <!-- Vuelta del inicio de sesión de Google (sincronizar con Drive) -->
+      <intent-filter>
+        <action android:name="android.intent.action.VIEW"/>
+        <category android:name="android.intent.category.DEFAULT"/>
+        <category android:name="android.intent.category.BROWSABLE"/>
+        <data android:scheme="com.marcador.padel" android:path="/oauth2redirect"/>
       </intent-filter>
     </activity>
     <provider android:name=".ShareProvider" android:authorities="com.marcador.padel.compartir"
