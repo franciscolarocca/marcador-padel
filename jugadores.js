@@ -491,12 +491,14 @@ function pedirAdoptar(x){
   $('adSi').onclick=()=>{adoptar(x.id,x.name,x.ext);toast('Perfil unido');$('imSheet').hidden=true;openPerfil()};
   $('adAm').onclick=()=>{addAmigo(x.id,x.name,x.ext);toast('Listo, '+x.name+' está en tus amigos');$('imSheet').hidden=true};
 }
+// Copia del historial (también sirve sin perfil): un archivo con todo, para guardar o pasar a otro dispositivo.
 async function respaldoOut(){
-  const p=me();if(!p)return;
-  const a=ST().hist(),o={v:1,yo:p,am:amigos(),h:a.map(r=>Object.assign(slim(r),{me:r.me===false?0:Array.isArray(r.me)?r.me:null,imp:r.imp||0}))};
+  const p=me(),a=ST().hist();if(!a.length&&!p){toast('Todavía no hay partidos para copiar');return}
+  const o={v:1,yo:p||null,am:amigos(),h:a.map(r=>Object.assign(slim(r),{me:r.me===false?0:Array.isArray(r.me)?r.me:null,imp:r.imp||0}))};
   const j=new TextEncoder().encode(JSON.stringify(o));let d='j'+b64.enc(j);
   if(canZ)try{d='z'+b64.enc(await pipe(j,new CompressionStream('deflate')))}catch(e){}
-  compartirTxt(`Historial del Marcador de pádel de ${p.name}: ${a.length} partido${a.length===1?'':'s'}.\n\nPara pasarlo a otro dispositivo: abrí este archivo con el Marcador, o en el Marcador andá a Ajustes → Recibir partido → Abrir archivo.\n\n${BASE}#r=${d}\n`,`marcador-historial-${p.name.replace(/[^A-Za-z0-9]+/g,'-')}-${fch(Date.now())}.txt`);
+  const nm=p?p.name.normalize('NFD').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,''):'';
+  compartirTxt(`Copia del historial del Marcador de pádel${p?' de '+p.name:''}: ${a.length} partido${a.length===1?'':'s'} (${ST().fecha(Date.now())}).\n\nPara recuperarlo o pasarlo a otro dispositivo: abrí este archivo con el Marcador, o en el Marcador andá a Historial → Recuperar una copia (o Ajustes → Recibir partido → Abrir archivo).\n\n${BASE}#r=${d}\n`,`marcador-historial${nm?'-'+nm:''}-${fch(Date.now())}.txt`);
 }
 async function respaldoIn(d){
   let o;
@@ -524,7 +526,8 @@ function respaldoAplicar(o,yo){
   a.sort((x,y)=>(y.t0||0)-(x.t0||0));
   if(!ST().putHist(a)){toast('No hay lugar en el dispositivo para todo el historial');return}
   syncAj();toast(nuevos?`Listo: ${nuevos} partido${nuevos===1?'':'s'} nuevo${nuevos===1?'':'s'}`:'Ya tenías todos esos partidos');
-  [...document.querySelectorAll('.sheet:not([hidden])')].forEach(x=>x.hidden=true);openMe();
+  const enHist=!$('hiSheet').hidden;
+  [...document.querySelectorAll('.sheet:not([hidden])')].forEach(x=>x.hidden=true);if(enHist||!me())ST().openHist();else openMe();
 }
 
 // ---------- Mis estadísticas ----------
@@ -603,5 +606,5 @@ if(document.readyState==='complete')revisar();else addEventListener('load',revis
 function resumen(){const p=me(),L=p?misPartidos():[],A=sumar(L);let racha=0;for(const g of A.res){if(!g)break;racha++}
   return{p,amigos:amigos().length,pj:A.pj,pg:A.pg,res:A.res,racha}}
 function avaDe(id){if(!id)return null;const p=me();if(p&&p.id===id)return avaP(p);const a=amigos().find(x=>x.id===id);return a?avaP(a):null}
-window.Jug={resumen,avaDe,ava:avaP,yo:r=>quienSoy(r,me()),afterNew:()=>{if(me()||amigos().length)openJug()},openJug,openMe,openPerfil,openPass,encode,decode,leer,trozos,parte,_slim:slim,_fat:fat};
+window.Jug={resumen,copia:respaldoOut,recuperar:pedirArchivo,avaDe,ava:avaP,yo:r=>quienSoy(r,me()),afterNew:()=>{if(me()||amigos().length)openJug()},openJug,openMe,openPerfil,openPass,encode,decode,leer,trozos,parte,_slim:slim,_fat:fat};
 })();
