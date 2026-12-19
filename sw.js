@@ -1,4 +1,4 @@
-const CACHE = 'marcador-0.2.7.8';
+const CACHE = 'marcador-0.2.7.9';
 const ASSETS = ['./', 'index.html', 'manifest.webmanifest', 'NoSleep.min.js', 'fonts.css', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'jugadores.js', 'inicio.js', 'qr.js'];
 
 self.addEventListener('install', e => {
@@ -19,6 +19,9 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const u = new URL(req.url);
+  // version.json (lleva ?t= distinto cada vez) y el APK: siempre de la red y sin guardar copia.
+  // Antes se guardaba una copia de cada consulta de versión (la caché crecía sola) y el APK podía bajar viejo.
+  if (u.origin === location.origin && /\.(json|apk)$/.test(u.pathname)) return;
   if (u.origin === location.origin && /\.(js|css)$/.test(u.pathname) && !u.pathname.endsWith('/sw.js')) {
     e.respondWith(fetch(req, { cache: 'no-cache' }).then(r => {
       if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }

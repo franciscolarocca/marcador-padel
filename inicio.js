@@ -149,7 +149,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 
 // ---------- Datos ----------
 const enJuego=()=>{const m=M();return !!(m&&m.S&&m.S.win===null&&m.L.length)};
-const hist=()=>{try{return ST().hist()}catch(e){return[]}};
+const hist=()=>{try{return ST().histR?ST().histR():ST().hist()}catch(e){return[]}};
 const DIAS=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'],MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const hoy=()=>{const d=new Date();return`${DIAS[d.getDay()]} ${d.getDate()} de ${MESES[d.getMonth()]}`};
 function cuando(t){if(!t)return'';const d=new Date(t),a=new Date();a.setHours(0,0,0,0);const x=new Date(d);x.setHours(0,0,0,0);const n=Math.round((a-x)/864e5);
@@ -205,7 +205,8 @@ function draw(){
 // La lista de últimos partidos muestra los que entran sin tener que bajar (mínimo 3).
 function ajustar(){const h=$('home');if(h.hidden)return;const rr=h.querySelectorAll('.hmRr');let n=rr.length;
   while(n>3&&h.scrollHeight>h.clientHeight+1){rr[--n].remove()}}
-addEventListener('resize',()=>{if(visible())draw()});
+// Al girar la pantalla llegan muchos resize seguidos: se dibuja una sola vez por cuadro.
+let rz=0;addEventListener('resize',()=>{if(!visible())return;cancelAnimationFrame(rz);rz=requestAnimationFrame(()=>{if(visible())draw()})});
 const visible=()=>!$('home').hidden;
 // En el inicio el reloj del partido queda en pausa; al volver a la cancha sigue.
 const clk=()=>{try{M().clkSync()}catch(e){}};

@@ -484,7 +484,7 @@ function quienSoy(r,p){
   return c===1?f:null;
 }
 function openImport(r){
-  imR=r;const p=me(),ya=ST().hist().find(x=>x.id===r.id);
+  imR=r;const p=me(),ya=ST().histR().find(x=>x.id===r.id);
   imSel=quienSoy(ya||r,p);if(!imSel&&ya&&ya.me===false)imSel='no';
   drawImport(!!ya);
 }
@@ -504,7 +504,9 @@ $('imSheetB').addEventListener('click',e=>{
   if(b.id!=='imOk')return;
   if(!imSel){toast('Elegí cuál sos, o “No jugué”');return}
   let p=me();const a=ST().hist(),k=a.findIndex(x=>x.id===imR.id);
-  const r=k>=0?a[k]:Object.assign(imR,{imp:Date.now()});
+  // Si ya lo tenía pero llega más completo (antes sin terminar, ahora terminado, o con más puntos), se queda con el nuevo.
+  const mas=(n,v)=>(n.win!=null&&v.win==null)||(n.win!=null)===(v.win!=null)&&(n.log||[]).length>(v.log||[]).length;
+  const r=k<0?Object.assign(imR,{imp:Date.now()}):mas(imR,a[k])?Object.assign(imR,{imp:a[k].imp||Date.now(),me:a[k].me,cfg:Object.assign(imR.cfg,{pids:imR.cfg.pids.map((q,t)=>q.map((v,j)=>v||((a[k].cfg.pids||[])[t]||[])[j]||null))})}):a[k];
   if(imSel==='no')r.me=false;
   else{
     const[t,j]=imSel;if(!p)p=setMe(r.cfg.players[t][j]);
@@ -542,7 +544,7 @@ function pedirAdoptar(x){
 }
 // Copia del historial (también sirve sin perfil): un archivo con todo, para guardar o pasar a otro dispositivo.
 async function respaldoOut(){
-  const p=me(),a=ST().hist();if(!a.length&&!p){toast('Todavía no hay partidos para copiar');return}
+  const p=me(),a=ST().histR();if(!a.length&&!p){toast('Todavía no hay partidos para copiar');return}
   const o={v:1,yo:p||null,am:amigos(),h:a.map(r=>Object.assign(slim(r),{me:r.me===false?0:Array.isArray(r.me)?r.me:null,imp:r.imp||0}))};
   const j=new TextEncoder().encode(JSON.stringify(o));let d='j'+b64.enc(j);
   if(canZ)try{d='z'+b64.enc(await pipe(j,new CompressionStream('deflate')))}catch(e){}
@@ -568,7 +570,10 @@ function respaldoAplicar(o,yo){
   const a=ST().hist(),ids=new Map(a.map((r,i)=>[r.id,i]));let nuevos=0;
   o.h.forEach(z=>{let r;try{r=fat(z)}catch(e){return}
     if(Array.isArray(z.me)&&z.me.length===2)r.me=[n01(z.me[0]),n01(z.me[1])];else if(z.me===0)r.me=false;if(z.imp)r.imp=+z.imp||Date.now();
-    if(ids.has(r.id)){const x=a[ids.get(r.id)];if(x.me==null&&r.me!=null)x.me=r.me;return}
+    if(ids.has(r.id)){const i=ids.get(r.id),x=a[i];if(x.me==null&&r.me!=null)x.me=r.me;
+      // El de la copia está más completo (terminado, o con más puntos): reemplaza al que había.
+      if((r.win!=null&&x.win==null)||((r.win!=null)===(x.win!=null)&&r.log.length>(x.log||[]).length)){if(r.me==null)r.me=x.me;if(!r.imp&&x.imp)r.imp=x.imp;a[i]=r;nuevos++}
+      return}
     a.push(r);ids.set(r.id,a.length-1);nuevos++});
   a.sort((x,y)=>(y.t0||0)-(x.t0||0));
   if(!ST().putHist(a)){toast('No hay lugar en el dispositivo para todo el historial');return}
@@ -578,17 +583,17 @@ function respaldoAplicar(o,yo){
 }
 
 // ---------- Mis estadísticas ----------
-function deAmigo(r,x){
+function deAmigo(r,x,p){
   const pi=r.cfg.pids||[];for(let t=0;t<2;t++)for(let k=0;k<2;k++)if(pi[t]&&pi[t][k]===x.id)return[t,k];
-  const yo=quienSoy(r,me()),n=low(x.name);let f=null,c=0;
+  const yo=quienSoy(r,p),n=low(x.name);let f=null,c=0;
   r.cfg.players.forEach((q,t)=>q.forEach((v,k)=>{if(n&&low(v)===n&&!(yo&&yo[0]===t&&yo[1]===k)&&!(pi[t]&&pi[t][k])){f=[t,k];c++}}));
   return c===1?f:null;
 }
-function partidosDe(x){return ST().hist().map(r=>{const w=deAmigo(r,x);return w?{r,t:w[0],k:w[1]}:null}).filter(Boolean)}
+function partidosDe(x){const p=me();return ST().histR().map(r=>{const w=deAmigo(r,x,p);return w?{r,t:w[0],k:w[1]}:null}).filter(Boolean)}
 // Lo que jugó un amigo conmigo: de compañeros y de rivales (solo partidos terminados).
 function conmigo(L){const p=me(),o={jp:0,jg:0,cp:0,cg:0};L.forEach(({r,t,k})=>{if(r.win==null)return;const y=quienSoy(r,p);if(!y||(y[0]===t&&y[1]===k))return;
   if(y[0]===t){o.jp++;if(r.win===t)o.jg++}else{o.cp++;if(r.win===y[0])o.cg++}});return o}
-function misPartidos(){const p=me();if(!p)return[];return ST().hist().map(r=>{const w=quienSoy(r,p);return w?{r,t:w[0],k:w[1]}:null}).filter(Boolean)}
+function misPartidos(){const p=me();if(!p)return[];return ST().histR().map(r=>{const w=quienSoy(r,p);return w?{r,t:w[0],k:w[1]}:null}).filter(Boolean)}
 function sumar(L){
   const A={pj:0,pg:0,sin:0,sets:[0,0],gw:[0,0],pts:[0,0],srvP:0,srvW:0,sg:0,sgW:0,tbP:0,tbW:0,dP:0,dW:0,bpP:0,bpW:0,bsP:0,bsW:0,brk:0,marks:0,win:0,ue:0,fP:0,f1:0,df:0,res:[],comp:{},riv:{}};
   const per=(o,r,t,k,gano)=>{const n=(r.cfg.players[t]||[])[k];if(!n)return;const id=((r.cfg.pids||[])[t]||[])[k],key=id?'i:'+id:'n:'+low(n);const x=o[key]||(o[key]={n,pj:0,pg:0});x.pj++;if(gano)x.pg++};
