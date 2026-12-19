@@ -77,18 +77,48 @@ const b64={enc(u){let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCo
   dec(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}};
 const canZ=typeof CompressionStream==='function'&&typeof DecompressionStream==='function';
 async function pipe(u,T){return new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(T)).arrayBuffer())}
+// Formato 'x' (desde 0.2.6.9), para que un partido entero entre en un solo QR: los datos generales van en JSON
+// y los puntos en columnas binarias, cada valor guardado como diferencia con el punto anterior (casi todo da 0)
+// y comprimido. Se siguen leyendo los formatos viejos 'z' y 'j'.
+const XF=['w0','w1','e0','e1'],zz=v=>v>=0?2*v:-2*v-1,unz=v=>v&1?-(v+1)/2:v/2;
+function packX(o){
+  const S=o.s.map(x=>[x.g[0],x.g[1],x.t?x.t[0]:-1,x.t?x.t[1]:-1,x.w,x.sup?1:0]),c=o.c;
+  const H=JSON.stringify([o.id,o.t0,o.t1?o.t1-o.t0:0,c.pl,c.pi,c.co,c.a,c.b,c.m,c.d,S,o.g,o.p,TBC[o.tb]||0,o.w]);
+  const b=[],vi=v=>{v=Math.max(0,Math.round(v));while(v>127){b.push(v&127|128);v=Math.floor(v/128)}b.push(v)};
+  const L=o.L;vi(L.length);
+  const fl=a=>a[0]|a[1]<<1|a[2]<<2|a[5]<<3|a[6]<<4|(XF.indexOf(a[13])+1)<<7|(a.length>14?Math.min(2,a[14])+1:0)<<10;
+  let F=0;L.forEach(a=>{const f=fl(a);vi(f^F);F=f});
+  [3,4,7,8,9].forEach(k=>L.forEach((a,i)=>vi(zz(a[k]-(i?L[i-1][k]:0)))));
+  [10,11].forEach((k,t)=>L.forEach((a,i)=>vi(zz(a[k]-(i?L[i-1][k]+(L[i-1][0]===t?1:0):0)))));
+  L.forEach(a=>vi(a[12]));
+  const h=new TextEncoder().encode(H),u=new Uint8Array(h.length+1+b.length);u.set(h);u.set(b,h.length+1);return u;
+}
+function unpackX(u){
+  const z0=u.indexOf(0);if(z0<0)throw new Error('formato');
+  const H=JSON.parse(new TextDecoder().decode(u.subarray(0,z0)));let i=z0+1;
+  const rv=()=>{let v=0,m=1,x;do{if(i>=u.length)throw new Error('formato');x=u[i++];v+=(x&127)*m;m*=128}while(x&128);return v};
+  const n=rv();if(n>5000)throw new Error('formato');
+  const L=Array.from({length:n},()=>new Array(13).fill(0)),FL=[];
+  let F=0;for(let j=0;j<n;j++){F^=rv();FL.push(F);const a=L[j];a[0]=F&1;a[1]=F>>1&1;a[2]=F>>2&1;a[5]=F>>3&1;a[6]=F>>4&7}
+  [3,4,7,8,9].forEach(k=>L.forEach((a,j)=>{a[k]=unz(rv())+(j?L[j-1][k]:0)}));
+  [10,11].forEach((k,t)=>L.forEach((a,j)=>{a[k]=unz(rv())+(j?L[j-1][k]+(L[j-1][0]===t?1:0):0)}));
+  L.forEach((a,j)=>{a[12]=rv();const x=FL[j]>>7&7,f=FL[j]>>10&3;if(x||f)a.push(XF[x-1]||0);if(f)a.push(f-1)});
+  const[id,t0,dt1,pl,pi,co,ca,cb,cm,cd,S,g,p,tb,w]=H;
+  return{v:1,id,t0,t1:dt1?t0+dt1:0,c:{pl,pi,co,a:ca,b:cb,m:cm,d:cd},s:(S||[]).map(x=>({g:[x[0],x[1]],t:x[2]>=0?[x[2],x[3]]:null,w:x[4],sup:!!x[5]})),g,p,tb:TBR[tb]||0,w,L};
+}
 async function encode(r){
-  const j=new TextEncoder().encode(JSON.stringify(slim(r)));
-  if(canZ)try{return'z'+b64.enc(await pipe(j,new CompressionStream('deflate')))}catch(e){}
-  return'j'+b64.enc(j);
+  const o=slim(r);
+  if(canZ)try{return'x'+b64.enc(await pipe(packX(o),new CompressionStream('deflate')))}catch(e){}
+  return'j'+b64.enc(new TextEncoder().encode(JSON.stringify(o)));
 }
 async function decode(s){
-  if(s[0]==='z'&&!canZ)throw new Error('viejo');
-  const u=b64.dec(s.slice(1)),j=s[0]==='z'?await pipe(u,new DecompressionStream('deflate')):u;
-  return fat(JSON.parse(new TextDecoder().decode(j)));
+  if((s[0]==='z'||s[0]==='x')&&!canZ)throw new Error('viejo');
+  const u=b64.dec(s.slice(1)),j=s[0]!=='j'?await pipe(u,new DecompressionStream('deflate')):u;
+  return fat(s[0]==='x'?unpackX(j):JSON.parse(new TextDecoder().decode(j)));
 }
 // Cada código QR lleva como mucho CH letras del partido; si no entra en uno, se arman varios que pasan solos.
-const CH=1000;
+// Hasta 1250 letras el código queda en versión 27 o menos, que el lector lee bien desde otra pantalla.
+const CH=1250;
 const linkP=(i,n,key,d)=>`${BASE}#p=${i}.${n}.${key}.${d}`;
 function trozos(d,key){const n=Math.max(1,Math.ceil(d.length/CH));return Array.from({length:n},(_,i)=>linkP(i+1,n,key,d.slice(i*CH,(i+1)*CH)))}
 function leer(t){
