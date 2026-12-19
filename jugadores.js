@@ -32,20 +32,22 @@ function setMe(o){
   if(typeof o==='string')o={nombre:o};
   const nombre=cut(o.nombre,24),apodo=cut(o.apodo);if(!nombre&&!apodo)return null;
   const p=me()||{id:rid(10)};p.nombre=nombre||apodo;p.apellido=cut(o.apellido,30);p.apodo=apodo;p.name=cut(apodo||nombre);
-  if('foto' in o)p.foto=okFoto(o.foto);if('ico' in o)p.ico=okIco(o.ico);wr(PK,p);return p;
+  if('foto' in o)p.foto=okFoto(o.foto);if('ico' in o)p.ico=okIco(o.ico);p.pu=Date.now();wr(PK,p);return p;
 }
 const completo=x=>[x.nombre,x.apellido].filter(Boolean).join(' ');
 // Para el QR: apodo o nombre, nombre y apellido, separados por "~" (los QR viejos traen solo el primero).
 const enc1=v=>encodeURIComponent(v||'').replace(/~/g,'%7E');
-const qrNom=p=>[p.name,p.nombre,p.apellido].map(enc1).concat(okIco(p.ico)?[p.ico]:[]).join('~');
+// 5º campo: el carnet en Google Drive (archivo compartido por link) para ver la foto y recibir partidos solos.
+const okC=v=>typeof v==='string'&&/^[A-Za-z0-9_-]{10,80}$/.test(v)?v:'';
+const qrNom=p=>[p.name,p.nombre,p.apellido].map(enc1).concat(okC(p.c)?[okIco(p.ico),p.c]:okIco(p.ico)?[p.ico]:[]).join('~');
 const amigos=()=>rd(AK,[]).filter(a=>a&&okId(a.id)&&a.name);
 function addAmigo(id,name,ext){
   id=okId(id);name=String(name||'').trim().slice(0,18);const p=me();
   if(!id||!name||(p&&p.id===id))return false;
   const a=amigos(),k=a.findIndex(x=>x.id===id),nb=ext&&cut(ext.nombre,24),ap=ext&&cut(ext.apellido,30);
-  const ic=ext&&okIco(ext.ico);
-  if(k>=0){a[k].name=name;if(nb){a[k].nombre=nb;a[k].apellido=ap}if(ext&&'ico' in ext)a[k].ico=ic;wr(AK,a);return false}
-  const o={id,name,t:Date.now()};if(nb){o.nombre=nb;o.apellido=ap}if(ic)o.ico=ic;
+  const ic=ext&&okIco(ext.ico),cc=ext&&okC(ext.c),fo=ext&&okFoto(ext.foto);
+  if(k>=0){a[k].name=name;if(nb){a[k].nombre=nb;a[k].apellido=ap}if(ext&&'ico' in ext)a[k].ico=ic;if(cc)a[k].c=cc;if(fo)a[k].foto=fo;wr(AK,a);return false}
+  const o={id,name,t:Date.now()};if(nb){o.nombre=nb;o.apellido=ap}if(ic)o.ico=ic;if(cc)o.c=cc;if(fo)o.foto=fo;
   a.unshift(o);wr(AK,a.slice(0,300));return true;
 }
 const carnetUrl=p=>`${BASE}#j=${p.id}.${qrNom(p)}`;
@@ -127,7 +129,7 @@ function leer(t){
   m=t.match(/#r=([zj][A-Za-z0-9_-]+)/);if(m)return{k:'r',d:m[1]};
   m=t.match(/#([jy])=([a-z0-9]{4,16})\.([^\s#&]+)/);
   if(m){const f=m[3].split('~').map(v=>{try{return decodeURIComponent(v).trim()}catch(e){return''}});const n=cut(f[0]);
-    return n?{k:m[1],id:m[2],name:n,ext:{nombre:cut(f[1]||'',24),apellido:cut(f[2]||'',30),ico:okIco(f[3])}}:null}
+    return n?{k:m[1],id:m[2],name:n,ext:{nombre:cut(f[1]||'',24),apellido:cut(f[2]||'',30),ico:okIco(f[3]),c:okC(f[4])}}:null}
   return null;
 }
 // Junta las partes de un partido que vino en varios códigos (pueden llegar en cualquier orden).
@@ -296,10 +298,11 @@ function openPerfil(){
     <p class="hint">Mostrale este código a quien anota: te pone en el partido y al terminar te lo pasa. También sirve para que otro te agregue a sus amigos. El ícono va en el código; la foto no entra y viaja con “Pasar mi historial”.</p></div></div></section>
     <section class="grp"><h3>Mis datos</h3><div class="card">${datos}<button class="b y" id="pfSave">Guardar cambios</button></div></section>`;
   h+=`<section class="grp"><h3>Acciones</h3><div class="card"><div class="two"><button class="b y" id="pfMe">Mis estadísticas</button><button class="b" id="pfScan">Escanear código</button></div><button class="b" id="pfRx">Recibir partido de un archivo</button></div></section>`;
+  if(window.Nube&&Nube.disponible())h+=`<section class="grp"><h3>Sincronizar con Google</h3><div class="card" id="nbBox"></div></section>`;
   if(p)h+=`<section class="grp"><h3>Mis otros dispositivos</h3><div class="card"><div class="two"><button class="b" id="pfYo">Mostrar mi perfil en QR</button><button class="b" id="pfBk">Pasar mi historial (archivo)</button></div><div id="pfYoQr" class="qrw" hidden></div>
-    <p class="hint">Para tener tu perfil también en la tablet o en la compu: abrí el marcador ahí, andá a Ajustes → Recibir partido y escaneá este código, o abrí el archivo. El archivo lleva tu perfil, tus amigos y todos los partidos, y se suma a lo que ya haya sin repetir. No se sincroniza solo: cuando quieras ponerlos al día, lo pasás de nuevo.</p></div></section>`;
-  h+=`<section class="grp"><h3>Amigos <span>${a.length}</span></h3><div class="card">${a.length?a.map(x=>`<div class="amg"><div class="ava sm">${avaP(x)}</div><span>${esc(x.name)}${x.nombre&&completo(x)!==x.name?` <small class="hint">${esc(completo(x))}</small>`:''}</span><button class="b danger" data-del="${x.id}">Quitar</button></div>`).join(''):'<p class="hint">Todavía no hay amigos. Se suman solos al escanear su carnet o al recibir un partido que jugaron con vos.</p>'}</div></section>`;
-  abrir('pfSheet',h);
+    <p class="hint">Para tener tu perfil también en la tablet o en la compu: abrí el marcador ahí, andá a Ajustes → Recibir partido y escaneá este código, o abrí el archivo. El archivo lleva tu perfil, tus amigos y todos los partidos, y se suma a lo que ya haya sin repetir. ${window.Nube&&Nube.activo()?'Con Google conectado no hace falta: se sincroniza solo.':'No se sincroniza solo: cuando quieras ponerlos al día, lo pasás de nuevo.'}</p></div></section>`;
+  h+=`<section class="grp"><h3>Amigos <span>${a.length}</span></h3><div class="card">${p?'<button class="b y" id="pfInv">Invitar amigos con un link</button>':''}${a.length?a.map(x=>`<div class="amg"><div class="ava sm">${avaP(x)}</div><span>${esc(x.name)}${x.nombre&&completo(x)!==x.name?` <small class="hint">${esc(completo(x))}</small>`:''}</span><button class="b danger" data-del="${x.id}">Quitar</button></div>`).join(''):'<p class="hint">Todavía no hay amigos. Se suman solos al escanear su carnet o al recibir un partido que jugaron con vos.</p>'}</div></section>`;
+  abrir('pfSheet',h);if(window.Nube)Nube.caja();
   if(p)needQR().then(()=>{const b=$('pfQr');if(b)b.replaceChildren(qrCanvas(carnetUrl(p),720))}).catch(()=>{const b=$('pfQr');if(b)b.innerHTML='<p class="hint">No se pudo armar el código. Abrí la app con internet una vez para que lo guarde.</p>'});
 }
 let armed='',armT=0;
@@ -323,7 +326,8 @@ $('pfSheetB').addEventListener('click',e=>{
   if(b.id==='pfRx'){pedirArchivo();return}
   if(b.id==='pfYo'){const box=$('pfYoQr');box.hidden=!box.hidden;if(!box.hidden)needQR().then(()=>{box.replaceChildren(qrCanvas(`${BASE}#y=${me().id}.${qrNom(me())}`,720));box.insertAdjacentHTML('beforeend','<p class="hint">Este código es solo para tus dispositivos: quien lo escanee queda con tu perfil. Para que te agreguen a un partido, usá el carnet de arriba.</p>')}).catch(()=>toast('No se pudo armar el código'));return}
   if(b.id==='pfBk'){respaldoOut();return}
-  if(b.dataset.del&&dos(b,'a'+b.dataset.del,'¿Seguro?')){wr(AK,amigos().filter(x=>x.id!==b.dataset.del));openPerfil()}
+  if(b.id==='pfInv'){invitar();return}
+  if(b.dataset.del&&dos(b,'a'+b.dataset.del,'¿Seguro?')){wr(AK,amigos().filter(x=>x.id!==b.dataset.del));borrado(['a:'+b.dataset.del]);openPerfil()}
 });
 $('pfSheetB').addEventListener('keydown',e=>{if(e.key==='Enter'&&/^pf(Nom|Ape|Apo)$/.test(e.target.id))$('pfSave').click()});
 // Foto de perfil: se recorta cuadrada y se achica (unos pocos KB) para guardarla en el teléfono.
@@ -427,7 +431,7 @@ $('scSheetB').addEventListener('click',e=>{if(e.target.id==='scFile'){$('scSheet
 function scanGeneral(){openScan('Escanear código',async txt=>{
   const x=leer(txt);
   if(!x){scanMsg('Ese código no es del Marcador. Probá con otro.');return false}
-  if(x.k==='j'){const nuevo=addAmigo(x.id,x.name,x.ext);toast(nuevo?'Listo, '+x.name+' está en tus amigos':x.name+' ya estaba en tus amigos');return true}
+  if(x.k==='j'){const nuevo=addAmigo(x.id,x.name,x.ext);toast(nuevo?'Listo, '+x.name+' está en tus amigos':x.name+' ya estaba en tus amigos');if(window.Nube)Nube.amigos();return true}
   if(x.k==='y'){setTimeout(()=>pedirAdoptar(x),0);return true}
   if(x.k==='r'){setTimeout(()=>respaldoIn(x.d),0);return true}
   const g=parte(x);
@@ -446,7 +450,7 @@ async function recibir(data){
 async function recibirTexto(t,origen){
   const x=leer(t);
   if(!x){toast(origen==='archivo'?'Ese archivo no tiene un partido del Marcador':'Ese link no es del Marcador');return}
-  if(x.k==='j'){const nuevo=addAmigo(x.id,x.name,x.ext);toast(nuevo?'Listo, '+x.name+' está en tus amigos':x.name+' ya estaba en tus amigos');return}
+  if(x.k==='j'){const nuevo=addAmigo(x.id,x.name,x.ext);if(origen==='link'&&nuevo){invitado(x);return}toast(nuevo?'Listo, '+x.name+' está en tus amigos':x.name+' ya estaba en tus amigos');if(window.Nube)Nube.amigos();return}
   if(x.k==='y'){pedirAdoptar(x);return}
   if(x.k==='r'){respaldoIn(x.d);return}
   const g=parte(x);
@@ -507,7 +511,7 @@ $('rxFile').addEventListener('change',async e=>{const f=e.target.files&&e.target
 function adoptar(id,name,ext){
   const old=me();
   if(old&&old.id!==id){const a=ST().hist();a.forEach(r=>{(r.cfg.pids||[]).forEach(q=>q.forEach((v,k)=>{if(v===old.id)q[k]=id}))});ST().putHist(a)}
-  const e=ext||{};wr(PK,{id,name,nombre:cut(e.nombre,24)||name,apellido:cut(e.apellido,30),apodo:cut(e.apodo),foto:okFoto(e.foto)||(old?old.foto||'':''),ico:okIco(e.ico)||(old?okIco(old.ico):'')});wr(AK,amigos().filter(x=>x.id!==id));
+  const e=ext||{};wr(PK,{id,name,nombre:cut(e.nombre,24)||name,apellido:cut(e.apellido,30),apodo:cut(e.apodo),foto:okFoto(e.foto)||(old?old.foto||'':''),ico:okIco(e.ico)||(old?okIco(old.ico):''),pu:+e.pu||Date.now(),c:okC(e.c)});wr(AK,amigos().filter(x=>x.id!==id));
   const c=M().S.cfg;if(old&&c.pids){c.pids.forEach(q=>q.forEach((v,k)=>{if(v===old.id)q[k]=id}));M().setSlots(c.players,c.pids)}
   syncAj();
 }
@@ -558,6 +562,77 @@ function respaldoAplicar(o,yo){
   syncAj();toast(nuevos?`Listo: ${nuevos} partido${nuevos===1?'':'s'} nuevo${nuevos===1?'':'s'}`:'Ya tenías todos esos partidos');
   const enHist=!$('hiSheet').hidden;
   [...document.querySelectorAll('.sheet:not([hidden])')].forEach(x=>x.hidden=true);if(enHist||!me())ST().openHist();else openMe();
+}
+
+// ---------- Invitar amigos con un link (por WhatsApp, por ejemplo) ----------
+// Es el mismo carnet del QR. Si tenés Google Drive conectado, lleva tu carnet de Drive: tus amigos ven tu foto
+// (y sus cambios) y reciben solos los partidos que jugaron con vos.
+async function compartirLink(txt){
+  if(window.Android&&typeof Android.shareText==='function'){try{Android.shareText(txt);return}catch(e){}}
+  try{if(navigator.share){await navigator.share({text:txt});return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(txt);toast('Link copiado: pegalo en WhatsApp')}catch(e){toast('No se pudo copiar el link')}
+}
+function invitar(){const p=me();if(!p)return;compartirLink(`Sumame como amigo en el Marcador de pádel 🎾\n${carnetUrl(p)}`)}
+// Abriste el link de un amigo: queda agregado y, para que él también te tenga, le mandás el tuyo.
+function invitado(x){
+  const p=me();if(window.Nube)Nube.amigos();
+  abrir('imSheet',`<section class="grp"><h3>Nuevo amigo</h3><div class="card"><div class="qrw"><div class="ava big">${avaDe(x.id)||ava('',x.name,x.ext.ico)}</div><b class="big">${esc(x.name)}</b><span class="hint">Ya está en tus amigos.</span></div>
+    ${p?`<button class="b y" id="ivMio">Mandarle mi link</button><p class="hint">Así ${esc(x.name)} también te tiene a vos.</p>`:`<button class="b y" id="ivPf">Crear mi perfil</button><p class="hint">Con tu perfil, ${esc(x.name)} te puede agregar a los partidos.</p>`}</div></section>`);
+  const b=$('ivMio')||$('ivPf');b.onclick=()=>{if(me())invitar();else{$('imSheet').hidden=true;openPerfil()}};
+}
+// El carnet de un amigo leído de su Drive: nombre, ícono y foto al día.
+function actAmigo(id,o){
+  const a=amigos(),k=a.findIndex(x=>x.id===id);if(k<0||!o)return false;const x=a[k],v=JSON.stringify(x);
+  if(o.name)x.name=cut(o.name);if(o.nombre){x.nombre=cut(o.nombre,24);x.apellido=cut(o.apellido,30)}x.ico=okIco(o.ico);x.foto=okFoto(o.foto);
+  if(JSON.stringify(x)===v)return false;wr(AK,a);return true;
+}
+// Mi carnet para Drive: lo que ven mis amigos (sin el historial completo: solo los partidos recientes jugados con ellos).
+function carnetPub(){
+  const p=me();if(!p)return null;const lim=Date.now()-60*864e5;
+  const h=ST().hist().filter(r=>(r.t0||0)>lim&&(r.cfg.pids||[]).some(q=>(q||[]).some(v=>v&&v!==p.id))).slice(0,30).map(slim);
+  return{v:1,id:p.id,name:p.name,nombre:p.nombre,apellido:p.apellido||'',apodo:p.apodo||'',ico:okIco(p.ico),foto:okFoto(p.foto),h};
+}
+function setCarnet(c){const p=me();if(!p||!okC(c)||p.c===c)return;p.c=c;wr(PK,p)}
+
+// ---------- Copia sincronizada (Google Drive, ver nube.js) ----------
+// Lo borrado se anota (h:id partido, a:id amigo) para que la sincronización no lo traiga de vuelta.
+const BK='marcador-borrados';
+const borrados=()=>rd(BK,[]).filter(x=>x&&typeof x.k==='string');
+function borrado(ks){const b=borrados(),t=Date.now(),ya=new Set(b.map(x=>x.k));ks.forEach(k=>{if(!ya.has(k))b.unshift({k,t})});wr(BK,b.slice(0,2000))}
+const pasos=r=>(r.log||[]).length+(r.win!=null?1e6:0);
+function paquete(){
+  const p=me();
+  return{v:1,t:Date.now(),yo:p,am:amigos(),b:borrados(),h:ST().hist().map(r=>Object.assign(slim(r),{me:r.me===false?0:Array.isArray(r.me)?r.me:null,imp:r.imp||0}))};
+}
+// Suma lo que vino de la nube a lo de este dispositivo, sin repetir y sin preguntar. Devuelve qué cambió.
+function unir(o){
+  const R={nuevos:0,perfil:'',cambio:false};if(!o||o.v!==1)return R;
+  // Borrados: los de los dos lados.
+  const b=borrados(),ks=new Set(b.map(x=>x.k));(Array.isArray(o.b)?o.b:[]).forEach(x=>{if(x&&typeof x.k==='string'&&!ks.has(x.k)){b.push({k:x.k,t:+x.t||0});ks.add(x.k)}});
+  b.sort((x,y)=>y.t-x.t);wr(BK,b.slice(0,2000));
+  // Perfil: el de la cuenta de Google manda; si los dos son el mismo, queda el cambio más reciente.
+  const y=o.yo,p=me();
+  if(y&&okId(y.id)&&y.name){
+    const ext={nombre:y.nombre,apellido:y.apellido,apodo:y.apodo,foto:y.foto,ico:y.ico,pu:y.pu,c:y.c};
+    if(!p||p.id!==y.id){adoptar(y.id,cut(y.name),ext);R.perfil=p?'otro':'nuevo';R.cambio=true}
+    else if((+y.pu||0)>(+p.pu||0)){wr(PK,Object.assign({},p,{name:cut(y.name),nombre:cut(y.nombre,24)||cut(y.name),apellido:cut(y.apellido,30),apodo:cut(y.apodo),foto:okFoto(y.foto),ico:okIco(y.ico),pu:+y.pu,c:okC(y.c)||p.c||''}));R.perfil='cambio';R.cambio=true}
+    else if(okC(y.c)&&!p.c){setCarnet(y.c);R.cambio=true}
+  }
+  // Amigos: todos, menos los que se quitaron.
+  if(ks.size){const a0=amigos(),a1=a0.filter(x=>!ks.has('a:'+x.id));if(a1.length!==a0.length){wr(AK,a1);R.cambio=true}}
+  (Array.isArray(o.am)?o.am:[]).forEach(x=>{if(x&&!ks.has('a:'+x.id)&&addAmigo(x.id,x.name,x))R.cambio=true});
+  // Partidos: todos sin repetir; si el mismo partido está en los dos, queda el más avanzado.
+  let a=ST().hist();const n0=a.length;a=a.filter(r=>!ks.has('h:'+r.id));if(a.length!==n0)R.cambio=true;
+  const ids=new Map(a.map((r,i)=>[r.id,i]));
+  (Array.isArray(o.h)?o.h:[]).forEach(z=>{if(!z||ks.has('h:'+z.id))return;let r;try{r=fat(z)}catch(e){return}
+    if(Array.isArray(z.me)&&z.me.length===2)r.me=[n01(z.me[0]),n01(z.me[1])];else if(z.me===0)r.me=false;if(z.imp)r.imp=+z.imp||0;
+    if(ids.has(r.id)){const i=ids.get(r.id),x=a[i];
+      if(pasos(r)>pasos(x)){if(r.me==null&&x.me!=null)r.me=x.me;a[i]=r;R.cambio=true}
+      else if(x.me==null&&r.me!=null){x.me=r.me;R.cambio=true}
+      return}
+    a.push(r);ids.set(r.id,a.length-1);R.nuevos++;R.cambio=true});
+  if(R.cambio){a.sort((x,y)=>(y.t0||0)-(x.t0||0));ST().putHist(a);syncAj()}
+  return R;
 }
 
 // ---------- Mis estadísticas ----------
@@ -636,5 +711,5 @@ if(document.readyState==='complete')revisar();else addEventListener('load',revis
 function resumen(){const p=me(),L=p?misPartidos():[],A=sumar(L);let racha=0;for(const g of A.res){if(!g)break;racha++}
   return{p,amigos:amigos().length,pj:A.pj,pg:A.pg,res:A.res,racha}}
 function avaDe(id){if(!id)return null;const p=me();if(p&&p.id===id)return avaP(p);const a=amigos().find(x=>x.id===id);return a?avaP(a):null}
-window.Jug={resumen,copia:respaldoOut,recuperar:pedirArchivo,avaDe,ava:avaP,yo:r=>quienSoy(r,me()),afterNew:()=>{if(me()||amigos().length)openJug()},openJug,openMe,openPerfil,openPass,encode,decode,leer,trozos,parte,_slim:slim,_fat:fat};
+window.Jug={paquete,unir,borrado,me,amigos,actAmigo,carnetPub,setCarnet,borrados,resumen,copia:respaldoOut,recuperar:pedirArchivo,avaDe,ava:avaP,yo:r=>quienSoy(r,me()),afterNew:()=>{if(me()||amigos().length)openJug()},openJug,openMe,openPerfil,openPass,encode,decode,leer,trozos,parte,_slim:slim,_fat:fat};
 })();

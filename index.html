@@ -1304,7 +1304,7 @@ $('stBody').addEventListener('click',e=>{
   if(b.closest('#stSeg')){curSet=b.dataset.v===''?null:+b.dataset.v;drawStats();return}
   if(b.closest('#stTabs')){curTab=b.dataset.t;drawStats();$('stBody').scrollTop=0;return}
   if(b.id==='stMas'){verTodo=!verTodo;drawStats();return}
-  if(b.id==='stDel'&&confirm2(b,'d'+cur.id,'¿Seguro? Toca otra vez')){putHist(hist().filter(r=>r.id!==cur.id));toast('Partido borrado');if(backTo){$('stSheet').hidden=true;backTo()}else openHist()}
+  if(b.id==='stDel'&&confirm2(b,'d'+cur.id,'¿Seguro? Toca otra vez')){putHist(hist().filter(r=>r.id!==cur.id));window.Jug&&Jug.borrado(['h:'+cur.id]);toast('Partido borrado');if(backTo){$('stSheet').hidden=true;backTo()}else openHist()}
 });
 $('stPdf').onclick=()=>exportPdf(cur);
 $('stCopyH').onclick=()=>copyTxt(resumen(cur));
@@ -1316,7 +1316,7 @@ $('hiBody').addEventListener('click',e=>{
   if(b.classList.contains('hit')){const r=hist()[+b.dataset.i];if(r)openStats(r,true);return}
   if(b.id==='hiCopia'){if(window.Jug)Jug.copia();return}
   if(b.id==='hiRest'){if(window.Jug)Jug.recuperar();return}
-  if(b.id==='hiDel'&&confirm2(b,'all','¿Borrar todo? Toca otra vez')){putHist([]);drawHist();toast('Historial borrado')}
+  if(b.id==='hiDel'&&confirm2(b,'all','¿Borrar todo? Toca otra vez')){const ids=hist().map(r=>'h:'+r.id);putHist([]);window.Jug&&Jug.borrado(ids);drawHist();toast('Historial borrado')}
 });
 ['stSheet','hiSheet'].forEach(k=>$(k).addEventListener('click',e=>{if(e.target.id===k)$(k).hidden=true}));
 $('verStats').onclick=openLive;$('verHist').onclick=openHist;$('dStats').onclick=openLive;
@@ -1548,10 +1548,11 @@ window.Stats={sync,archive,afterPoint,openNuevo,calc,pdfMatch,pdfHist,recNow,his
 </script>
 
 <script src="jugadores.js"></script>
+<script src="nube.js"></script>
 <script src="inicio.js"></script>
 <script>
 // Versión publicada. Al subir un cambio se incrementa acá y en version.json.
-const VER='11';
+const VER='0';
 // Al abrir la app o volver a ella, se fija si hay una versión nueva y recarga (el partido queda guardado).
 function checkUpdate(){
   if(location.protocol!=='https:'||document.visibilityState!=='visible')return;

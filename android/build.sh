@@ -7,7 +7,7 @@ JAR=${1:?falta android.jar}; KS=${2:?falta la clave .jks}
 BT=${BT:-/usr/lib/android-sdk/build-tools/29.0.3}
 rm -rf build && mkdir -p build/gen build/obj build/assets
 # Copia de respaldo de la página (se usa si no hay internet la primera vez)
-cp ../index.html ../fonts.css ../NoSleep.min.js ../jugadores.js ../inicio.js ../qr.js build/assets/ && cp -r ../fonts build/assets/
+cp ../index.html ../fonts.css ../NoSleep.min.js ../jugadores.js ../inicio.js ../qr.js ../nube.js build/assets/ && cp -r ../fonts build/assets/
 $BT/aapt package -f -m -J build/gen -M AndroidManifest.xml -S res -I $JAR
 javac -nowarn -source 8 -target 8 -bootclasspath $JAR -d build/obj src/com/marcador/padel/*.java build/gen/com/marcador/padel/R.java
 $BT/dx --dex --output=build/classes.dex build/obj
