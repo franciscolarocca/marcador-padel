@@ -981,6 +981,9 @@ input.sw:checked{background:var(--ball)}input.sw:checked::before{background:#0b1
 .sg2{display:grid;gap:22px}
 @media(min-width:760px){.sg2{grid-template-columns:1fr 1fr;column-gap:16px}}
 .card.sc{gap:12px}.card.sc>*+*{border-top:0!important;padding-top:0!important}
+.sd{display:grid;grid-template-columns:96px 1fr auto;align-items:center;gap:12px}.sd .sdn{font:700 17px/1.1 "Barlow Condensed";text-transform:uppercase;display:grid}.sd .sdn small{font:500 13px Barlow,sans-serif;text-transform:none;color:var(--mute)}
+.sd i{height:8px;border-radius:4px;background:var(--edge);overflow:hidden}.sd u{display:block;height:100%;border-radius:4px;background:var(--mute)}.sd u.t0{background:var(--c0)}.sd u.t1{background:var(--c1)}
+.sd b{font:800 20px/1 "Barlow Condensed";font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right;min-width:62px}.sd.off{opacity:.4}
 .sb{display:grid;gap:4px}.sb .lb{text-align:center;font-size:13.5px;color:var(--mute)}
 .sbr{display:grid;grid-template-columns:58px 1fr 58px;align-items:center;gap:10px}
 .sbr b{font:800 20px/1 "Barlow Condensed";color:var(--mute);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}.sbr b:last-child{text-align:left}
@@ -1044,6 +1047,14 @@ function archive(){
 }
 
 // ---------- Cálculo ----------
+// Duración de cada set: va desde el último punto del set anterior (o el inicio del reloj) hasta su último punto,
+// así la suma de los sets da la duración del partido. fin: el set ya terminó.
+function setDurs(r){
+  const L=r.log||[];if(!L.length)return[];
+  const end={};L.forEach(e=>{end[e.n]=e.t});
+  let prev=Math.min(r.t0||L[0].t,L[0].t);
+  return Object.keys(end).map(Number).sort((a,b)=>a-b).map(k=>{const o={n:k,ms:Math.max(0,end[k]-prev),fin:!!(r.sets&&r.sets[k])};prev=end[k];return o});
+}
 function calc(r,only){
   const L=(r.log||[]).filter(e=>only==null||e.n===only);
   const P=()=>({srvP:0,srvW:0,sg:0,sgW:0,win:0,ue:0,fP:0,f1:0,w1:0,f2:0,w2:0,df:0});
@@ -1073,7 +1084,7 @@ function calc(r,only){
       gr=gr[0]===w?[w,gr[1]+1]:[w,1];s.gs[w]=Math.max(s.gs[w],gr[1]);
     }
   });
-  if(L.length)s.dur=(only==null&&r.t1&&r.t0?r.t1-r.t0:L[L.length-1].t-L[0].t);
+  if(L.length)s.dur=only==null?(r.t1&&r.t0?r.t1-r.t0:L[L.length-1].t-L[0].t):((setDurs(r).find(x=>x.n===only)||{}).ms||0);
   return s;
 }
 const decLbl=r=>r.cfg.adv==='oro'?'Puntos de oro':r.cfg.adv==='star'?'Star points':'Puntos decisivos';
@@ -1099,7 +1110,7 @@ function rows(s,r){
   if(s.marks){cnt('Winners',s.win);cnt('Errores no forzados',s.ue,true)}
   return R;
 }
-const durTxt=ms=>{const m=Math.round((ms||0)/60000);return m<60?m+' min':Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')+' min'};
+const durTxt=ms=>{if(ms>0&&ms<30000)return'menos de 1 min';const m=Math.round((ms||0)/60000);return m<60?m+' min':Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')+' min'};
 const fecha=t=>{const d=new Date(t);return d.toLocaleDateString('es-AR',{weekday:'short',day:'numeric',month:'short',year:d.getFullYear()!==new Date().getFullYear()?'numeric':undefined})+' · '+d.toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'})};
 const setV=(s,t)=>s.sup?s.t[t]:s.g[t];
 const scoreTxt=(r,sep)=>r.sets.map(s=>s.sup?`${s.t[0]}-${s.t[1]}`:`${s.g[0]}-${s.g[1]}`+(s.t&&!s.sup?`(${Math.min(s.t[0],s.t[1])})`:'')).concat(r.win==null&&(r.g[0]+r.g[1]||r.tb)?[(r.tb&&r.tb!=='tb7'?`${r.p[0]}-${r.p[1]}`:`${r.g[0]}-${r.g[1]}`)]:[]).join(sep||'  ');
@@ -1158,6 +1169,8 @@ function analisis(r,s,only){
   if(s.n>=24){const k=Math.floor(s.n/3),L0=(r.log||[]).filter(e=>only==null||e.n===only),a=L0.slice(0,k),b=L0.slice(-k);
     [0,1].forEach(t=>{const p1=pct(a.filter(e=>e.w===t).length,k),p3=pct(b.filter(e=>e.w===t).length,k);
       if(p3-p1>=15)A.push(['📈',`${n[t]} fue de menos a más: ganó el ${p3}% de los puntos en el último tercio y el ${p1}% en el primero.`])})}
+  if(only==null){const D=setDurs(r).filter(x=>x.fin);if(D.length>=2){const lo=D.reduce((a,b)=>b.ms<a.ms?b:a),hi=D.reduce((a,b)=>b.ms>a.ms?b:a);
+    if(hi.ms-lo.ms>=60000)A.push(['⏱️',`El set más largo fue el ${hi.n+1}.º (${durTxt(hi.ms)}) y el más corto, el ${lo.n+1}.º (${durTxt(lo.ms)}).`])}}
   if(s.dP)A.push(['⚡',`${decLbl(r)}: ${s.dW[0]===s.dW[1]?`quedaron ${s.dW[0]} a ${s.dW[1]}`:`${n[s.dW[0]>s.dW[1]?0:1]} ganó ${Math.max(...s.dW)} de ${s.dP}`}.`]);
   if(s.kP){const t=s.kW[0]===s.kW[1]?-1:s.kW[0]>s.kW[1]?0:1;A.push(['🎯',t<0?`En los puntos clave quedaron parejos: ${s.kW[0]} cada uno.`:`En los puntos clave ganó ${n[t]}: ${s.kW[t]} de ${s.kP}.`])}
   const gt=s.gs[0]===s.gs[1]?-1:s.gs[0]>s.gs[1]?0:1;if(gt>=0&&s.gs[gt]>=3)A.push(['🔥',`Mejor racha de juegos: ${s.gs[gt]} seguidos para ${n[gt]}.`]);
@@ -1180,6 +1193,10 @@ function tabRes(r,s){
   const card=(t,h,x)=>h.trim()?`<section class="grp"><h3>${t}${x?`<span>${x}</span>`:''}</h3><div class="card sc">${h}</div></section>`:'';
   let h='';
   if(A.length)h+=`<section class="grp"><h3>Análisis del partido</h3><div class="card an"><ul>${A.map(([i,t],k)=>`<li${k>=2&&!verTodo?' hidden':''}><span>${i}</span>${esc(t)}</li>`).join('')}</ul>${A.length>2?`<button class="mas" id="stMas">${verTodo?'Ver menos':'Ver todo el análisis'}</button>`:''}</div></section>`;
+  const SD=setDurs(r);
+  if(SD.length){const mx=Math.max(...SD.map(x=>x.ms))||1;
+    h+=card('Duración de cada set',SD.map(x=>{const st=r.sets[x.n],sc=st?`${setV(st,0)}-${setV(st,1)}`:r.tb&&r.tb!=='tb7'?`${r.p[0]}-${r.p[1]}`:`${r.g[0]}-${r.g[1]}`;
+      return`<div class="sd${curSet!=null&&curSet!==x.n?' off':''}"><span class="sdn">${st&&st.sup?'Súper TB':'Set '+(x.n+1)}<small>${sc}${x.fin?'':' · en juego'}</small></span><i><u style="width:${(x.ms/mx*100).toFixed(1)}%"${st?` class="t${st.w}"`:''}></u></i><b>${durTxt(x.ms)}</b></div>`}).join(''),SD.length>1&&r.t1&&r.t0?'Total '+durTxt(r.t1-r.t0):'')}
   h+='<div class="sg2">';
   h+=card('Parejas',cnt('Puntos ganados',s.pts)+(s.marks?cnt('Winners',s.win)+cnt('Errores no forzados',s.ue,true):'')+pc('Puntos ganados con su saque',s.srvW,s.srvP),s.n+' puntos');
   h+=card('Momentos',rt('Break points convertidos',s.bpW,s.bpP)+(s.dP?rt(decLbl(r)+' ganados',s.dW,[s.dP,s.dP]):'')+cnt('Puntos seguidos (máximo)',s.ps)+cnt('Juegos ganados',s.gw));
@@ -1365,6 +1382,8 @@ function pdfMatch(r){
       if(ns>r.sets.length)D.text(sx+r.sets.length*cw+cw/2,y+23,String(r.tb&&r.tb!=='tb7'?r.p[t]:r.g[t]),{size:17,bold:1,color:PC.c1,align:'center'});
       y+=38;
     });
+    const SD=setDurs(r);if(SD.length){const c=m=>{m=Math.round(m/60000);return m<60?m+' min':Math.floor(m/60)+'h'+String(m%60).padStart(2,'0')};
+      y+=6;D.text(L+16,y,'Duración de cada set',{size:8,color:PC.mute});SD.forEach(x=>{if(x.n<ns)D.text(sx+x.n*cw+cw/2,y,c(x.ms),{size:8,color:PC.mute,align:'center'})});y+=4}
     y+=18;
     if(!s.n){D.text(L,y,'Sin puntos anotados.',{size:11,color:PC.mute});return}
     const AN=analisis(r,s,null).slice(0,5);
@@ -1488,7 +1507,7 @@ window.Stats={sync,archive,afterPoint,openNuevo,calc,pdfMatch,pdfHist,recNow,his
 <script src="inicio.js"></script>
 <script>
 // Versión publicada. Al subir un cambio se incrementa acá y en version.json.
-const VER='6';
+const VER='7';
 // Al abrir la app o volver a ella, se fija si hay una versión nueva y recarga (el partido queda guardado).
 function checkUpdate(){
   if(location.protocol!=='https:'||document.visibilityState!=='visible')return;
