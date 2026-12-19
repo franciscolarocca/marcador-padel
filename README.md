@@ -21,6 +21,7 @@ Marcador para anotar partidos de pádel desde el teléfono, sin publicidad.
 - El mismo perfil en varios dispositivos: Mi perfil → *Mostrar mi perfil en QR* (`#y=`) o *Pasar mi historial* (archivo con `#r=`: perfil, amigos y partidos; se suma sin repetir). No se sincroniza solo.
 - `jugadores.js` tiene todo esto; `qr.js` (cargado solo cuando hace falta) junta qrcode-generator (MIT) y jsQR (Apache 2.0), ver `QR-LICENSES.txt`. jsQR no lee códigos de versión 23: se usa la 24.
 - La app de Android 0.2.6 suma cámara (permiso al primer uso), elegir archivos, `Android.shareFile`, `Android.pendingImport` y abrir archivos de texto o links del marcador. Con la 0.2.5 se puede mostrar el QR, pero no escanear ni mandar archivos.
+- La app de Android 0.2.7: si al abrir no hay internet reintenta y recién después usa la copia que trae adentro; mientras está en esa copia se fija cada 20 s (y al volver a la app) si hay señal y vuelve sola a la página publicada, pasándole el partido y el historial jugados sin conexión. Antes quedaba en la copia vieja (por ejemplo 0.2.6.0) hasta cerrar la app. El `sw.js` además usa la copia guardada si GitHub contesta con error.
 
 ## Estructura
 
