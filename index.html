@@ -984,6 +984,8 @@ input.sw:checked{background:var(--ball)}input.sw:checked::before{background:#0b1
 .sd{display:grid;grid-template-columns:96px 1fr auto;align-items:center;gap:12px}.sd .sdn{font:700 17px/1.1 "Barlow Condensed";text-transform:uppercase;display:grid}.sd .sdn small{font:500 13px Barlow,sans-serif;text-transform:none;color:var(--mute)}
 .sd i{height:8px;border-radius:4px;background:var(--edge);overflow:hidden}.sd u{display:block;height:100%;border-radius:4px;background:var(--mute)}.sd u.t0{background:var(--c0)}.sd u.t1{background:var(--c1)}
 .sd b{font:800 20px/1 "Barlow Condensed";font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right;min-width:62px}.sd.off{opacity:.4}
+.sd.jg .sdn{font-size:19px}.sd.jg .sdn small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sd.jg{grid-template-columns:minmax(0,150px) 1fr auto}
+.sd.lg{outline:2px solid var(--ball);outline-offset:5px;border-radius:6px}
 .dh{gap:14px!important}.dh>*+*{border-top:0!important;padding-top:0!important}
 .dg{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px}@media(min-width:620px){.dg{grid-template-columns:repeat(4,1fr)}}
 .dk{display:grid;gap:2px}.dk b{font:800 26px/1 "Barlow Condensed";font-variant-numeric:tabular-nums}.dk span{font-size:13.5px;color:var(--mute)}.dk small{font-size:12px;color:var(--mute);opacity:.8}
@@ -1199,8 +1201,8 @@ function tabDur(r){
   // Juegos: desde el último punto del juego anterior hasta su último punto. Entre puntos: dentro del mismo juego, o al cambiar de juego (incluye el cambio de lado).
   const G=[],dP=[],dG=[];let prev=Math.min(r.t0||all[0].t,all[0].t),pk=null;
   all.forEach(e=>{const key=e.n+'|'+(e.g[0]+e.g[1])+'|'+(e.tb||''),gap=e.t-prev,mine=curSet==null||e.n===curSet;
-    if(key!==pk){if(mine)G.push({n:e.n,g:e.g.slice(),tb:e.tb,t0:prev,t1:e.t,pts:1,sv:e.s,k:e.k||0});if(pk!==null&&mine&&e.n===+pk.split('|')[0])dG.push(gap);pk=key}
-    else if(mine){const g=G[G.length-1];g.t1=e.t;g.pts++;dP.push({ms:gap,e})}
+    if(key!==pk){if(mine)G.push({n:e.n,g:e.g.slice(),tb:e.tb,t0:prev,t1:e.t,pts:1,sv:e.s,k:e.k||0,w:e.w,p:e.p.slice(),o:e.o||z()});if(pk!==null&&mine&&e.n===+pk.split('|')[0])dG.push(gap);pk=key}
+    else if(mine){const g=G[G.length-1];g.t1=e.t;g.pts++;g.w=e.w;g.p=e.p.slice();g.o=e.o||z();dP.push({ms:gap,e})}
     prev=e.t});
   const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0,big=(v,l,sub)=>`<div class="dk"><b>${v}</b><span>${l}</span>${sub?`<small>${sub}</small>`:''}</div>`;
   const pl=e=>`Set ${e.n+1}, ${e.tb?'tie-break':`${e.g[0]}-${e.g[1]}`}`;
@@ -1213,8 +1215,16 @@ function tabDur(r){
     h+=card('Entre punto y punto',`<div class="dg">${big(segTxt(avg(dP.map(x=>x.ms))),'promedio','dentro de un juego')}${big(dG.length?segTxt(avg(dG)):'–','entre juegos','con los cambios de lado')}${big(segTxt(mn.ms),'el más rápido',pl(mn.e))}${big(segTxt(mx.ms),'el más largo',pl(mx.e))}</div>`+
       (curSet==null&&SD.length>1?((A=SD.map(x=>avg(dP.filter(d=>d.e.n===x.n).map(d=>d.ms))),M=Math.max(...A)||1)=>SD.map((x,j)=>{const v=A[j];return v?`<div class="sd"><span class="sdn">${r.sets[x.n]&&r.sets[x.n].sup?'Súper TB':'Set '+(x.n+1)}</span><i><u style="width:${(v/M*100).toFixed(1)}%"></u></i><b>${segTxt(v)}</b></div>`:''}).join(''))():'')+
       `<p class="hint">El tiempo de cada punto se cuenta desde que terminó el anterior hasta que lo anotaste.</p>`)}
-  if(G.length>1){const T=[...G].sort((a,b)=>(b.t1-b.t0)-(a.t1-a.t0)).slice(0,3),mx=T[0].t1-T[0].t0||1;
-    h+=card('Juegos más largos',T.map(g=>`<div class="sd"><span class="sdn">${g.tb?'Tie-break':`${g.g[0]}-${g.g[1]}`}<small>Set ${g.n+1} · ${g.pts} puntos</small></span><i><u style="width:${((g.t1-g.t0)/mx*100).toFixed(1)}%"></u></i><b>${durTxt(g.t1-g.t0)}</b></div>`).join(''))}
+  if(G.length>1&&curSet!=null){const mx=Math.max(...G.map(g=>g.t1-g.t0))||1,top=G.find(g=>g.t1-g.t0===mx);
+    // Todos los juegos del set, en orden: marcador después del juego, quién sacó, barra y minutos. El más largo, resaltado.
+    h+=card('Juego por juego',G.map(g=>{const ok=g.tb?g.o[g.w]>=2:g.o[g.w]>=1,a=g.g.slice();if(ok&&(!g.tb||g.tb==='tb7'))a[g.w]++;
+      const pp=g.p.slice();if(ok)pp[g.w]++;
+      const sc=g.tb&&g.tb!=='tb7'?(g.tb==='super'?'Súper TB':'Tie-break')+` ${pp[0]}-${pp[1]}`:ok?`${a[0]}-${a[1]}`:`${g.g[0]}-${g.g[1]}`,
+        sub=g.tb?`tie-break${g.tb==='tb7'?` ${pp[0]}-${pp[1]}`:''} · ${g.pts} puntos`:`saca ${esc(nm(r,g.sv,g.k))}${ok&&g.w!==g.sv?' · quiebre':''}${ok?'':' · en juego'}`;
+      return`<div class="sd jg${g===top?' lg':''}"><span class="sdn">${sc}<small>${sub}</small></span><i><u style="width:${((g.t1-g.t0)/mx*100).toFixed(1)}%"${ok?` class="t${g.w}"`:''}></u></i><b>${segTxt(g.t1-g.t0)}</b></div>`}).join('')+
+      `<p class="hint">La barra tiene el color de la pareja que ganó el juego. Resaltado, el más largo del set.</p>`,G.length+' juegos')}
+  else if(G.length>1){const T=[...G].sort((a,b)=>(b.t1-b.t0)-(a.t1-a.t0)).slice(0,3),mx=T[0].t1-T[0].t0||1;
+    h+=card('Juegos más largos',T.map(g=>`<div class="sd"><span class="sdn">${g.tb?'Tie-break':`${g.g[0]}-${g.g[1]}`}<small>Set ${g.n+1} · ${g.pts} puntos</small></span><i><u style="width:${((g.t1-g.t0)/mx*100).toFixed(1)}%"></u></i><b>${segTxt(g.t1-g.t0)}</b></div>`).join(''))}
   return h;
 }
 function tabRes(r,s){
@@ -1541,7 +1551,7 @@ window.Stats={sync,archive,afterPoint,openNuevo,calc,pdfMatch,pdfHist,recNow,his
 <script src="inicio.js"></script>
 <script>
 // Versión publicada. Al subir un cambio se incrementa acá y en version.json.
-const VER='10';
+const VER='11';
 // Al abrir la app o volver a ella, se fija si hay una versión nueva y recarga (el partido queda guardado).
 function checkUpdate(){
   if(location.protocol!=='https:'||document.visibilityState!=='visible')return;
