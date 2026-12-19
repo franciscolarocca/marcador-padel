@@ -191,7 +191,8 @@ $('home').addEventListener('click',e=>{
   if(a==='ver'){const r=hist().find(x=>x.id===b.dataset.id);if(r)ST().openStats(r,true);return}
   if(a==='stats'){J().openMe();return}
   if(a==='hist'){$('verHist').click();return}
-  if(a==='amigos'||a==='perfil'){J().openPerfil();return}
+  if(a==='amigos'){J().openAmigos();return}
+  if(a==='perfil'){J().openPerfil();return}
   if(a==='ajustes'){$('open').click();return}
 });
 // Al cerrar una ventana (perfil, historial…) el inicio se actualiza con lo nuevo.

@@ -157,7 +157,7 @@ const IC={back:'<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="tru
   pass:'<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="14" y="3" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="3" y="14" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M14 14h3v3h-3zM18 18h3v3h-3zM18 14h3M14 18v3" fill="none" stroke="currentColor" stroke-width="2"/></svg>'};
 const hoja=(id,t,acts)=>`<div class="sheet" id="${id}" hidden><div class="aj x" role="dialog" aria-labelledby="${id}T"><div class="ajHead"><div class="ht"><button class="ib" data-back aria-label="Volver">${IC.back}</button><h2 id="${id}T">${t}</h2></div>${acts||''}</div><div class="ajBody" id="${id}B"></div></div></div>`;
 document.head.insertAdjacentHTML('beforeend',`<style>
-#jgSheet,#pfSheet,#meSheet,#qrSheet,#scSheet,#imSheet{background:none;padding:0!important}
+#jgSheet,#pfSheet,#amSheet,#meSheet,#qrSheet,#scSheet,#imSheet{background:none;padding:0!important}
 .pfRow{display:flex!important;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.pfRow .b{min-height:42px;border-radius:999px;padding:0 16px}
 #jgOpen{border-radius:999px;min-height:44px}
 .jgp{gap:10px!important}.jgp>*+*{border-top:0!important;padding-top:0!important}
@@ -213,19 +213,19 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .icc{display:flex;flex-wrap:wrap;gap:8px}.icc button{width:32px;height:32px;border-radius:50%;border:2px solid var(--edge);cursor:pointer;padding:0}
 .icc button.on{outline:3px solid var(--ink);outline-offset:2px}
 /* Pantallas grandes (compu, tablet acostada): ancho cómodo y botones de tamaño normal */
-#pfSheet .ajHead,#pfSheet .ajBody,#jgSheet .ajHead,#jgSheet .ajBody,#imSheet .ajHead,#imSheet .ajBody,#qrSheet .ajHead,#qrSheet .ajBody,#scSheet .ajHead,#scSheet .ajBody{max-width:680px}
+#pfSheet .ajHead,#pfSheet .ajBody,#amSheet .ajHead,#amSheet .ajBody,#jgSheet .ajHead,#jgSheet .ajBody,#imSheet .ajHead,#imSheet .ajBody,#qrSheet .ajHead,#qrSheet .ajBody,#scSheet .ajHead,#scSheet .ajBody{max-width:680px}
 #meSheet .ajHead,#meSheet .ajBody{max-width:1040px}
 #jgSheet .sg2{grid-template-columns:1fr}
 @media(min-width:760px) and (orientation:landscape){#jgSheet .ajHead,#jgSheet .ajBody{max-width:1040px}#jgSheet .sg2{grid-template-columns:1fr 1fr}}
-#pfSheet .card>button.b,#imSheet .card>button.b,#meSheet .card>button.b,#qrSheet .card>button.b,#jgSheet .card>button.b{padding-top:0;padding-bottom:0;margin-top:2px}
-#pfSheet .card>button.b.y,#imSheet .card>button.b.y,#meSheet .card>button.b.y,#qrSheet .card>button.b.y{border-top-color:var(--ball)}
+#pfSheet .card>button.b,#amSheet .card>button.b,#imSheet .card>button.b,#meSheet .card>button.b,#qrSheet .card>button.b,#jgSheet .card>button.b{padding-top:0;padding-bottom:0;margin-top:2px}
+#pfSheet .card>button.b.y,#amSheet .card>button.b.y,#imSheet .card>button.b.y,#meSheet .card>button.b.y,#qrSheet .card>button.b.y{border-top-color:var(--ball)}
 .pff .two{display:flex;flex-wrap:wrap;gap:8px;flex:0 1 auto}.pff .two .b{padding:0 18px;min-height:44px;border-radius:999px}
 #pfSheet .grp.end .b,#meSheet .grp.end .b,#imSheet .grp.end .b{min-height:50px}
 @media(min-width:760px){#jgSheet .grp.end,#imSheet .grp.end{justify-items:center}#jgSheet .grp.end .b,#imSheet .grp.end .b{width:100%;max-width:420px}}
 </style>`);
-document.body.insertAdjacentHTML('beforeend',hoja('jgSheet','¿Quién juega?')+hoja('pfSheet','Mi perfil')+hoja('meSheet','Mis estadísticas')+hoja('qrSheet','Pasar a los jugadores')+hoja('scSheet','Escanear código')+hoja('imSheet','Recibir partido')+
+document.body.insertAdjacentHTML('beforeend',hoja('jgSheet','¿Quién juega?')+hoja('pfSheet','Mi perfil')+hoja('amSheet','Amigos')+hoja('meSheet','Mis estadísticas')+hoja('qrSheet','Pasar a los jugadores')+hoja('scSheet','Escanear código')+hoja('imSheet','Recibir partido')+
   '<input type="file" id="rxFile" accept=".txt,text/plain" hidden>');
-const SH=['jgSheet','pfSheet','meSheet','qrSheet','scSheet','imSheet'];
+const SH=['jgSheet','pfSheet','amSheet','meSheet','qrSheet','scSheet','imSheet'];
 // Cada hoja recuerda desde dónde se abrió, para volver ahí con la flecha.
 const prev={};
 function abrir(id,body){
@@ -238,7 +238,7 @@ function abrir(id,body){
 function volver(id){
   $(id).hidden=true;const p=prev[id];delete prev[id];
   if(!p)return;
-  if(p==='meSheet')openMe();else if(p==='pfSheet')openPerfil();else if(p==='jgSheet')openJug();else if(p==='hiSheet')$('verHist').click();else if($(p))$(p).hidden=false;
+  if(p==='meSheet')openMe();else if(p==='pfSheet')openPerfil();else if(p==='amSheet')openAmigos();else if(p==='jgSheet')openJug();else if(p==='hiSheet')$('verHist').click();else if($(p))$(p).hidden=false;
 }
 SH.forEach(id=>{$(id).addEventListener('click',e=>{if(e.target.closest('[data-back]'))volver(id)})});
 
@@ -298,10 +298,25 @@ function openPerfil(){
   h+=`<section class="grp"><h3>Acciones</h3><div class="card"><div class="two"><button class="b y" id="pfMe">Mis estadísticas</button><button class="b" id="pfScan">Escanear código</button></div><button class="b" id="pfRx">Recibir partido de un archivo</button></div></section>`;
   if(p)h+=`<section class="grp"><h3>Mis otros dispositivos</h3><div class="card"><div class="two"><button class="b" id="pfYo">Mostrar mi perfil en QR</button><button class="b" id="pfBk">Pasar mi historial (archivo)</button></div><div id="pfYoQr" class="qrw" hidden></div>
     <p class="hint">Para tener tu perfil también en la tablet o en la compu: abrí el marcador ahí, andá a Ajustes → Recibir partido y escaneá este código, o abrí el archivo. El archivo lleva tu perfil, tus amigos y todos los partidos, y se suma a lo que ya haya sin repetir. No se sincroniza solo: cuando quieras ponerlos al día, lo pasás de nuevo.</p></div></section>`;
-  h+=`<section class="grp"><h3>Amigos <span>${a.length}</span></h3><div class="card">${a.length?a.map(x=>`<div class="amg"><div class="ava sm">${avaP(x)}</div><span>${esc(x.name)}${x.nombre&&completo(x)!==x.name?` <small class="hint">${esc(completo(x))}</small>`:''}</span><button class="b danger" data-del="${x.id}">Quitar</button></div>`).join(''):'<p class="hint">Todavía no hay amigos. Se suman solos al escanear su carnet o al recibir un partido que jugaron con vos.</p>'}</div></section>`;
+  h+=`<section class="grp"><h3>Amigos <span>${a.length}</span></h3><div class="card"><button class="b" id="pfAm">${a.length?'Ver mis amigos':'Agregar amigos'}</button></div></section>`;
   abrir('pfSheet',h);
   if(p)needQR().then(()=>{const b=$('pfQr');if(b)b.replaceChildren(qrCanvas(carnetUrl(p),720))}).catch(()=>{const b=$('pfQr');if(b)b.innerHTML='<p class="hint">No se pudo armar el código. Abrí la app con internet una vez para que lo guarde.</p>'});
 }
+// ---------- Amigos: su propia pantalla ----------
+function openAmigos(){
+  const a=amigos();
+  const lista=a.length?a.map(x=>`<div class="amg"><div class="ava sm">${avaP(x)}</div><span>${esc(x.name)}${x.nombre&&completo(x)!==x.name?` <small class="hint">${esc(completo(x))}</small>`:''}</span><button class="b danger" data-del="${x.id}">Quitar</button></div>`).join(''):'<p class="hint">Todavía no hay amigos. Se suman solos al escanear su carnet o al recibir un partido que jugaron con vos.</p>';
+  abrir('amSheet',`<section class="grp"><h3>Tus amigos <span>${a.length}</span></h3><div class="card">${lista}</div></section>
+    <section class="grp"><h3>Agregar</h3><div class="card"><button class="b y" id="amScan">📷 Escanear el carnet de un amigo</button>
+    <p class="hint">El carnet está en Mi perfil del teléfono de tu amigo. También se suman solos cuando recibís un partido que jugaron con vos.</p></div></section>`);
+}
+$('amSheetB').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.id==='amScan'){openScan('Escaneá el carnet',txt=>{const x=leer(txt);if(!x||x.k!=='j'){scanMsg('Ese no es un carnet de jugador. Probá con otro.');return false}
+    const p=me();if(p&&p.id===x.id){scanMsg('Ese es tu propio carnet. Escaneá el de tu amigo.');return false}
+    const nuevo=addAmigo(x.id,x.name,x.ext);toast(nuevo?'Listo, '+x.name+' está en tus amigos':x.name+' ya estaba en tus amigos');const de=prev.amSheet;openAmigos();prev.amSheet=de;return true});return}
+  if(b.dataset.del&&dos(b,'a'+b.dataset.del,'¿Seguro?')){wr(AK,amigos().filter(x=>x.id!==b.dataset.del));openAmigos()}
+});
 let armed='',armT=0;
 const dos=(b,k,txt)=>{if(armed===k&&Date.now()-armT<3000){armed='';return true}armed=k;armT=Date.now();const o=b.textContent;b.textContent=txt;setTimeout(()=>{if(b.isConnected)b.textContent=o},3000);return false};
 $('pfSheetB').addEventListener('click',e=>{
@@ -319,11 +334,11 @@ $('pfSheetB').addEventListener('click',e=>{
     const c=M().S.cfg;if(viejo&&c.pids)c.pids.forEach((q,t)=>q.forEach((id,k)=>{if(id===p.id)c.players[t][k]=p.name}));if(viejo)M().setSlots(c.players,c.pids);
     toast(viejo?'Datos guardados':'Listo, ya tenés tu carnet');syncAj();openPerfil();return}
   if(b.id==='pfMe'){openMe();return}
+  if(b.id==='pfAm'){openAmigos();return}
   if(b.id==='pfScan'){scanGeneral();return}
   if(b.id==='pfRx'){pedirArchivo();return}
   if(b.id==='pfYo'){const box=$('pfYoQr');box.hidden=!box.hidden;if(!box.hidden)needQR().then(()=>{box.replaceChildren(qrCanvas(`${BASE}#y=${me().id}.${qrNom(me())}`,720));box.insertAdjacentHTML('beforeend','<p class="hint">Este código es solo para tus dispositivos: quien lo escanee queda con tu perfil. Para que te agreguen a un partido, usá el carnet de arriba.</p>')}).catch(()=>toast('No se pudo armar el código'));return}
   if(b.id==='pfBk'){respaldoOut();return}
-  if(b.dataset.del&&dos(b,'a'+b.dataset.del,'¿Seguro?')){wr(AK,amigos().filter(x=>x.id!==b.dataset.del));openPerfil()}
 });
 $('pfSheetB').addEventListener('keydown',e=>{if(e.key==='Enter'&&/^pf(Nom|Ape|Apo)$/.test(e.target.id))$('pfSave').click()});
 // Foto de perfil: se recorta cuadrada y se achica (unos pocos KB) para guardarla en el teléfono.
@@ -636,5 +651,5 @@ if(document.readyState==='complete')revisar();else addEventListener('load',revis
 function resumen(){const p=me(),L=p?misPartidos():[],A=sumar(L);let racha=0;for(const g of A.res){if(!g)break;racha++}
   return{p,amigos:amigos().length,pj:A.pj,pg:A.pg,res:A.res,racha}}
 function avaDe(id){if(!id)return null;const p=me();if(p&&p.id===id)return avaP(p);const a=amigos().find(x=>x.id===id);return a?avaP(a):null}
-window.Jug={resumen,copia:respaldoOut,recuperar:pedirArchivo,avaDe,ava:avaP,yo:r=>quienSoy(r,me()),afterNew:()=>{if(me()||amigos().length)openJug()},openJug,openMe,openPerfil,openPass,encode,decode,leer,trozos,parte,_slim:slim,_fat:fat};
+window.Jug={resumen,copia:respaldoOut,recuperar:pedirArchivo,avaDe,ava:avaP,yo:r=>quienSoy(r,me()),afterNew:()=>{if(me()||amigos().length)openJug()},openJug,openMe,openPerfil,openAmigos,openPass,encode,decode,leer,trozos,parte,_slim:slim,_fat:fat};
 })();
