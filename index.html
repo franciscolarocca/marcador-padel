@@ -319,7 +319,7 @@ header,.note{display:none}
    <section class="grp"><h3>Pantalla</h3><div class="card">
     <div class="fld"><span class="ft">Estilo</span><div class="seg" id="estilo"><button data-v="noche">Noche</button><button data-v="dia">Día</button><button data-v="auto">Automático</button></div><span class="hint" id="estiloTxt"></span></div>
     <label class="tg"><span>Siempre encendida<small>La pantalla no se apaga durante el partido.</small></span><input type="checkbox" class="sw" id="awake"></label>
-    <label class="tg"><span>Pantalla completa en horizontal<small>Al acostar el teléfono y tocar la pantalla.</small></span><input type="checkbox" class="sw" id="fs"></label>
+    <label class="tg"><span>Pantalla completa en horizontal<small>Viene apagada. Si la prendés, se activa al acostar el teléfono y tocar la pantalla.</small></span><input type="checkbox" class="sw" id="fs"></label>
    </div></section>
    <section class="grp end"><button class="b danger" id="newm">Nuevo partido</button><p class="hint">Borra el resultado y empieza de cero. Se mantienen los nombres y las reglas.</p></section>
    <p class="vinfo" id="verTxt"></p>
@@ -368,7 +368,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState!==
 document.addEventListener('click',()=>awake(),true);
 const LAND=matchMedia('(orientation:landscape)');
 function goFull(){if(window.Android)return;
-  if(!S||S.cfg.fs===false||!LAND.matches||document.fullscreenElement||document.webkitFullscreenElement)return;
+  if(!S||S.cfg.fs!==true||!LAND.matches||document.fullscreenElement||document.webkitFullscreenElement)return;
   const el=document.documentElement;
   try{const r=el.requestFullscreen?el.requestFullscreen({navigationUI:'hide'}):el.webkitRequestFullscreen&&el.webkitRequestFullscreen();if(r&&r.catch)r.catch(()=>{})}catch(e){}
 }
@@ -790,7 +790,7 @@ function syncSheet(){
   document.querySelectorAll('#ctrl button').forEach(b=>b.classList.toggle('on',b.dataset.v===(c.ctrl||'off')));
   $('ctrlTxt').textContent={off:'Los botones de volumen funcionan normal.',dos:'Botón grande (volumen +): Pareja 1. Botón chico (Enter) o volumen −: Pareja 2. Aunque cambien de lado, cada botón sigue con su pareja. Mantener apretado: deshacer.',uno:'Cualquier botón. 1 toque: Pareja 1. 2 toques rápidos: Pareja 2. Mantener apretado: deshacer.'}[c.ctrl||'off']+(c.ctrl&&c.ctrl!=='off'?' Los botones de volumen del teléfono también anotan.':'');
   $('voz').checked=c.voz!==false;$('vozPts').checked=!!c.vozPts;$('vozPts').disabled=c.voz===false;$('vozPress').checked=c.vozPress!==false;$('vozPress').disabled=c.voz===false;
-  [0,1].forEach(t=>{$('col'+t).innerHTML=PAL.map(v=>`<button style="--sw:${v}" data-v="${v}" class="${pcol(t)===v?'on':''}" aria-label="Color ${v}"></button>`).join('')});$('awake').checked=c.awake!==false;$('fs').checked=c.fs!==false;
+  [0,1].forEach(t=>{$('col'+t).innerHTML=PAL.map(v=>`<button style="--sw:${v}" data-v="${v}" class="${pcol(t)===v?'on':''}" aria-label="Color ${v}"></button>`).join('')});$('awake').checked=c.awake!==false;$('fs').checked=c.fs===true;
   document.querySelectorAll('#estilo button').forEach(b=>b.classList.toggle('on',b.dataset.v===(c.estilo==='dia'||c.estilo==='noche'?c.estilo:'auto')));
   $('estiloTxt').textContent=c.estilo!=='dia'&&c.estilo!=='noche'?'Sigue el modo oscuro del teléfono. Ahora: '+(estiloActual()==='dia'?'día':'noche')+'.':c.estilo==='dia'?'Fondo claro con más contraste, para jugar al sol.':'Fondo oscuro, ideal bajo techo o de noche.';
   document.querySelectorAll('#mini button').forEach(b=>b.classList.toggle('on',+b.dataset.v===+c.mini));
@@ -1654,7 +1654,7 @@ window.Stats={vr,sync,archive,afterPoint,openNuevo,calc,pdfMatch,pdfHist,recNow,
 <script src="inicio.js"></script>
 <script>
 // Versión publicada. Al subir un cambio se incrementa acá y en version.json.
-const VER='7';
+const VER='8';
 // Al abrir la app o volver a ella, se fija si hay una versión nueva y recarga (el partido queda guardado).
 function checkUpdate(){
   if(location.protocol!=='https:'||document.visibilityState!=='visible')return;
