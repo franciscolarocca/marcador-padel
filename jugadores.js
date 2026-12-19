@@ -191,6 +191,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .kp b{font:800 30px/1 "Barlow Condensed";font-variant-numeric:tabular-nums}.kp span{font-size:13px;color:var(--mute)}
 .rach{display:flex;gap:5px;flex-wrap:wrap}.rach i{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;font:800 14px/1 "Barlow Condensed";font-style:normal;background:#2fd27a;color:#06240f}.rach i.l{background:#ff6b6b;color:#2a0606}
 .amg{display:flex;align-items:center;gap:10px}.amg span{flex:1;font:600 16px Barlow,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.amv{flex:1;min-width:0;display:flex;align-items:center;gap:10px;background:none;border:0;padding:4px 0;color:inherit;text-align:left;cursor:pointer;font:inherit}.amv span{display:flex;flex-direction:column}.amv small{font:500 13px Barlow,sans-serif;opacity:.65;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.amv i{font-style:normal;font-size:22px;opacity:.4;padding:0 4px}
 .amg .b{min-height:36px;border-radius:999px;padding:0 12px;font-size:14px}
 .pfn{display:flex;gap:8px}.pfn input{flex:1;min-width:0;font:600 17px Barlow,sans-serif;color:var(--ink);background:var(--chip);border:0;border-radius:12px;padding:12px}
 .pfn .b{border-radius:12px}
@@ -238,7 +239,7 @@ function abrir(id,body){
 function volver(id){
   $(id).hidden=true;const p=prev[id];delete prev[id];
   if(!p)return;
-  if(p==='meSheet')openMe();else if(p==='pfSheet')openPerfil();else if(p==='amSheet')openAmigos();else if(p==='jgSheet')openJug();else if(p==='hiSheet')$('verHist').click();else if($(p))$(p).hidden=false;
+  if(p==='meSheet')statsDe(meAm);else if(p==='pfSheet')openPerfil();else if(p==='amSheet')openAmigos();else if(p==='jgSheet')openJug();else if(p==='hiSheet')$('verHist').click();else if($(p))$(p).hidden=false;
 }
 SH.forEach(id=>{$(id).addEventListener('click',e=>{if(e.target.closest('[data-back]'))volver(id)})});
 
@@ -305,13 +306,14 @@ function openPerfil(){
 // ---------- Amigos: su propia pantalla ----------
 function openAmigos(){
   const a=amigos();
-  const lista=a.length?a.map(x=>`<div class="amg"><div class="ava sm">${avaP(x)}</div><span>${esc(x.name)}${x.nombre&&completo(x)!==x.name?` <small class="hint">${esc(completo(x))}</small>`:''}</span><button class="b danger" data-del="${x.id}">Quitar</button></div>`).join(''):'<p class="hint">Todavía no hay amigos. Se suman solos al escanear su carnet o al recibir un partido que jugaron con vos.</p>';
-  abrir('amSheet',`<section class="grp"><h3>Tus amigos <span>${a.length}</span></h3><div class="card">${lista}</div></section>
+  const lista=a.length?a.map(x=>{const L=partidosDe(x),A=sumar(L);return`<div class="amg"><button class="amv" data-ver="${x.id}"><div class="ava sm">${avaP(x)}</div><span>${esc(x.name)}<small>${A.pj?`${A.pj} jugado${A.pj===1?'':'s'} · ${pct(A.pg,A.pj)}% ganados`:L.length?'Sin partidos terminados':'Sin partidos todavía'}</small></span><i>›</i></button><button class="b danger" data-del="${x.id}">Quitar</button></div>`}).join(''):'<p class="hint">Todavía no hay amigos. Se suman solos al escanear su carnet o al recibir un partido que jugaron con vos.</p>';
+  abrir('amSheet',`<section class="grp"><h3>Tus amigos <span>${a.length}</span></h3><div class="card">${lista}${a.length?'<p class="hint">Tocá un amigo para ver sus estadísticas. Se cuentan los partidos de este teléfono donde jugó.</p>':''}</div></section>
     <section class="grp"><h3>Agregar</h3><div class="card"><button class="b y" id="amScan">📷 Escanear el carnet de un amigo</button>
     <p class="hint">El carnet está en Mi perfil del teléfono de tu amigo. También se suman solos cuando recibís un partido que jugaron con vos.</p></div></section>`);
 }
 $('amSheetB').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.ver){openAmigo(b.dataset.ver);return}
   if(b.id==='amScan'){openScan('Escaneá el carnet',txt=>{const x=leer(txt);if(!x||x.k!=='j'){scanMsg('Ese no es un carnet de jugador. Probá con otro.');return false}
     const p=me();if(p&&p.id===x.id){scanMsg('Ese es tu propio carnet. Escaneá el de tu amigo.');return false}
     const nuevo=addAmigo(x.id,x.name,x.ext);toast(nuevo?'Listo, '+x.name+' está en tus amigos':x.name+' ya estaba en tus amigos');const de=prev.amSheet;openAmigos();prev.amSheet=de;return true});return}
@@ -576,6 +578,16 @@ function respaldoAplicar(o,yo){
 }
 
 // ---------- Mis estadísticas ----------
+function deAmigo(r,x){
+  const pi=r.cfg.pids||[];for(let t=0;t<2;t++)for(let k=0;k<2;k++)if(pi[t]&&pi[t][k]===x.id)return[t,k];
+  const yo=quienSoy(r,me()),n=low(x.name);let f=null,c=0;
+  r.cfg.players.forEach((q,t)=>q.forEach((v,k)=>{if(n&&low(v)===n&&!(yo&&yo[0]===t&&yo[1]===k)&&!(pi[t]&&pi[t][k])){f=[t,k];c++}}));
+  return c===1?f:null;
+}
+function partidosDe(x){return ST().hist().map(r=>{const w=deAmigo(r,x);return w?{r,t:w[0],k:w[1]}:null}).filter(Boolean)}
+// Lo que jugó un amigo conmigo: de compañeros y de rivales (solo partidos terminados).
+function conmigo(L){const p=me(),o={jp:0,jg:0,cp:0,cg:0};L.forEach(({r,t,k})=>{if(r.win==null)return;const y=quienSoy(r,p);if(!y||(y[0]===t&&y[1]===k))return;
+  if(y[0]===t){o.jp++;if(r.win===t)o.jg++}else{o.cp++;if(r.win===y[0])o.cg++}});return o}
 function misPartidos(){const p=me();if(!p)return[];return ST().hist().map(r=>{const w=quienSoy(r,p);return w?{r,t:w[0],k:w[1]}:null}).filter(Boolean)}
 function sumar(L){
   const A={pj:0,pg:0,sin:0,sets:[0,0],gw:[0,0],pts:[0,0],srvP:0,srvW:0,sg:0,sgW:0,tbP:0,tbW:0,dP:0,dW:0,bpP:0,bpW:0,bsP:0,bsW:0,brk:0,marks:0,win:0,ue:0,fP:0,f1:0,df:0,res:[],comp:{},riv:{}};
@@ -598,34 +610,38 @@ const kp=(v,l)=>`<div><b>${v}</b><span>${l}</span></div>`;
 const fila=(l,w,p,extra)=>`<div class="pr"><b>${p?pct(w,p)+'%':'–'}</b><span>${l}${p?` <small>${fr(w,p)}</small>`:''}${extra||''}</span></div>`;
 function tabla(o,tit){const v=Object.values(o).sort((a,b)=>b.pj-a.pj||b.pg-a.pg);if(!v.length)return'';
   return`<section class="grp"><h3>${tit}</h3><div class="card tw"><table class="pt"><thead><tr><th>Jugador</th><th>Jugados</th><th>Ganados</th><th>%</th></tr></thead><tbody>${v.map(x=>`<tr><td>${esc(x.n)}</td><td>${x.pj}</td><td>${x.pg}</td><td>${pct(x.pg,x.pj)}%</td></tr>`).join('')}</tbody></table></div></section>`}
-function openMe(){
-  const p=me();
-  if(!p){abrir('meSheet',`<section class="grp"><h3>Primero, tu perfil</h3><div class="card"><button class="b y" id="meSave">Crear mi perfil</button><p class="hint">Así la app sabe cuál sos en cada partido y suma tus números, juegues con quien juegues.</p></div></section>`);return}
-  const L=misPartidos(),A=sumar(L);
-  let h=`<div class="card sum2"><div class="mh"><div class="ava">${avaP(p)}</div><div class="snm"><div class="sn w">${esc(p.name)}</div>${completo(p)&&completo(p)!==p.name?`<p class="meta">${esc(completo(p))}</p>`:''}<p class="meta">${L.length} partido${L.length===1?'':'s'}${A.sin?` (${A.sin} sin terminar)`:''} · ${amigos().length} amigo${amigos().length===1?'':'s'}</p></div></div><button class="b" id="meCarnet" style="border-radius:999px;min-height:42px">Mi carnet</button></div>`;
+function openMe(){statsDe(null)}
+function openAmigo(id){const x=amigos().find(a=>a.id===id);if(x)statsDe(x)}
+function statsDe(am){
+  meAm=am;$('meSheetT').textContent=am?am.name:'Mis estadísticas';const p=am||me();
+  if(!am&&!p){abrir('meSheet',`<section class="grp"><h3>Primero, tu perfil</h3><div class="card"><button class="b y" id="meSave">Crear mi perfil</button><p class="hint">Así la app sabe cuál sos en cada partido y suma tus números, juegues con quien juegues.</p></div></section>`);return}
+  const L=am?partidosDe(am):misPartidos(),A=sumar(L),T=(y,e)=>am?e:y;
+  let h=`<div class="card sum2"><div class="mh"><div class="ava">${avaP(p)}</div><div class="snm"><div class="sn w">${esc(p.name)}</div>${completo(p)&&completo(p)!==p.name?`<p class="meta">${esc(completo(p))}</p>`:''}<p class="meta">${L.length} partido${L.length===1?'':'s'}${A.sin?` (${A.sin} sin terminar)`:''} ${am?'':` · ${amigos().length} amigo${amigos().length===1?'':'s'}`}</p></div></div>${am?'':'<button class="b" id="meCarnet" style="border-radius:999px;min-height:42px">Mi carnet</button>'}</div>`;
+  if(am&&me()&&L.length){const c=conmigo(L);h+=`<section class="grp"><h3>Con vos</h3><div class="card"><div class="kp">${kp(c.jp?c.jg+' de '+c.jp:'–','Ganados juntos')}${kp(c.cp?(c.cp-c.cg)+' de '+c.cp:'–','Te ganó en contra')}</div></div></section>`}
+  if(!L.length&&am){h+=`<p class="hint">Todavía no hay partidos de ${esc(am.name)} en este teléfono. Se cuentan los que anotes con su nombre o su carnet en la cancha, y los que te pasen.</p>`;abrir('meSheet',h);return}
   if(!L.length){h+=`<p class="hint">Todavía no hay partidos tuyos. Aparecen los que anotes en este teléfono con tu nombre en la cancha, y los que te pasen con el código QR o por archivo.</p>
     <section class="grp end"><div class="two"><button class="b y" id="meScan">Escanear un partido</button><button class="b" id="meFile">Abrir archivo</button></div></section>`;abrir('meSheet',h);return}
   h+=`<section class="grp"><h3>Resultados</h3><div class="card"><div class="kp">${kp(A.pj,'Jugados')}${kp(A.pg,'Ganados')}${kp(A.pj-A.pg,'Perdidos')}${kp(A.pj?pct(A.pg,A.pj)+'%':'–','De victorias')}</div>
     ${A.res.length?`<div><span class="hint">Últimos partidos (el más nuevo a la derecha)</span><div class="rach">${A.res.slice(0,12).reverse().map(g=>`<i class="${g?'':'l'}">${g?'G':'P'}</i>`).join('')}</div></div>`:''}</div></section>`;
   h+='<div class="sg2">';
-  h+=`<section class="grp"><h3>Tu saque</h3><div class="card pc">${fila('Juegos de saque ganados',A.sgW,A.sg)}${fila('Puntos ganados con tu saque',A.srvW,A.srvP)}${A.fP?fila('Primeros saques adentro',A.f1,A.fP,` · ${A.df} doble${A.df===1?'':'s'} falta${A.df===1?'':'s'}`):''}<p class="hint">Cuenta solo los juegos en los que sacaste vos.</p></div></section>`;
-  h+=`<section class="grp"><h3>Con tu pareja de ese día</h3><div class="card pc">${fila('Sets ganados',A.sets[0],A.sets[0]+A.sets[1])}${fila('Juegos ganados',A.gw[0],A.gw[0]+A.gw[1])}${fila('Puntos ganados',A.pts[0],A.pts[0]+A.pts[1])}${fila('Break points convertidos',A.bpW,A.bpP,` · ${A.brk} quiebre${A.brk===1?'':'s'}`)}${fila('Break points salvados',A.bsW,A.bsP)}</div></section>`;
+  h+=`<section class="grp"><h3>${T('Tu saque','Su saque')}</h3><div class="card pc">${fila('Juegos de saque ganados',A.sgW,A.sg)}${fila(T('Puntos ganados con tu saque','Puntos ganados con su saque'),A.srvW,A.srvP)}${A.fP?fila('Primeros saques adentro',A.f1,A.fP,` · ${A.df} doble${A.df===1?'':'s'} falta${A.df===1?'':'s'}`):''}<p class="hint">Cuenta solo los juegos en los que ${T('sacaste vos','sacó')}.</p></div></section>`;
+  h+=`<section class="grp"><h3>${T('Con tu pareja de ese día','Con su pareja de ese día')}</h3><div class="card pc">${fila('Sets ganados',A.sets[0],A.sets[0]+A.sets[1])}${fila('Juegos ganados',A.gw[0],A.gw[0]+A.gw[1])}${fila('Puntos ganados',A.pts[0],A.pts[0]+A.pts[1])}${fila('Break points convertidos',A.bpW,A.bpP,` · ${A.brk} quiebre${A.brk===1?'':'s'}`)}${fila('Break points salvados',A.bsW,A.bsP)}</div></section>`;
   h+=`<section class="grp"><h3>Bajo presión</h3><div class="card pc">${fila('Tie-breaks ganados',A.tbW,A.tbP)}${fila('Puntos de oro y star points ganados',A.dW,A.dP)}</div></section>`;
   if(A.marks)h+=`<section class="grp"><h3>Con anotador</h3><div class="card pc"><div class="pr"><b>${A.win}</b><span>Winners</span></div><div class="pr"><b>${A.ue}</b><span>Errores no forzados</span></div><p class="hint">De ${A.marks} partido${A.marks===1?'':'s'} con la opción “Hay un anotador”.</p></div></section>`;
   h+='</div>';
   h+=tabla(A.comp,'Con cada compañero')+tabla(A.riv,'Contra cada rival');
-  h+=`<section class="grp"><h3>Mis partidos (${L.length})</h3><div class="hl">${L.map(({r,t},i)=>`<button class="hit" data-i="${i}"><span class="hd">${esc(ST().fecha(r.t0))}${r.win==null?'<em>Sin terminar</em>':r.win===t?'<em class="rc">Ganado</em>':'<em>Perdido</em>'}</span>${[t,1-t].map(q=>`<span class="hr ${r.win===q?'w':''}"><span>${esc(r.cfg.names[q])}</span>${r.sets.map(x=>`<b>${x.sup?x.t[q]:x.g[q]}</b>`).join('')}</span>`).join('')}</button>`).join('')}</div></section>`;
-  h+=`<section class="grp end"><div class="two"><button class="b" id="meScan">Escanear un partido</button><button class="b" id="meFile">Abrir archivo</button></div><p class="hint">Se cuentan los partidos de este teléfono donde estás vos. Ganados y perdidos, solo los terminados.</p></section>`;
+  h+=`<section class="grp"><h3>${T('Mis partidos','Sus partidos')} (${L.length})</h3><div class="hl">${L.map(({r,t},i)=>`<button class="hit" data-i="${i}"><span class="hd">${esc(ST().fecha(r.t0))}${r.win==null?'<em>Sin terminar</em>':r.win===t?'<em class="rc">Ganado</em>':'<em>Perdido</em>'}</span>${[t,1-t].map(q=>`<span class="hr ${r.win===q?'w':''}"><span>${esc(r.cfg.names[q])}</span>${r.sets.map(x=>`<b>${x.sup?x.t[q]:x.g[q]}</b>`).join('')}</span>`).join('')}</button>`).join('')}</div></section>`;
+  h+=`<section class="grp end">${am?'':'<div class="two"><button class="b" id="meScan">Escanear un partido</button><button class="b" id="meFile">Abrir archivo</button></div>'}<p class="hint">Se cuentan los partidos de este teléfono donde ${T('estás vos','jugó '+esc(p.name))}. Ganados y perdidos, solo los terminados.</p></section>`;
   abrir('meSheet',h);meL=L;
 }
-let meL=[];
+let meL=[],meAm=null;
 $('meSheetB').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.id==='meSave'){openPerfil();return}
   if(b.id==='meCarnet'){openPerfil();return}
   if(b.id==='meScan'){scanGeneral();return}
   if(b.id==='meFile'){pedirArchivo();return}
-  if(b.classList.contains('hit')){const x=meL[+b.dataset.i];if(x){$('meSheet').hidden=true;ST().openStats(x.r,true,openMe)}}
+  if(b.classList.contains('hit')){const x=meL[+b.dataset.i];if(x){$('meSheet').hidden=true;ST().openStats(x.r,true,meAm?(a=>()=>statsDe(a))(meAm):openMe)}}
 });
 
 // ---------- Botones en Ajustes, al terminar y en Estadísticas ----------
@@ -651,5 +667,5 @@ if(document.readyState==='complete')revisar();else addEventListener('load',revis
 function resumen(){const p=me(),L=p?misPartidos():[],A=sumar(L);let racha=0;for(const g of A.res){if(!g)break;racha++}
   return{p,amigos:amigos().length,pj:A.pj,pg:A.pg,res:A.res,racha}}
 function avaDe(id){if(!id)return null;const p=me();if(p&&p.id===id)return avaP(p);const a=amigos().find(x=>x.id===id);return a?avaP(a):null}
-window.Jug={resumen,copia:respaldoOut,recuperar:pedirArchivo,avaDe,ava:avaP,yo:r=>quienSoy(r,me()),afterNew:()=>{if(me()||amigos().length)openJug()},openJug,openMe,openPerfil,openAmigos,openPass,encode,decode,leer,trozos,parte,_slim:slim,_fat:fat};
+window.Jug={resumen,copia:respaldoOut,recuperar:pedirArchivo,avaDe,ava:avaP,yo:r=>quienSoy(r,me()),afterNew:()=>{if(me()||amigos().length)openJug()},openJug,openMe,openPerfil,openAmigos,openAmigo,openPass,encode,decode,leer,trozos,parte,_slim:slim,_fat:fat};
 })();
