@@ -117,7 +117,7 @@ h1{font:800 30px/1.05 "Barlow Condensed",sans-serif;letter-spacing:-.01em;margin
 button.b{font:600 16px Barlow,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--edge);border-radius:12px;min-height:50px;padding:0 10px;cursor:pointer}
 button.b:active{background:var(--edge)}
 button.b:disabled{opacity:.4}
-button.b.y{background:var(--ball);color:#13240a;border-color:var(--ball)}
+button.b.y{background:var(--ball);color:#13240a;border-color:var(--ball);font-weight:700}
 .sheet{position:fixed;inset:0;background:rgba(3,10,24,.7);display:grid;align-items:end;justify-items:center;z-index:5}
 .sheet>div{background:var(--panel);border:1px solid var(--edge);border-radius:18px 18px 0 0;width:100%;max-width:560px;padding:18px max(16px,env(safe-area-inset-left,0px)) calc(18px + env(safe-area-inset-bottom,0px));display:grid;gap:14px;max-height:92%;overflow:auto;user-select:text}
 .sheet h2{font:800 28px/1 "Barlow Condensed";margin:0}
@@ -950,18 +950,26 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 .pt td:first-child{white-space:normal}.pt td small{color:var(--mute);font-size:12px}
 .pt td .dot{margin-right:7px;vertical-align:0}
 .hl{display:grid;gap:8px}
-.hiw.sg{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:stretch}
-.hiSeg{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:0!important;padding:0 14px!important;border-radius:14px!important;font-weight:700!important;font-size:14px!important}
-.hd em.vv{color:var(--ball)}.hd em.fn{color:var(--mute)}
+.hiw{position:relative;display:grid}
+.hiw>.hit{width:100%;box-sizing:border-box}
+.hiw.sg .hr{margin-right:122px}
+.hiw .hiSeg{position:absolute;right:14px;bottom:18px;display:flex;align-items:center;gap:6px;min-height:0;height:44px;padding:0 18px 0 14px;border-radius:999px;font:800 18px/1 "Barlow Condensed",sans-serif;letter-spacing:.05em;text-transform:uppercase;color:#13240a;box-shadow:0 4px 14px -6px rgba(0,0,0,.5)}
+.hiw .hiSeg svg{width:16px;height:16px}
+.hiw .hiSeg:active{transform:scale(.96)}
+.hd em.vv{background:color-mix(in srgb,var(--ball) 22%,transparent);color:var(--ink)}.hd em.fn{background:color-mix(in srgb,var(--mute) 18%,transparent);color:var(--mute)}
+.hr b.c{color:var(--ink);background:color-mix(in srgb,var(--mute) 16%,transparent);border-radius:6px}
+.hiw .hiSeg:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+@media(max-width:380px){.hiw.sg .hr{margin-right:104px}.hiw .hiSeg{right:10px;padding:0 14px 0 11px;font-size:16px}}
 button.b.wide{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;border-radius:999px}
 .hit{all:unset;cursor:pointer;display:grid;gap:5px;background:var(--card);border:1px solid var(--edge);border-radius:14px;padding:12px 14px}
 .hit:active{background:var(--edge)}
 .hit:focus-visible{outline:2px solid var(--ball)}
-.hd{font-size:13px;color:var(--mute)}.hd em{font-style:normal;color:#ffb35c;margin-left:4px}.hd em.rc{color:var(--c1)}
+.hd{font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}.hd em{font:700 11px/1 Barlow,sans-serif;font-style:normal;letter-spacing:.05em;text-transform:uppercase;color:#ffb35c;background:rgba(255,179,92,.16);border-radius:999px;padding:4px 8px}.hd em.rc{color:var(--c1);background:color-mix(in srgb,var(--c1) 16%,transparent)}
+[data-estilo=dia] .hd em:not(.fn):not(.vv):not(.rc){color:#a4560a;background:rgba(230,130,30,.14)}
 .hr{display:flex;align-items:center;gap:8px;font:700 19px/1.1 "Barlow Condensed";text-transform:uppercase;color:var(--mute)}
 .hr>span:first-of-type{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hr.w{color:var(--ink)}
-.hr b{width:24px;text-align:center;font-variant-numeric:tabular-nums}
+.hr b{width:26px;padding:2px 0;text-align:center;font-variant-numeric:tabular-nums;flex:none}
 .qn{position:fixed;z-index:4;background:var(--bg);display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
 .qn.g2{grid-auto-flow:row;grid-template-columns:1fr 1fr}
 .qn button{font:700 15px/1.1 Barlow,sans-serif;color:var(--ink);background:var(--panel);border:2px solid var(--c0);border-radius:12px;padding:2px 4px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-height:0}
@@ -1361,7 +1369,7 @@ function drawHist(){
   const rk=Object.values(agg).sort((x,y)=>y.pg-x.pg||pct(y.pg,y.pj)-pct(x.pg,x.pj)||y.pj-x.pj);
   const S0=M().S,liveId=S0&&S0.win===null&&M().L.length?S0.id:null;
   a.forEach((r,i)=>{if(r.id===liveId&&r.win==null)a[i]=recNow()});
-  $('hiBody').innerHTML=`<section class="grp"><h3>Partidos (${a.length})</h3><div class="hl">${a.map((r,i)=>`<div class="hiw${r.win==null&&!r.fin?' sg':''}"><button class="hit" data-i="${i}"><span class="hd">${fecha(r.t0)}${r.t1?' · '+durTxt(durR(r)):''}${r.win==null?(r.id===liveId?'<em class="vv">En juego</em>':r.fin?'<em class="fn">Finalizado</em>':'<em>Sin terminar</em>'):r.ret?'<em class="fn">Por abandono</em>':''}${r.imp?'<em class="rc">Recibido</em>':''}</span>${[0,1].map(t=>`<span class="hr ${r.win===t?'w':''}"><i class="dot t${t}"></i><span>${esc(r.cfg.names[t])}</span>${r.sets.map(x=>`<b>${setV(x,t)}</b>`).join('')}${(r.win==null||r.ret)&&(r.g[0]+r.g[1])?`<b>${r.g[t]}</b>`:''}</span>`).join('')}</button>${r.win==null&&!r.fin?`<button class="b y hiSeg" data-i="${i}" aria-label="Seguir este partido">${IC.play}<span>${r.id===liveId?'Volver':'Seguir'}</span></button>`:''}</div>`).join('')}</div></section>
+  $('hiBody').innerHTML=`<section class="grp"><h3>Partidos (${a.length})</h3><div class="hl">${a.map((r,i)=>`<div class="hiw${r.win==null&&!r.fin?' sg':''}"><button class="hit" data-i="${i}"><span class="hd">${fecha(r.t0)}${r.t1?' · '+durTxt(durR(r)):''}${r.win==null?(r.id===liveId?'<em class="vv">En juego</em>':r.fin?'<em class="fn">Finalizado</em>':'<em>Sin terminar</em>'):r.ret?'<em class="fn">Por abandono</em>':''}${r.imp?'<em class="rc">Recibido</em>':''}</span>${[0,1].map(t=>`<span class="hr ${r.win===t?'w':''}"><i class="dot t${t}"></i><span>${esc(r.cfg.names[t])}</span>${r.sets.map(x=>`<b>${setV(x,t)}</b>`).join('')}${(r.win==null&&!r.fin)||((r.fin||r.ret)&&r.g[0]+r.g[1])?`<b class="c">${r.g[t]}</b>`:''}</span>`).join('')}</button>${r.win==null&&!r.fin?`<button class="b y hiSeg" data-i="${i}" aria-label="Seguir este partido">${IC.play}<span>${r.id===liveId?'Volver':'Seguir'}</span></button>`:''}</div>`).join('')}</div></section>
   ${rk.length?`<section class="grp"><h3>Jugadores</h3><div class="card tw"><table class="pt"><thead><tr><th>Jugador</th><th>Jugados</th><th>Ganados</th><th>% victorias</th><th>% puntos</th></tr></thead><tbody>${rk.map(o=>`<tr><td>${esc(o.v)}</td><td>${o.pj}</td><td>${o.pg}</td><td>${pct(o.pg,o.pj)}%</td><td>${pct(o.pt,o.pa)}%</td></tr>`).join('')}</tbody></table><p class="hint">Cuenta los partidos terminados, por nombre de jugador.</p></div></section>`:''}
   ${cp(a.length)}
   <section class="grp end"><button class="b danger" id="hiDel">Borrar todo el historial</button></section>`;
@@ -1646,7 +1654,7 @@ window.Stats={vr,sync,archive,afterPoint,openNuevo,calc,pdfMatch,pdfHist,recNow,
 <script src="inicio.js"></script>
 <script>
 // Versión publicada. Al subir un cambio se incrementa acá y en version.json.
-const VER='6';
+const VER='7';
 // Al abrir la app o volver a ella, se fija si hay una versión nueva y recarga (el partido queda guardado).
 function checkUpdate(){
   if(location.protocol!=='https:'||document.visibilityState!=='visible')return;
