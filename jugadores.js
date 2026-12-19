@@ -127,7 +127,9 @@ function leer(t){
   m=t.match(/#r=([zj][A-Za-z0-9_-]+)/);if(m)return{k:'r',d:m[1]};
   m=t.match(/#([jy])=([a-z0-9]{4,16})\.([^\s#&]+)/);
   if(m){const f=m[3].split('~').map(v=>{try{return decodeURIComponent(v).trim()}catch(e){return''}});const n=cut(f[0]);
-    return n?{k:m[1],id:m[2],name:n,ext:{nombre:cut(f[1]||'',24),apellido:cut(f[2]||'',30),ico:okIco(f[3])}}:null}
+    // El apodo no viaja aparte: si lo que se muestra no es el nombre, es el apodo.
+    const nb=cut(f[1]||'',24);
+    return n?{k:m[1],id:m[2],name:n,ext:{nombre:nb,apellido:cut(f[2]||'',30),apodo:nb&&n!==cut(nb)?n:'',ico:okIco(f[3])}}:null}
   return null;
 }
 // Junta las partes de un partido que vino en varios códigos (pueden llegar en cualquier orden).
@@ -530,7 +532,7 @@ function adoptar(id,name,ext){
 }
 function pedirAdoptar(x){
   const p=me();
-  if(p&&p.id===x.id){toast('Este dispositivo ya tiene tu perfil');return}
+  if(p&&p.id===x.id){adoptar(x.id,x.name,x.ext);toast('Perfil actualizado');openPerfil();return}
   if(!p){adoptar(x.id,x.name,x.ext);toast('Listo: este dispositivo ahora es de '+x.name);openPerfil();return}
   abrir('imSheet',`<section class="grp"><h3>Perfil de otro dispositivo</h3><div class="card"><p class="ft">¿Usar el perfil de ${esc(x.name)} en este dispositivo?</p>
     <p class="hint">Hoy acá está el perfil de ${esc(p.name)}. Si son la misma persona, quedan unidos: los partidos de los dos se cuentan juntos en Mis estadísticas. Si es otra persona, mejor agregalo como amigo.</p>
@@ -561,9 +563,7 @@ async function respaldoIn(d){
   respaldoAplicar(o,yo);
 }
 function respaldoAplicar(o,yo){
-  const p=me();
-  if(yo&&(!p||p.id!==yo.id))adoptar(yo.id,yo.name,yo.ext);
-  else if(yo&&p&&p.id===yo.id&&!p.foto&&okFoto(yo.ext.foto))setMe(Object.assign({},p,{foto:yo.ext.foto}));
+  if(yo)adoptar(yo.id,yo.name,yo.ext);
   (o.am||[]).forEach(x=>x&&addAmigo(x.id,x.name,x));
   const a=ST().hist(),ids=new Map(a.map((r,i)=>[r.id,i]));let nuevos=0;
   o.h.forEach(z=>{let r;try{r=fat(z)}catch(e){return}
