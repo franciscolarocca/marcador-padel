@@ -396,7 +396,11 @@ let S,H=[],LOG=[];
 const PAL=['#ff8a3d','#45d4ff','#ff5a7a','#b07bff','#2fd27a','#ffd23f','#ffffff'];
 const pcol=t=>(S.cfg.col&&S.cfg.col[t])||PAL[t];
 
-const save=()=>{try{localStorage.setItem('marcador',JSON.stringify({S,H:H.slice(-300),L:LOG.slice(0,S.nl||0)}))}catch(e){}};
+// Foto del estado para Deshacer, sin los ajustes (cfg): al deshacer se mantienen los nombres y ajustes de ahora,
+// y lo que se guarda en cada punto pesa menos de la mitad.
+const snap=()=>{const{cfg,...o}=S;return JSON.stringify(o)};
+// Si el teléfono se queda sin lugar (historial muy grande), se guarda con menos pasos para deshacer antes que perder el partido.
+const save=()=>{const L=LOG.slice(0,S.nl||0);for(const n of[300,40,0]){try{localStorage.setItem('marcador',JSON.stringify({S,H:n?H.slice(-n):[],L}));return}catch(e){}}};
 const load=d=>{
   if(d&&d.S){S=d.S;H=d.H||[];LOG=d.L||[];return}
   try{const r=JSON.parse(localStorage.getItem('marcador'));if(r&&r.S){S=r.S;H=r.H||[];LOG=r.L||[];return}}catch(e){}
@@ -427,7 +431,7 @@ function gameWon(i){
 let dobleF=false;
 function falta(){
   if(S.win!==null||!S.cfg.det)return;
-  if(!S.flt){H.push(JSON.stringify(S));S.flt=1;{const q=$('qn');if(q)q.hidden=true}render();save();toast('Falta · segundo saque');try{navigator.vibrate&&navigator.vibrate(15)}catch(e){}return}
+  if(!S.flt){H.push(snap());S.flt=1;{const q=$('qn');if(q)q.hidden=true}render();save();toast('Falta · segundo saque');try{navigator.vibrate&&navigator.vibrate(15)}catch(e){}return}
   const r=1-S.srv;dobleF=true;fx(ORD().indexOf(r));point(r);toast('Doble falta · punto para el resto');
 }
 function point(i){
@@ -438,7 +442,7 @@ function point(i){
   if(S.cfg.det){e.a=1;e.f=dobleF?2:S.flt?1:0}dobleF=false;
   // z: tiempo en pausa (reloj parado) desde el punto anterior; no cuenta en las duraciones.
   {const zz=(S.pz||0)-(S.pzp||0);if(zz>0)e.z=zz;S.pzp=S.pz||0}
-  H.push(JSON.stringify(S));S.ex=false;S.chg=false;S.flt=0;if(!S.t0)S.t0=Date.now();
+  H.push(snap());S.ex=false;S.chg=false;S.flt=0;if(!S.t0)S.t0=Date.now();
   LOG.length=Math.min(LOG.length,S.nl||0);LOG.push(e);S.nl=LOG.length;
   const pv={g:S.g[0]+S.g[1],s:S.sets.length};
   score(i);
@@ -643,13 +647,14 @@ function fx(i,e){
 }
 [0,1].forEach(k=>$('h'+k).addEventListener('click',e=>{fx(k,e);point(ORD()[k])}));
 const autoLado=()=>S.cfg.lado==='auto'||S.cfg.lado==='set';
-const undo=()=>{if(!H.length)return;const f=!!S.flip,id=S.id,pz=S.pz||0,pa=S.pa||0,t0=S.t0;S=JSON.parse(H.pop());if(!S.id)S.id=id;if(S.t0===t0){S.pz=pz;S.pa=pa}if((S.pzp||0)>pz)S.pzp=pz;if(!autoLado())S.flip=f;norm();render();save();ctrlSync();if(window.Stats)Stats.sync()};
+const undo=()=>{if(!H.length)return;const f=!!S.flip,id=S.id,pz=S.pz||0,pa=S.pa||0,t0=S.t0,c=S.cfg;S=JSON.parse(H.pop());S.cfg=c;if(!S.id)S.id=id;if(S.t0===t0){S.pz=pz;S.pa=pa}if((S.pzp||0)>pz)S.pzp=pz;if(!autoLado())S.flip=f;norm();render();save();ctrlSync();if(window.Stats)Stats.sync()};
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),1300)}
 const hasRemote=()=>!!(window.Android&&typeof Android.remote==='function');
 function ctrlSync(){if(hasRemote())try{Android.remote(S.cfg.ctrl||'off')}catch(e){}}
 // Llamado por la app de Android: 'a' = Pareja 1, 'b' = Pareja 2 (siempre, aunque cambien de lado), 'u' = deshacer.
 window.remoteKey=k=>{
-  if(!S||document.querySelector('.sheet:not([hidden])'))return;
+  // Ni con una ventana abierta ni en el inicio: ahí no se ve la cancha y se anotaban puntos a ciegas.
+  if(!S||document.querySelector('.sheet:not([hidden])')||($('home')&&!$('home').hidden))return;
   if(k==='u'){if(H.length){undo();toast('Punto deshecho')}else toast('Nada para deshacer');return}
   const t=k==='a'?0:1;if(S.win!==null)return;fx(ORD().indexOf(t));point(t);
 };
@@ -662,7 +667,7 @@ $('swap').onclick=()=>{if(S.win!==null)return;
   $('whoList').innerHTML=[0,1].flatMap(t=>[0,1].map(k=>`<button class="b ${S.srv===t&&S.ps[t]===k?'y':''}" data-t="${t}" data-k="${k}">${esc(pName(t,k))}<small>${esc(S.cfg.names[t])}</small></button>`)).join('');
   $('whoSheet').hidden=false};
 $('whoList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const t=+b.dataset.t,k=+b.dataset.k;
-  H.push(JSON.stringify(S));if(S.tb&&t!==S.srv)S.tbSrv=1-S.tbSrv;S.srv=t;S.ps[t]=k;$('whoSheet').hidden=true;render();save()});
+  H.push(snap());if(S.tb&&t!==S.srv)S.tbSrv=1-S.tbSrv;S.srv=t;S.ps[t]=k;$('whoSheet').hidden=true;render();save()});
 $('whoClose').onclick=()=>{$('whoSheet').hidden=true};
 $('whoSheet').addEventListener('click',e=>{if(e.target.id==='whoSheet')$('whoSheet').hidden=true});
 
@@ -834,7 +839,6 @@ function loadVer(){
 $('open').onclick=()=>{syncSheet();loadVer();$('sheet').hidden=false};
 $('close').onclick=()=>{$('sheet').hidden=true};
 $('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')$('sheet').hidden=true});
-$('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')$('sheet').hidden=true});
 [0,1].forEach(t=>[0,1].forEach(k=>$('j'+t+k).addEventListener('input',e=>{S.cfg.players[t][k]=e.target.value.trim();norm();render();save()})));
 
 $('adv').addEventListener('click',e=>{const v=e.target.dataset.v;if(!v)return;S.cfg.adv=v;syncSheet();render();save()});
@@ -857,7 +861,8 @@ function apkNuevo(){
   let prev=null;try{prev=localStorage.getItem('marcador-apk');localStorage.setItem('marcador-apk',v)}catch(e){}
   return prev!==null&&prev!==v;
 }
-const start=d=>{load(d);if(S.ex||apkNuevo()){S=fresh(S.cfg);H=[];LOG=[];save()}norm();ctrlSync();if(window.Android)Android.keep(S.cfg.awake!==false);if(S.cfg.sport==='tenis')S.cfg.adv='star';if(!S.cfg.adv)S.cfg.adv='star';S.cfg.sport='padel';render();setTimeout(clkSync,0);if(S.cfg.awake!==false&&'wakeLock' in navigator)natLock()};
+// Con un partido a medias no se borra: Ajustes promete que al instalar la app nueva encima no se pierde.
+const start=d=>{load(d);const nueva=apkNuevo(),medias=S.win===null&&(S.nl||0)>0&&!S.ex;if(S.ex||(nueva&&!medias)){S=fresh(S.cfg);H=[];LOG=[];save()}norm();ctrlSync();if(window.Android)Android.keep(S.cfg.awake!==false);if(S.cfg.sport==='tenis')S.cfg.adv='star';if(!S.cfg.adv)S.cfg.adv='star';S.cfg.sport='padel';render();setTimeout(clkSync,0);if(S.cfg.awake!==false&&'wakeLock' in navigator)natLock()};
 // Lo que usa el bloque de estadísticas (más abajo).
 $('flt').onclick=e=>{e.stopPropagation();falta()};
 // Seguir un partido sin terminar del historial (por ejemplo, suspendido por lluvia): se rearma jugando de nuevo
@@ -871,7 +876,7 @@ function resume(r){
   const L=JSON.parse(JSON.stringify(r.log||[]));
   S=fresh(c);S.id=r.id;S.t0=r.t0||(L[0]&&L[0].t)||Date.now();H=[];norm();
   L.forEach((e,i)=>{
-    S.nl=i;H.push(JSON.stringify(S));S.chg=false;S.flt=0;
+    S.nl=i;H.push(snap());S.chg=false;S.flt=0;
     S.srv=e.s;S.ps[e.s]=e.k||0;
     const ns=S.sets.length;score(e.w);
     if(S.cfg.lado==='set')S.chg=S.win===null&&S.sets.length>ns;
@@ -891,7 +896,7 @@ function resume(r){
 // o 'win' (se le da el partido a la pareja t, por abandono; se puede deshacer).
 function endMatch(k,t){
   if(S.win!==null)return;
-  if(k==='win'){H.push(JSON.stringify(S));S.win=t;S.ret=1;S.t1=Date.now();S.chg=false;S.pa=0;S.ex=false;render();save();if(window.Stats)Stats.sync();return}
+  if(k==='win'){H.push(snap());S.win=t;S.ret=1;S.t1=Date.now();S.chg=false;S.pa=0;S.ex=false;render();save();if(window.Stats)Stats.sync();return}
   if(k==='fin')S.fin=1;
   if(window.Stats)Stats.archive();
   S=fresh(JSON.parse(JSON.stringify(S.cfg)));H=[];LOG=[];render();save();if(window.Stats)Stats.sync();
@@ -950,6 +955,8 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 .pt td:first-child{white-space:normal}.pt td small{color:var(--mute);font-size:12px}
 .pt td .dot{margin-right:7px;vertical-align:0}
 .hl{display:grid;gap:8px}
+/* Listas largas de partidos: solo se arman en pantalla las tarjetas que se ven (con cientos, abrir el historial tardaba). */
+.hl>.hiw,.hl>.hit{content-visibility:auto;contain-intrinsic-size:auto 96px}
 .hiw{position:relative;display:grid}
 .hiw>.hit{width:100%;box-sizing:border-box}
 .hiw.sg .hr{margin-right:122px}
@@ -1099,7 +1106,13 @@ const toast=t=>M()&&M().toast(t);
 
 // ---------- Historial (localStorage, el más nuevo primero) ----------
 function hist(){try{const a=JSON.parse(localStorage.getItem(HK));return Array.isArray(a)?a:[]}catch(e){return[]}}
-function putHist(a){a=a.slice(0,MAXH);for(;;){try{localStorage.setItem(HK,JSON.stringify(a));return true}catch(e){if(a.length<=1)return false;a.pop()}}}
+// Copia leída una sola vez, para mirar sin modificar (inicio, historial, amigos, mis estadísticas).
+// Con cientos de partidos, leer y convertir el historial cada vez tardaba bastante en las tablets.
+// Quien lo va a cambiar usa hist(), que da una copia propia, y putHist() la renueva.
+let hc=null;
+const histR=()=>hc||(hc=hist());
+addEventListener('storage',e=>{if(!e.key||e.key===HK){hc=null;synced=null}});
+function putHist(a){a=a.slice(0,MAXH);hc=null;synced=null;for(;;){try{localStorage.setItem(HK,JSON.stringify(a));return true}catch(e){if(a.length<=1)return false;a.pop()}}}
 function recNow(){
   const S=M().S,c=S.cfg,L=M().L,last=L.length?L[L.length-1].t:null;
   return{id:S.id,t0:S.t0||(L[0]&&L[0].t)||Date.now(),t1:S.win!==null?(S.t1||last||Date.now()):last,
@@ -1112,12 +1125,15 @@ function vr(r){if(!r||(!r.pz&&!(r.log||[]).some(e=>e.z)))return r;let c=0;
   return{...r,log:(r.log||[]).map(e=>{c+=e.z||0;return c?{...e,t:e.t-c}:e}),t1:r.t1?r.t1-(r.pz||c):r.t1,pz:0,pz0:r.pz||c}}
 const durR=r=>r.t1&&r.t0?r.t1-r.t0-(r.pz||0):0;
 // Partido terminado: queda guardado (si se deshace el último punto, sale del historial hasta que termine de nuevo).
+// Se llama en cada punto: si el partido sigue en juego y ya se sabe que no está en el historial como terminado, no hace falta leerlo.
+let synced=null;
 function sync(){
   hideQ();
   const S=M()&&M().S;if(!S||!S.id)return;
+  if(S.win===null&&synced===S.id)return;
   const a=hist(),k=a.findIndex(r=>r.id===S.id);
   if(S.win!==null){const r=recNow();if(k>=0)a[k]=r;else a.unshift(r);putHist(a)}
-  else if(k>=0&&a[k].win!=null){a.splice(k,1);putHist(a)}
+  else{if(k>=0&&a[k].win!=null){a.splice(k,1);putHist(a)}synced=S.id}
 }
 // Nuevo partido con uno a medias: se guarda como "sin terminar".
 function archive(){
@@ -1134,7 +1150,13 @@ function setDurs(r){
   let prev=Math.min(r.t0||L[0].t,L[0].t);
   return Object.keys(end).map(Number).sort((a,b)=>a-b).map(k=>{const o={n:k,ms:Math.max(0,end[k]-prev),fin:!!(r.sets&&r.sets[k])};prev=end[k];return o});
 }
+// Las cuentas de un partido entero se guardan (por objeto) para no repetirlas al dibujar el inicio, amigos o el historial.
+const CM=new WeakMap();
 function calc(r,only){
+  if(only==null&&r&&typeof r==='object'){let s=CM.get(r);if(!s){s=calc0(r,null);CM.set(r,s)}return s}
+  return calc0(r,only);
+}
+function calc0(r,only){
   const L=(r.log||[]).filter(e=>only==null||e.n===only);
   const P=()=>({srvP:0,srvW:0,sg:0,sgW:0,win:0,ue:0,fP:0,f1:0,w1:0,f2:0,w2:0,df:0});
   const s={n:L.length,pts:z(),srvP:z(),srvW:z(),retP:z(),retW:z(),sg:z(),sgW:z(),brk:z(),bpP:z(),bpW:z(),dP:0,dW:z(),spP:z(),spW:z(),mpP:z(),mpW:z(),tbP:0,tbW:z(),ps:z(),gs:z(),win:z(),ue:z(),
@@ -1190,7 +1212,9 @@ function rows(s,r){
   return R;
 }
 const durTxt=ms=>{if(ms>0&&ms<30000)return'menos de 1 min';const m=Math.round((ms||0)/60000);return m<60?m+' min':Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')+' min'};
-const fecha=t=>{const d=new Date(t);return d.toLocaleDateString('es-AR',{weekday:'short',day:'numeric',month:'short',year:d.getFullYear()!==new Date().getFullYear()?'numeric':undefined})+' · '+d.toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'})};
+// Formateadores de fecha armados una sola vez (crearlos en cada fila hacía lento el historial largo). Mismo texto que antes.
+const DF={y:new Intl.DateTimeFormat('es-AR',{weekday:'short',day:'numeric',month:'short',year:'numeric'}),n:new Intl.DateTimeFormat('es-AR',{weekday:'short',day:'numeric',month:'short'}),h:new Intl.DateTimeFormat('es-AR',{hour:'2-digit',minute:'2-digit'})};
+const fecha=t=>{const d=new Date(t);return(d.getFullYear()!==new Date().getFullYear()?DF.y:DF.n).format(d)+' · '+DF.h.format(d)};
 const setV=(s,t)=>s.sup?s.t[t]:s.g[t];
 const scoreTxt=(r,sep)=>r.sets.map(s=>s.sup?`${s.t[0]}-${s.t[1]}`:`${s.g[0]}-${s.g[1]}`+(s.t&&!s.sup?`(${Math.min(s.t[0],s.t[1])})`:'')).concat((r.win==null||r.ret)&&(r.g[0]+r.g[1]||r.tb)?[(r.tb&&r.tb!=='tb7'?`${r.p[0]}-${r.p[1]}`:`${r.g[0]}-${r.g[1]}`)]:[]).join(sep||'  ');
 const rulesTxt=r=>{const c=r.cfg,u=c.best===5?'quinto':'tercer';return`Al mejor de ${c.best===5?5:3}${c.mini?' · mini sets':''} · ${c.adv==='oro'?'punto de oro':c.adv==='star'?'star point':'ventajas sin límite'} · ${u} set: ${({set:'normal',largo:'sin tie-break',tbd:'tie-break a 7',super:'súper tie-break'})[c.dec]||'normal'}`};
@@ -1266,7 +1290,7 @@ function sbar(lab,a,b,ta,tb,low){
 const fr=(w,p)=>p?w+'/'+p:'–';
 // ---------- Duración: partido, sets, juegos y tiempo entre puntos ----------
 const segTxt=ms=>{const t=Math.round((ms||0)/1000);return t<60?t+' s':Math.floor(t/60)+' min'+(t%60?' '+t%60+' s':'')};
-const horaTxt=t=>new Date(t).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'});
+const horaTxt=t=>DF.h.format(new Date(t));
 function tabDur(r){
   const card=(t,h,x)=>h.trim()?`<section class="grp"><h3>${t}${x?`<span>${x}</span>`:''}</h3><div class="card sc">${h}</div></section>`:'';
   const all=r.log||[],L=all.filter(e=>curSet==null||e.n===curSet);if(!L.length)return'';
@@ -1360,7 +1384,7 @@ const jugando=()=>{const S=M().S;return !!(S&&S.win===null&&M().L.length)};
 const NOST='Las estadísticas se ven cuando termina el partido';
 const openLive=()=>{if(jugando()){toast(NOST);return}openStats(recNow(),false)};
 function drawHist(){
-  const a=hist();
+  const a=histR().slice();
   const cp=n=>`<section class="grp"><h3>Copia de seguridad</h3><div class="card">${n?`<div class="two"><button class="b y" id="hiCopia">Hacer una copia</button><button class="b" id="hiRest">Recuperar una copia</button></div>`:`<button class="b" id="hiRest">Recuperar una copia</button>`}
     <p class="hint">${n?'La copia es un archivo con todos los partidos (y tu perfil y tus amigos, si tenés). Guardalo en Drive, en el mail o mandátelo por WhatsApp. Si cambiás de teléfono o se borra la app, lo abrís con el Marcador y vuelve todo, sin repetir partidos.':'Si tenés una copia guardada (un archivo .txt del Marcador), abrila acá y vuelven todos los partidos.'}</p></div></section>`;
   if(!a.length){$('hiBody').innerHTML='<p class="hint">Todavía no hay partidos guardados. Cada partido que termines (o que dejes por la mitad al tocar Nuevo partido) aparece acá, con sus estadísticas.</p>'+cp(0);return}
@@ -1383,7 +1407,7 @@ $('stBody').addEventListener('click',e=>{
   if(b.closest('#stSeg')){curSet=b.dataset.v===''?null:+b.dataset.v;drawStats();return}
   if(b.closest('#stTabs')){curTab=b.dataset.t;drawStats();$('stBody').scrollTop=0;return}
   if(b.id==='stMas'){verTodo=!verTodo;drawStats();return}
-  if(b.id==='stSeguir'){const r=hist().find(x=>x.id===cur.id)||cur;M().resume(r);return}
+  if(b.id==='stSeguir'){const r=histR().find(x=>x.id===cur.id)||cur;M().resume(r);return}
   if(b.id==='stDel'&&confirm2(b,'d'+cur.id,'¿Seguro? Toca otra vez')){putHist(hist().filter(r=>r.id!==cur.id));toast('Partido borrado');if(backTo){$('stSheet').hidden=true;backTo()}else openHist()}
 });
 $('stPdf').onclick=()=>exportPdf(cur);
@@ -1393,8 +1417,8 @@ $('hiPdfH').onclick=()=>exportHistPdf(hist());
 $('hiClose').onclick=()=>{$('hiSheet').hidden=true};
 $('hiBody').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
-  if(b.classList.contains('hit')){const r=hist()[+b.dataset.i];if(r)openStats(r,true);return}
-  if(b.classList.contains('hiSeg')){const r=hist()[+b.dataset.i];if(r)M().resume(r);return}
+  if(b.classList.contains('hit')){const r=histR()[+b.dataset.i];if(r)openStats(r,true);return}
+  if(b.classList.contains('hiSeg')){const r=histR()[+b.dataset.i];if(r)M().resume(r);return}
   if(b.id==='hiCopia'){if(window.Jug)Jug.copia();return}
   if(b.id==='hiRest'){if(window.Jug)Jug.recuperar();return}
   if(b.id==='hiDel'&&confirm2(b,'all','¿Borrar todo? Toca otra vez')){putHist([]);drawHist();toast('Historial borrado')}
@@ -1646,7 +1670,7 @@ $('enSheet').addEventListener('click',e=>{if(e.target.id==='enSheet')$('enSheet'
 $('nmSheet').addEventListener('click',e=>{if(e.target.id==='nmSheet')$('nmSheet').hidden=true});
 $('newm').onclick=openNuevo;$('dNew').onclick=openNuevo;
 
-window.Stats={vr,sync,archive,afterPoint,openNuevo,calc,pdfMatch,pdfHist,recNow,hist,putHist,openStats,openHist,get cur(){return cur},fecha,scoreTxt};
+window.Stats={vr,sync,archive,afterPoint,openNuevo,calc,pdfMatch,pdfHist,recNow,hist,histR,putHist,openStats,openHist,get cur(){return cur},fecha,scoreTxt};
 }
 </script>
 
@@ -1654,15 +1678,18 @@ window.Stats={vr,sync,archive,afterPoint,openNuevo,calc,pdfMatch,pdfHist,recNow,
 <script src="inicio.js"></script>
 <script>
 // Versión publicada. Al subir un cambio se incrementa acá y en version.json.
-const VER='8';
+const VER='9';
 // Al abrir la app o volver a ella, se fija si hay una versión nueva y recarga (el partido queda guardado).
 function checkUpdate(){
   if(location.protocol!=='https:'||document.visibilityState!=='visible')return;
   fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{
     if(!j||!j.v||j.v===VER)return;
-    try{if(sessionStorage.getItem('recargado')===j.v)return;sessionStorage.setItem('recargado',j.v)}catch(e){}
+    try{if(sessionStorage.getItem('recargado')===j.v)return}catch(e){}
+    // Con una ventana abierta no se recarga, pero se vuelve a probar en un rato (antes quedaba la versión vieja hasta cerrar la app).
     const abierto=[...document.querySelectorAll('.sheet')].some(x=>!x.hidden);
-    if(!abierto)location.reload();
+    if(abierto){clearTimeout(checkUpdate.t);checkUpdate.t=setTimeout(checkUpdate,20000);return}
+    try{sessionStorage.setItem('recargado',j.v)}catch(e){}
+    location.reload();
   }).catch(()=>{});
 }
 addEventListener('load',()=>setTimeout(checkUpdate,1500));
