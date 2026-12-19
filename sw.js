@@ -1,4 +1,4 @@
-const CACHE = 'marcador-0.2.7.5';
+const CACHE = 'marcador-0.2.7.6';
 const ASSETS = ['./', 'index.html', 'manifest.webmanifest', 'NoSleep.min.js', 'fonts.css', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'jugadores.js', 'inicio.js', 'qr.js'];
 
 self.addEventListener('install', e => {

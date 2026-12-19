@@ -665,7 +665,11 @@ if(document.readyState==='complete')revisar();else addEventListener('load',revis
 
 // Para la pantalla de inicio: tu perfil, tus números y los íconos de cada jugador.
 function resumen(){const p=me(),L=p?misPartidos():[],A=sumar(L);let racha=0;for(const g of A.res){if(!g)break;racha++}
-  return{p,amigos:amigos().length,pj:A.pj,pg:A.pg,res:A.res,racha}}
+  // Racha actual con signo (+3 = tres ganados seguidos, -2 = dos perdidos), la mejor racha y el compañero de más partidos.
+  let rs=0;for(const g of A.res){if(rs===0)rs=g?1:-1;else if((rs>0)===g)rs+=g?1:-1;else break}
+  let mejor=0,c=0;for(const g of A.res){c=g?c+1:0;if(c>mejor)mejor=c}
+  const comp=Object.values(A.comp).sort((a,b)=>b.pj-a.pj||b.pg-a.pg)[0]||null;
+  return{p,amigos:amigos().length,pj:A.pj,pg:A.pg,res:A.res,racha,rs,mejor,sets:A.sets,comp}}
 function avaDe(id){if(!id)return null;const p=me();if(p&&p.id===id)return avaP(p);const a=amigos().find(x=>x.id===id);return a?avaP(a):null}
 window.Jug={resumen,copia:respaldoOut,recuperar:pedirArchivo,avaDe,ava:avaP,yo:r=>quienSoy(r,me()),afterNew:()=>{if(me()||amigos().length)openJug()},openJug,openMe,openPerfil,openAmigos,openAmigo,openPass,encode,decode,leer,trozos,parte,_slim:slim,_fat:fat};
 })();

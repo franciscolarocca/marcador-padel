@@ -38,7 +38,8 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 #home button{all:unset;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #home button:focus-visible{outline:2px solid var(--hlime);outline-offset:2px}
 #home button:active{transform:scale(.97)}
-.hm{position:relative;max-width:640px;margin:0 auto;padding:calc(8px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column}
+.hm{position:relative;max-width:640px;min-height:100%;box-sizing:border-box;margin:0 auto;padding:calc(8px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column}
+.hmL{display:flex;flex-direction:column;flex:1 0 auto}
 .hmHd{display:flex;align-items:center;gap:8px;min-height:48px;padding:0 4px}
 .hmWm{display:flex;align-items:center;gap:8px;font:800 18px "Barlow Condensed",sans-serif;letter-spacing:.12em}
 #home .hmMe{margin-left:auto;display:flex;align-items:center;gap:8px;background:var(--hc);border-radius:24px;padding:4px 14px 4px 4px;min-height:40px;font:600 15px Barlow,sans-serif;box-shadow:0 1px 2px var(--hs1);max-width:55%}
@@ -47,23 +48,25 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .hmGr{padding:12px 4px}
 .hmGr small{font:600 14px Barlow,sans-serif;color:var(--hm)}
 .hmGr h1{font:800 34px/1.02 "Barlow Condensed",sans-serif;margin:4px 0 0;letter-spacing:.005em;color:var(--hi)}
-.hmSt{display:flex;align-items:center;gap:12px;background:var(--hc);border-radius:18px;padding:10px 14px;margin-bottom:16px;box-shadow:0 1px 2px var(--hs1);min-height:64px}
+.hmSt{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;background:var(--hc);border-radius:18px;padding:10px 14px;margin-bottom:16px;box-shadow:0 1px 2px var(--hs1);min-height:64px}
 .hmSt .rg{position:relative;width:44px;height:44px;flex:none}.hmSt .rg svg{position:absolute;inset:0}.hmSt .rg b{position:absolute;inset:0;display:grid;place-items:center;font:800 14px "Barlow Condensed",sans-serif}
 .hmSt .t{flex:1;min-width:0}.hmSt .t b{display:block;font:600 15px Barlow,sans-serif}.hmSt .t small{color:var(--hm);font-size:13px}
-.hmDots{display:flex;align-items:center;gap:4px;margin-top:4px}.hmDots i{width:8px;height:8px;border-radius:50%;background:var(--hw)}.hmDots i.l{background:var(--hp)}.hmDots small{margin-left:6px;line-height:8px}
-.hmFire{display:flex;align-items:center;gap:4px;background:rgba(255,122,46,.14);color:var(--hor);font:800 15px "Barlow Condensed",sans-serif;letter-spacing:.04em;padding:6px 10px;border-radius:12px;white-space:nowrap}
+.hmStM{display:flex;align-items:center;gap:12px;flex:1 1 150px;min-width:0}
+.hmStX{display:flex;gap:6px}.hmStX>span{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:50px;padding:5px 8px;border-radius:12px;background:var(--hl);box-sizing:border-box;min-width:0}
+.hmStX b{font:800 19px/1.1 "Barlow Condensed",sans-serif;white-space:nowrap;max-width:110px;overflow:hidden;text-overflow:ellipsis}.hmStX b.w{color:var(--hw)}.hmStX b.p{color:var(--hp)}.hmStX small{font:700 10px Barlow,sans-serif;letter-spacing:.1em;color:var(--hm);white-space:nowrap}
+.hmDots{display:flex;align-items:center;gap:4px;margin-top:4px}.hmDots i{width:8px;height:8px;border-radius:50%;background:var(--hw)}.hmDots i.l{background:var(--hp)}.hmDots i.e{background:var(--hl);box-shadow:inset 0 0 0 1px var(--hl)}.hmDots small{margin-left:6px;line-height:8px}
 #home .hmStB{background:var(--hbg);color:var(--hbt);font:800 15px "Barlow Condensed",sans-serif;letter-spacing:.05em;padding:10px 14px;border-radius:12px;white-space:nowrap}
-.hmHero{position:relative;border-radius:28px;background:radial-gradient(120% 100% at 100% 0%,#1d4f99 0%,#0f2a57 45%,#0b1a33 100%);color:#fff;padding:24px 20px 20px;overflow:hidden;box-shadow:0 24px 40px -20px rgba(11,26,51,.55)}
+.hmHero{position:relative;flex:1 0 auto;display:flex;flex-direction:column;justify-content:flex-end;border-radius:28px;background:radial-gradient(120% 100% at 100% 0%,#1d4f99 0%,#0f2a57 45%,#0b1a33 100%);color:#fff;padding:24px 20px 20px;overflow:hidden;box-shadow:0 24px 40px -20px rgba(11,26,51,.55)}
 [data-estilo=noche] .hmHero{background:radial-gradient(120% 100% at 100% 0%,#2a64c0 0%,#143a78 45%,#0d2554 100%);box-shadow:0 24px 48px -20px rgba(42,100,192,.55),inset 0 0 0 1px rgba(255,255,255,.1)}
 .hmHero .ln{position:absolute;left:-20%;top:-30%;width:90%;height:170%;transform:rotate(-24deg);pointer-events:none}
-.hmHero .rk{position:absolute;right:-34px;top:-44px;width:124px;transform:rotate(32deg);filter:drop-shadow(0 18px 18px rgba(0,0,0,.45));pointer-events:none}
-.hmHero .bl{position:absolute;right:120px;top:20px;filter:drop-shadow(0 8px 10px rgba(0,0,0,.4));pointer-events:none}
+.hmHero .rk{position:absolute;right:14px;top:14px;width:92px;transform:rotate(28deg);transform-origin:50% 40%;filter:drop-shadow(0 18px 18px rgba(0,0,0,.45));pointer-events:none}
+.hmHero .bl{position:absolute;right:122px;top:26px;filter:drop-shadow(0 8px 10px rgba(0,0,0,.4));pointer-events:none}
 .hmK{position:relative;font:700 12px "Barlow Condensed",sans-serif;letter-spacing:.18em;color:#d4f01c}
 .hmHero h2{position:relative;font:800 40px/.95 "Barlow Condensed",sans-serif;margin:8px 0 0;color:#fff}
 .hmHero p{position:relative;color:#b9c9e2;font-size:15px;margin:8px 0 0;max-width:210px;line-height:1.3}
 .hmSeg{position:relative;display:grid;grid-template-columns:1fr 1fr;background:rgba(255,255,255,.1);border-radius:14px;padding:4px;margin-top:20px}
 #home .hmSeg button{height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;gap:6px;font:600 15px Barlow,sans-serif;color:#c9d6ea;text-align:center}
-#home .hmSeg button.on{background:#fff;color:#0b1a33;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+#home .hmSeg button.on{background:#fff;color:#0b1a33;-webkit-text-fill-color:#0b1a33;font-weight:600;box-shadow:0 2px 6px rgba(0,0,0,.2)}
 #home .hmGo{position:relative;display:flex;margin-top:8px;height:56px;border-radius:16px;background:#d4f01c;color:#13240a;align-items:center;justify-content:space-between;padding:0 8px 0 20px;font:800 19px "Barlow Condensed",sans-serif;letter-spacing:.04em;box-shadow:inset 0 1px 0 rgba(255,255,255,.6);width:100%}
 [data-estilo=noche] #home .hmGo{background:#c8ff2e}
 .hmGo i{width:40px;height:40px;border-radius:12px;background:#13240a;color:#d4f01c;display:grid;place-items:center;font-style:normal;flex:none}
@@ -72,14 +75,18 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .hmTk:before{top:-8px}.hmTk:after{bottom:-8px}
 .hmTk .l{padding:16px 12px 16px 16px;border-right:2px dashed var(--hl);min-width:0}
 .hmLab{font:700 12px "Barlow Condensed",sans-serif;letter-spacing:.16em;color:var(--hor);display:flex;align-items:center;gap:6px}
+.hmSn{margin-left:auto;color:var(--hm);letter-spacing:.12em}
+.hmSv{display:inline-flex;flex:none;margin-left:-2px}
+.hmSc{margin-left:auto;display:flex;align-items:center;gap:8px;padding-left:8px;font:800 20px "Barlow Condensed",sans-serif}.hmSc .ps{color:var(--hm);font-size:17px}.hmSc .g{min-width:12px;text-align:center}
+.hmSc .pt{min-width:36px;height:26px;padding:0 4px;box-sizing:border-box;border-radius:8px;background:rgba(255,122,46,.16);color:var(--hor);display:grid;place-items:center;font-size:17px}
 .hmLab i{width:7px;height:7px;border-radius:50%;background:#ff5a2a;font-style:normal}
 .hmRow{display:flex;align-items:center;gap:8px;margin-top:10px;font:600 15px Barlow,sans-serif;white-space:nowrap}
 .hmRow .nm{overflow:hidden;text-overflow:ellipsis;min-width:0}
 .hmRow .s{margin-left:auto;font:800 20px "Barlow Condensed",sans-serif;letter-spacing:.12em;padding-left:8px}
 .hmRow.lo,.hmRow.lo .s{color:var(--hm)}
 .hmAv{display:inline-flex;align-items:center;flex:none}
-.hmAv>span{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;overflow:hidden;font:800 13px "Barlow Condensed",sans-serif;color:#0b1a33;box-shadow:0 0 0 2px var(--hc)}
-.hmAv>span+span{margin-left:-8px}.hmAv .ava{width:26px;height:26px}.hmAv .ava .ico{font-size:15px}.hmAv .ava img{border-radius:50%}
+.hmAv>span{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;overflow:hidden;font:800 13px "Barlow Condensed",sans-serif;color:#0b1a33;box-shadow:0 0 0 2px var(--hc)}
+.hmAv>span:first-child{position:relative;z-index:1}.hmAv>span+span{margin-left:-6px}.hmAv .ava{width:28px;height:28px}.hmAv .ava .ico{font-size:17px}.hmAv .ava img{border-radius:50%}
 #home .hmTk .r{text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:12px}
 .hmTk .r .hc{width:72px;height:72px;border-radius:50%;background:#ff7a2e;color:#fff;display:grid;place-items:center;box-shadow:0 10px 20px -8px rgba(255,122,46,.8)}
 .hmTk .r .hc.hv{background:var(--hbg);color:var(--hbt);box-shadow:0 10px 20px -8px var(--hs2)}
@@ -96,6 +103,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 #home .hmRr:first-of-type{border-top:0}
 .hmRr b{display:block;font:600 15px Barlow,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hmRr small{color:var(--hm);font-size:13px}
 .hmRr .s{font:800 18px "Barlow Condensed",sans-serif;letter-spacing:.04em;text-align:right;white-space:nowrap}.hmRr .s small{display:block;font:600 11px Barlow,sans-serif;letter-spacing:.06em}
+.hmRx{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;color:var(--hm);font-size:14px;line-height:1.35;padding:18px 24px 14px;border-top:1px solid var(--hl)}.hmRx span{max-width:260px}.hmRx svg{opacity:.8}
 .hmRr .s.w{color:var(--hw)}.hmRr .s.p{color:var(--hp)}
 [data-estilo=noche] .hmTk,[data-estilo=noche] .hmQ .qi,[data-estilo=noche] .hmRe,[data-estilo=noche] #home .hmMe,[data-estilo=noche] .hmSt{box-shadow:inset 0 0 0 1px var(--hl)}
 .q1{color:#2a9d2a}.q2{color:#1a8fc2}.q3{color:#e4602a}.q4{color:#6d4fd6}
@@ -105,16 +113,20 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .hm{max-width:1240px;display:grid;grid-template-columns:minmax(0,1fr) minmax(360px,440px);grid-template-rows:auto auto 1fr;column-gap:24px;min-height:100%;box-sizing:border-box}
 .hmHd{grid-column:1/-1}.hmL{grid-column:1;grid-row:2/4;display:flex;flex-direction:column}.hmR{grid-column:2;grid-row:2/4;display:flex;flex-direction:column;padding-top:12px}
 .hmL .hmSt{display:none}.hmR .hmSt{display:flex}
-.hmHero{flex:1;display:flex;flex-direction:column;justify-content:flex-end;padding:40px 36px 32px;min-height:440px}
+.hmHero{padding:40px 36px 32px;min-height:440px}.hmHero .ln g{stroke-opacity:.11}
+.hmR .hmStX{width:100%}.hmR .hmStX>span{flex:1}
 .hmHero h2{font-size:clamp(48px,7vh,72px)}.hmHero p{font-size:17px;max-width:340px}
-.hmHero .rk{width:clamp(160px,22vw,240px);right:24px;top:-10px}.hmHero .bl{right:clamp(220px,28vw,290px);top:60px}
+.hmHero .rk{width:clamp(150px,20vw,230px);right:7%;top:6%}.hmHero .bl{right:calc(7% + clamp(170px,23vw,260px));top:18%}
 .hmSeg,#home .hmGo{max-width:460px}#home .hmSeg button{height:48px;font-size:17px}#home .hmGo{height:64px;font-size:22px}
-.hmTk{margin-top:0}.hmRe{flex:1}
+.hmTk{margin-top:0}.hmRe{flex:1 0 auto}
 }
-@media(min-width:820px) and (orientation:landscape) and (max-height:560px){.hmHero{min-height:0}.hmHero .rk{width:150px}.hmHero .bl{right:170px}}
+@media(min-width:820px) and (orientation:landscape) and (max-height:560px){.hmHero{min-height:0}.hmHero .rk{width:120px}.hmHero .bl{right:calc(7% + 150px)}}
 .hmR .hmSt{display:none}
 @media(min-width:820px) and (orientation:landscape){.hmR .hmSt{display:flex}}
-@media(min-width:600px) and (orientation:portrait){.hmGr h1{font-size:44px}.hmHero{padding:32px 28px 28px}.hmHero h2{font-size:56px}.hmHero .rk{width:170px}.hmHero .bl{right:170px}}
+@media(min-width:600px) and (orientation:portrait){.hmGr h1{font-size:44px}.hmHero{padding:32px 28px 28px}.hmHero h2{font-size:56px}.hmHero{min-height:480px}.hmHero .rk{width:150px;right:44px;top:26px}.hmHero .bl{right:230px;top:60px}.hmHero p{max-width:none}}
+/* Teléfono: el ticket del partido a medias deja más lugar a los nombres */
+@media(max-width:599px){.hmStMx,.hmStC{display:none!important}.hmTk{grid-template-columns:1fr 84px}.hmTk:before,.hmTk:after{right:76px}#home .hmTk .r{padding:10px 4px}.hmTk .r .hc{width:56px;height:56px}.hmRow .nm{font-size:14px}.hmTk .l{padding:14px 10px 14px 14px}.hmRow{gap:6px}.hmSc{gap:6px;padding-left:4px}.hmSc .pt{min-width:32px}}
+@media(max-width:420px){.hmSv{display:none!important}}
 /* Botón para volver al inicio desde el marcador */
 #toHome{display:flex;align-items:center;justify-content:center;gap:6px}
 @media(orientation:portrait){.bar{grid-template-columns:52px}#toHome span{display:none}}
@@ -145,14 +157,16 @@ function draw(){
   if(!p)st=`<div class="t"><b>Tus números, en un vistazo</b><small>Creá tu perfil y la app suma tus partidos.</small></div><button class="hmStB" data-a="perfil">CREAR</button>`;
   else if(!R.pj)st=`<div class="t"><b>Hola, ${esc(p.name)}</b><small>Tus números aparecen después de tu primer partido.</small></div>`;
   else{const pc=Math.round(R.pg*100/R.pj),r=19,C=2*Math.PI*r;
-    st=`<div class="rg"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="${r}" stroke="var(--hl)" stroke-width="5" fill="none"/><circle cx="22" cy="22" r="${r}" stroke="var(--hw)" stroke-width="5" fill="none" stroke-linecap="round" stroke-dasharray="${(C*pc/100).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 22 22)"/></svg><b>${pc}%</b></div>
-    <div class="t"><b>Ganaste ${R.pg} de ${R.pj}</b><div class="hmDots">${R.res.slice(0,5).reverse().map(g=>`<i class="${g?'':'l'}"></i>`).join('')}<small>últimos ${Math.min(5,R.res.length)}</small></div></div>
-    ${R.racha>=2?`<span class="hmFire">🔥 ${R.racha} SEGUIDOS</span>`:''}`}
+    st=`<div class="rg"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="${r}" stroke="var(--hl)" stroke-width="5" fill="none"/><circle cx="22" cy="22" r="${r}" stroke="var(--hw)" stroke-width="5" fill="none" stroke-linecap="round" stroke-dasharray="${(C*pc/100).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 22 22)"/></svg><b>${pc}%</b></div>`;
+    const u5=R.res.slice(0,5).reverse(),rs=R.rs||0,sw=(R.sets||[0,0]);
+    st=`<div class="hmStM">${st}<div class="t"><b>Ganaste ${R.pg} de ${R.pj}</b><div class="hmDots" aria-label="Últimos partidos">${'<i class="e"></i>'.repeat(5-u5.length)}${u5.map(g=>`<i class="${g?'':'l'}"></i>`).join('')}<small>Últimos 5</small></div></div></div>
+    <div class="hmStX"><span><b class="${rs>0?'w':'p'}">${rs>=2?'🔥':''}${Math.abs(rs)}${rs>0?'G':'P'}</b><small>RACHA</small></span><span><b>${sw[0]}-${sw[1]}</b><small>SETS</small></span>${R.mejor>=2?`<span class="hmStMx"><b>${R.mejor}</b><small>MEJOR RACHA</small></span>`:''}${R.comp?`<span class="hmStC"><b>${esc(R.comp.n)}</b><small>COMPAÑERO</small></span>`:''}</div>`}
   const strip=`<div class="hmSt" role="group" aria-label="Tus números">${st}</div>`;
   // Partido a medias, o el último que se jugó
   let tk='';
-  if(enJuego()){const c=S.cfg,a=[0,1].map(q=>sets(S,q).concat(S.g[q]));
-    tk=`<div class="hmTk"><div class="l"><div class="hmLab"><i></i>PARTIDO A MEDIAS</div>${[0,1].map(q=>`<div class="hmRow">${pareja(c,q)}<span class="nm">${esc(c.names[q])}</span><span class="s">${a[q].join(' ')}</span></div>`).join('')}</div>
+  if(enJuego()){const c=S.cfg,pt=typeof ptLabels==='function'?ptLabels():['',''],ns=(S.sets||[]).length+1;
+    // Marcador completo: sets anteriores (chicos), juegos del set que se juega y los puntos del game.
+    tk=`<div class="hmTk"><div class="l"><div class="hmLab"><i></i>PARTIDO A MEDIAS<span class="hmSn">${S.tb?'TIE-BREAK':'SET '+ns}</span></div>${[0,1].map(q=>`<div class="hmRow">${pareja(c,q)}<span class="nm">${esc(c.names[q])}</span>${S.srv===q?`<span class="hmSv" aria-label="saca">${ball(12)}</span>`:''}<span class="hmSc">${sets(S,q).map(v=>`<span class="ps">${v}</span>`).join('')}<span class="g">${S.g[q]}</span><span class="pt">${esc(pt[q])}</span></span></div>`).join('')}</div>
       <button class="r" data-a="seguir" aria-label="Seguir el partido"><span class="hc">${IC.play}</span><span class="hlb">SEGUIR</span></button></div>`}
   else{const r=H.find(x=>x.win!=null);
     if(r){const y=J()&&J().yo(r),t=y?y[0]:null,lab=t==null?`ÚLTIMO PARTIDO · ${esc(cuando(r.t0)).toUpperCase()}`:r.win===t?'ÚLTIMO · GANASTE':'ÚLTIMO · PERDISTE';
@@ -162,9 +176,9 @@ function draw(){
   const nh=H.length,na=R.amigos;
   const q=`<div class="hmQ"><button data-a="stats"><span class="qi q1">${IC.chart}</span>Estadísticas</button><button data-a="hist"><span class="qi q2">${IC.hist}${nh?`<em>${nh}</em>`:''}</span>Historial</button><button data-a="amigos"><span class="qi q3">${IC.users}${na?`<em>${na}</em>`:''}</span>Amigos</button><button data-a="ajustes"><span class="qi q4">${IC.gear}</span>Ajustes</button></div>`;
   // Últimos partidos
-  const fin=H.filter(x=>x.win!=null),skip=enJuego()?0:1,L=fin.slice(skip,skip+5);
+  const fin=H.filter(x=>x.win!=null),skip=enJuego()?0:1,L=fin.slice(skip,skip+8);
   const re=L.length?`<div class="hmRe"><h3>ÚLTIMOS PARTIDOS<button data-a="hist">Historial ›</button></h3>${L.map(r=>{const y=J()&&J().yo(r),t=y?y[0]:null,g=t!=null?r.win===t:null;
-    return`<button class="hmRr" data-a="ver" data-id="${esc(r.id)}">${pareja(r.cfg,t==null?r.win:1-t)}<span><b>${t==null?esc(r.cfg.names[0])+' vs '+esc(r.cfg.names[1]):'vs '+esc(r.cfg.names[1-t])}</b><small>${esc(cuando(r.t0))}</small></span><span class="s ${g===true?'w':g===false?'p':''}">${(r.sets||[]).map(x=>{const v=x.sup?x.t:x.g,o=t==null?r.win:t;return`${v[o]}-${v[1-o]}`}).join(' ')}${g!=null?`<small>${g?'GANADO':'PERDIDO'}</small>`:''}</span></button>`}).join('')}</div>`:'';
+    return`<button class="hmRr" data-a="ver" data-id="${esc(r.id)}">${pareja(r.cfg,t==null?r.win:1-t)}<span><b>${t==null?esc(r.cfg.names[0])+' vs '+esc(r.cfg.names[1]):'vs '+esc(r.cfg.names[1-t])}</b><small>${esc(cuando(r.t0))}</small></span><span class="s ${g===true?'w':g===false?'p':''}">${(r.sets||[]).map(x=>{const v=x.sup?x.t:x.g,o=t==null?r.win:t;return`${v[o]}-${v[1-o]}`}).join(' ')}${g!=null?`<small>${g?'GANADO':'PERDIDO'}</small>`:''}</span></button>`}).join('')}${L.length<3?`<div class="hmRx">${ball(28)}<span>Cada partido que termines se suma acá, con tu racha y tus números.</span></div>`:''}</div>`:'';
   const hero=`<div class="hmHero"><svg class="ln" viewBox="0 0 200 400" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="#fff" stroke-opacity=".07" stroke-width="1.5"><rect x="10" y="10" width="180" height="380"/><path d="M10 200h180M10 71h180M10 329h180M100 71v258"/></g></svg><div class="rk">${racket()}</div><div class="bl">${ball(44)}</div>
     <div class="hmK">NUEVO PARTIDO</div><h2>A LA<br>CANCHA</h2><p>Elegí quién juega y el marcador hace el resto.</p>
     <div class="hmSeg" role="radiogroup" aria-label="Cómo se anota"><button role="radio" data-a="det0" class="${det?'':'on'}" aria-checked="${!det}">${IC.bolt}Rápido</button><button role="radio" data-a="det1" class="${det?'on':''}" aria-checked="${det}">${IC.pen}Con anotador</button></div>
@@ -172,11 +186,16 @@ function draw(){
   $('home').innerHTML=`<div class="hm"><div class="hmHd"><div class="hmWm">${ball(18)}MARCADOR</div><button class="hmMe" data-a="perfil">${p?`<span class="ava sm">${J().ava(p)}</span><b>${esc(p.name)}</b>`:'<b style="padding-left:10px">Crear perfil</b>'}</button></div>
     <div class="hmL"><div class="hmGr"><small>${hoy()}</small><h1>¿Jugamos${p?', '+esc(p.name):''}?</h1></div>${strip}${hero}</div>
     <div class="hmR">${strip}${tk}${q}${re}</div></div>`;
+  ajustar();
 }
+// La lista de últimos partidos muestra los que entran sin tener que bajar (mínimo 3).
+function ajustar(){const h=$('home');if(h.hidden)return;const rr=h.querySelectorAll('.hmRr');let n=rr.length;
+  while(n>3&&h.scrollHeight>h.clientHeight+1){rr[--n].remove()}}
+addEventListener('resize',()=>{if(visible())draw()});
 const visible=()=>!$('home').hidden;
 // En el inicio el reloj del partido queda en pausa; al volver a la cancha sigue.
 const clk=()=>{try{M().clkSync()}catch(e){}};
-function show(){draw();$('home').hidden=false;$('home').scrollTop=0;clk()}
+function show(){$('home').hidden=false;draw();$('home').scrollTop=0;clk()}
 function hide(){$('home').hidden=true;clk()}
 
 document.body.insertAdjacentHTML('beforeend','<div id="home" hidden></div>');
