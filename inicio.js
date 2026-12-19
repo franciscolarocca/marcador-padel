@@ -109,7 +109,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .q1{color:#2a9d2a}.q2{color:#1a8fc2}.q3{color:#e4602a}.q4{color:#6d4fd6}
 [data-estilo=noche] .q1{color:#4be38f}[data-estilo=noche] .q2{color:#45d4ff}[data-estilo=noche] .q3{color:#ff8a3d}[data-estilo=noche] .q4{color:#b07bff}
 /* Pantallas anchas (tablet acostada, computadora): la cancha a la izquierda y lo demás a la derecha */
-@media(min-width:820px) and (orientation:landscape){
+@media(min-width:600px) and (orientation:landscape){
 .hm{max-width:1240px;display:grid;grid-template-columns:minmax(0,1fr) minmax(360px,440px);grid-template-rows:auto auto 1fr;column-gap:24px;min-height:100%;box-sizing:border-box}
 .hmHd{grid-column:1/-1}.hmL{grid-column:1;grid-row:2/4;display:flex;flex-direction:column}.hmR{grid-column:2;grid-row:2/4;display:flex;flex-direction:column;padding-top:12px}
 .hmL .hmSt{display:none}.hmR .hmSt{display:flex}
@@ -120,10 +120,24 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .hmSeg,#home .hmGo{max-width:460px}#home .hmSeg button{height:48px;font-size:17px}#home .hmGo{height:64px;font-size:22px}
 .hmTk{margin-top:0}.hmRe{flex:1 0 auto}
 }
-@media(min-width:820px) and (orientation:landscape) and (max-height:560px){.hmHero{min-height:0}.hmHero .rk{width:120px}.hmHero .bl{right:calc(7% + 150px)}}
 .hmR .hmSt{display:none}
-@media(min-width:820px) and (orientation:landscape){.hmR .hmSt{display:flex}}
+@media(min-width:600px) and (orientation:landscape){.hmR .hmSt{display:flex}}
 @media(min-width:600px) and (orientation:portrait){.hmGr h1{font-size:44px}.hmHero{padding:32px 28px 28px}.hmHero h2{font-size:56px}.hmHero{min-height:480px}.hmHero .rk{width:150px;right:44px;top:26px}.hmHero .bl{right:230px;top:60px}.hmHero p{max-width:none}}
+/* Teléfono acostado: todo entra a la vista, la cancha queda fija a la izquierda y lo demás a la derecha */
+@media(min-width:600px) and (orientation:landscape) and (max-height:560px){
+.hm{grid-template-columns:minmax(0,1fr) minmax(340px,400px);grid-template-rows:auto 1fr;column-gap:16px;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+.hmHd{min-height:44px}.hmGr{display:none}
+.hmL{grid-row:2/3;align-self:start;position:sticky;top:8px;height:calc(100dvh - 72px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));min-height:250px}
+.hmR{grid-row:2/3;padding-top:0}
+.hmHero{min-height:0;padding:16px 20px 16px;border-radius:22px}
+.hmHero h2{font-size:34px}.hmHero h2 br{display:none}.hmHero p{display:none}
+.hmSeg{margin-top:12px}#home .hmSeg button{height:38px;font-size:15px}#home .hmGo{height:50px;font-size:19px}
+.hmHero .rk{width:84px;right:22px;top:10px}.hmHero .bl{right:142px;top:54px}
+.hmR .hmSt{min-height:0;padding:8px 12px;margin-bottom:10px;flex-wrap:nowrap}.hmR .hmStX{width:auto}.hmR .hmStX>span{flex:none}.hmStMx,.hmStC{display:none!important}
+.hmTk .l{padding:10px 12px 10px 14px}.hmRow{margin-top:6px}.hmTk .r .hc{width:54px;height:54px}#home .hmTk .r{gap:4px;padding:8px}
+.hmQ{margin-top:10px;gap:6px}.hmQ .qi{height:46px;border-radius:16px;margin-bottom:4px}#home .hmQ button{font-size:12px}
+.hmRe{margin-top:10px;padding:10px 14px 4px}#home .hmRr{min-height:50px;padding:6px 0}.hmRx{padding:10px 16px}
+}
 /* Teléfono: el ticket del partido a medias deja más lugar a los nombres */
 @media(max-width:599px){.hmStMx,.hmStC{display:none!important}.hmTk{grid-template-columns:1fr 84px}.hmTk:before,.hmTk:after{right:76px}#home .hmTk .r{padding:10px 4px}.hmTk .r .hc{width:56px;height:56px}.hmRow .nm{font-size:14px}.hmTk .l{padding:14px 10px 14px 14px}.hmRow{gap:6px}.hmSc{gap:6px;padding-left:4px}.hmSc .pt{min-width:32px}}
 @media(max-width:420px){.hmSv{display:none!important}}
@@ -180,7 +194,7 @@ function draw(){
   const re=L.length?`<div class="hmRe"><h3>ÚLTIMOS PARTIDOS<button data-a="hist">Historial ›</button></h3>${L.map(r=>{const y=J()&&J().yo(r),t=y?y[0]:null,g=t!=null?r.win===t:null;
     return`<button class="hmRr" data-a="ver" data-id="${esc(r.id)}">${pareja(r.cfg,t==null?r.win:1-t)}<span><b>${t==null?esc(r.cfg.names[0])+' vs '+esc(r.cfg.names[1]):'vs '+esc(r.cfg.names[1-t])}</b><small>${esc(cuando(r.t0))}</small></span><span class="s ${g===true?'w':g===false?'p':''}">${(r.sets||[]).map(x=>{const v=x.sup?x.t:x.g,o=t==null?r.win:t;return`${v[o]}-${v[1-o]}`}).join(' ')}${g!=null?`<small>${g?'GANADO':'PERDIDO'}</small>`:''}</span></button>`}).join('')}${L.length<3?`<div class="hmRx">${ball(28)}<span>Cada partido que termines se suma acá, con tu racha y tus números.</span></div>`:''}</div>`:'';
   const hero=`<div class="hmHero"><svg class="ln" viewBox="0 0 200 400" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="#fff" stroke-opacity=".07" stroke-width="1.5"><rect x="10" y="10" width="180" height="380"/><path d="M10 200h180M10 71h180M10 329h180M100 71v258"/></g></svg><div class="rk">${racket()}</div><div class="bl">${ball(44)}</div>
-    <div class="hmK">NUEVO PARTIDO</div><h2>A LA<br>CANCHA</h2><p>Elegí quién juega y el marcador hace el resto.</p>
+    <div class="hmK">NUEVO PARTIDO</div><h2>A LA<br> CANCHA</h2><p>Elegí quién juega y el marcador hace el resto.</p>
     <div class="hmSeg" role="radiogroup" aria-label="Cómo se anota"><button role="radio" data-a="det0" class="${det?'':'on'}" aria-checked="${!det}">${IC.bolt}Rápido</button><button role="radio" data-a="det1" class="${det?'on':''}" aria-checked="${det}">${IC.pen}Con anotador</button></div>
     <button class="hmGo" data-a="nuevo"><span id="hmGoT">ELEGIR JUGADORES</span><i>${IC.chev}</i></button></div>`;
   $('home').innerHTML=`<div class="hm"><div class="hmHd"><div class="hmWm">${ball(18)}MARCADOR</div><button class="hmMe" data-a="perfil">${p?`<span class="ava sm">${J().ava(p)}</span><b>${esc(p.name)}</b>`:'<b style="padding-left:10px">Crear perfil</b>'}</button></div>
