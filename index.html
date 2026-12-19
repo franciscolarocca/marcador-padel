@@ -94,6 +94,8 @@ h1{font:800 30px/1.05 "Barlow Condensed",sans-serif;letter-spacing:-.01em;margin
 .done h2{font:800 40px/1.05 "Barlow Condensed";margin:0;color:var(--ball)}
 .done p{margin:0;font:700 24px/1.2 "Barlow Condensed"}
 .bar{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
+#endm{display:flex;align-items:center;justify-content:center;gap:6px}
+@media(orientation:portrait){.bar:has(#endm){grid-template-columns:52px repeat(4,minmax(0,1fr)) 52px}#endm span{display:none}}
 .bar button.b{font-size:15px;padding:0 6px;line-height:1.1}
 .court.spin{animation:spin .45s ease-out}
 @keyframes spin{from{transform:rotate(180deg)}to{transform:none}}
@@ -107,6 +109,7 @@ h1{font:800 30px/1.05 "Barlow Condensed",sans-serif;letter-spacing:-.01em;margin
 .status{display:flex;align-items:center;gap:8px}.status>span{flex:1;min-width:0}
 .clk{font:600 14px/1 "Barlow Condensed",sans-serif;color:#c2cbd8;letter-spacing:.04em;font-variant-numeric:tabular-nums;display:inline-flex;align-items:center;gap:6px;cursor:default}
 .clk.on::before{content:'';width:.5em;height:.5em;border-radius:50%;background:#e5484d;animation:recdot 1s steps(2,jump-none) infinite}
+.clk.pz::before{content:'';width:.45em;height:.55em;box-sizing:border-box;border-left:.16em solid currentColor;border-right:.16em solid currentColor}
 @keyframes recdot{50%{opacity:.25}}
 .clkGo{font:700 14px/1 "Barlow Condensed",sans-serif;letter-spacing:.03em;color:#13240a;background:var(--ball);border:0;border-radius:999px;padding:6px 12px;cursor:pointer;flex:none;white-space:nowrap}
 .clkGo:active{transform:scale(.96)}
@@ -268,6 +271,7 @@ header,.note{display:none}
     <button class="b" id="swap">Saque</button>
     <button class="b" id="flip">Cambiar lado</button>
     <button class="b" id="open">Ajustes</button>
+    <button class="b" id="endm" aria-label="Terminar partido" title="Terminar partido"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 21V4M6 4h11l-2.5 4L17 12H6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Terminar</span></button>
   </div>
 </div>
 
@@ -432,6 +436,8 @@ function point(i){
   const e={w:i,s:S.srv,k:(S.ps||[0,0])[S.srv],o:[lvl(0),lvl(1)],d:!S.tb&&S.p[0]===3&&S.p[1]===3&&dec()?1:0,tb:S.tb||0,n:S.sets.length,g:S.g.slice(),p:S.p.slice(),t:Date.now()};
   // Con anotador: f = 0 primer saque adentro, 1 segundo saque, 2 doble falta.
   if(S.cfg.det){e.a=1;e.f=dobleF?2:S.flt?1:0}dobleF=false;
+  // z: tiempo en pausa (reloj parado) desde el punto anterior; no cuenta en las duraciones.
+  {const zz=(S.pz||0)-(S.pzp||0);if(zz>0)e.z=zz;S.pzp=S.pz||0}
   H.push(JSON.stringify(S));S.ex=false;S.chg=false;S.flt=0;if(!S.t0)S.t0=Date.now();
   LOG.length=Math.min(LOG.length,S.nl||0);LOG.push(e);S.nl=LOG.length;
   const pv={g:S.g[0]+S.g[1],s:S.sets.length};
@@ -564,16 +570,28 @@ function setStatus(lbl){
   return cl+'Set '+k+(k===S.cfg.best&&S.cfg.dec==='largo'?' · sin tie-break':'');
 }
 function clockTxt(){
-  const sec=Math.max(0,Math.floor(((S.win!==null&&S.t1?S.t1:Date.now())-S.t0)/1000)),z=n=>String(n).padStart(2,'0');
+  const sec=Math.max(0,Math.floor(((S.win!==null&&S.t1?S.t1:(S.pa||Date.now()))-S.t0-(S.pz||0))/1000)),z=n=>String(n).padStart(2,'0');
   return Math.floor(sec/3600)+':'+z(Math.floor(sec/60)%60)+':'+z(sec%60);
 }
-function tick(){const e=document.getElementById('clk');if(e&&S.t0){if(S.win!==null&&!S.t1)S.t1=Date.now();if(S.win===null)S.t1=0;e.textContent=clockTxt()}}
+function tick(){const e=document.getElementById('clk');if(e&&S.t0){if(S.win!==null&&!S.t1)S.t1=Date.now();if(S.win===null)S.t1=0;e.textContent=clockTxt();e.classList.toggle('on',S.win===null&&!S.pa);e.classList.toggle('pz',S.win===null&&!!S.pa)}}
 setInterval(tick,1000);
+// Pausa del reloj: corre solo con la cancha a la vista. Se para al ir al inicio o al salir de la app,
+// y sigue al volver. S.pa = desde cuándo está parado, S.pz = total parado (se descuenta del reloj y de las duraciones).
+function clkSync(){
+  if(!S)return;
+  const h=document.getElementById('home'),run=document.visibilityState==='visible'&&!(h&&!h.hidden);
+  if(!S.t0||S.win!==null){if(S.pa){S.pa=0;save()}return}
+  if(!run&&!S.pa){S.pa=Date.now();save()}
+  else if(run&&S.pa){S.pz=(S.pz||0)+Math.max(0,Date.now()-S.pa);S.pa=0;save()}
+  tick();
+}
+document.addEventListener('visibilitychange',clkSync);
+const clk0=()=>{S.t0=Date.now();S.t1=0;S.pz=0;S.pzp=0;S.pa=0};
 // Reloj: se inicia con el botón (o solo, con el primer punto). Antes del primer punto, tocarlo lo vuelve a 0:00:00.
 document.addEventListener('click',e=>{
   const go=e.target.closest('#clkGo'),c=e.target.closest('#clk');
-  if(go){S.t0=Date.now();S.t1=0;render();save();toast('Reloj en marcha')}
-  else if(c&&!H.length&&S.win===null){S.t0=Date.now();tick();save();toast('Reloj desde cero')}
+  if(go){clk0();render();save();toast('Reloj en marcha')}
+  else if(c&&!H.length&&S.win===null){clk0();tick();save();toast('Reloj desde cero')}
 });
 // Tema del teléfono: la app de Android lo informa (Android.isDark); en el navegador se usa prefers-color-scheme.
 const OSC=matchMedia('(prefers-color-scheme: dark)');
@@ -602,7 +620,7 @@ function render(){
   $('board').innerHTML=[0,1].map(i=>`<div class="row" style="--pc:var(--c${i})">
     <div class="name"><i class="srv ${S.srv===i&&S.win===null?'on':''}"></i><span>${esc(n[i])}</span></div>
     <div class="pts">${S.win!==null?'':L[i]}</div>
-    <div class="sets">${S.sets.map(s=>`<span class="set ${s.w===i?'w':''}">${s.sup?s.t[i]:s.g[i]}${s.t&&!s.sup&&s.w!==i?`<sup>${s.t[i]}</sup>`:''}</span>`).join('')}${S.win===null&&(!S.tb||S.tb==='tb7')?`<span class="set cur">${S.g[i]}</span>`:''}</div></div>`).join('')+`<div class="status"><span>${SK.map((x,t)=>x?`<b class="stk k-${x.k}">${esc(stakeTxt(x))}</b>`:'').join('')}${esc(setStatus(L[2]))}</span>${S.t0?`<b class="clk${S.win===null?' on':''}" id="clk"${!H.length&&S.win===null?' role="button" title="Tocar para volver a cero"':''}></b>`:'<button class="clkGo" id="clkGo">▶ Iniciar reloj</button>'}</div>`;tick();
+    <div class="sets">${S.sets.map(s=>`<span class="set ${s.w===i?'w':''}">${s.sup?s.t[i]:s.g[i]}${s.t&&!s.sup&&s.w!==i?`<sup>${s.t[i]}</sup>`:''}</span>`).join('')}${(S.win===null||S.ret&&S.g[0]+S.g[1])&&(!S.tb||S.tb==='tb7')?`<span class="set cur">${S.g[i]}</span>`:''}</div></div>`).join('')+`<div class="status"><span>${SK.map((x,t)=>x?`<b class="stk k-${x.k}">${esc(stakeTxt(x))}</b>`:'').join('')}${esc(setStatus(L[2]))}</span>${S.t0?`<b class="clk${S.win===null?' on':''}" id="clk"${!H.length&&S.win===null?' role="button" title="Tocar para volver a cero"':''}></b>`:'<button class="clkGo" id="clkGo">▶ Iniciar reloj</button>'}</div>`;tick();
   const si=srvInfo();
   [0,1].forEach(k=>{const i=ORD()[k];$('p'+k).textContent=S.win!==null?'':L[i];$('n'+k).textContent=n[i];$('h'+k).style.setProperty('--pc',`var(--c${i})`);
     const q=$('q'+k),x=SK[i];q.hidden=!x;if(x){q.className='pp k-'+x.k;q.textContent=stakeTxt(x)}
@@ -611,9 +629,9 @@ function render(){
   $('undo').disabled=$('dUndo').disabled=!H.length;
   const d=$('done');d.hidden=S.win===null;
   if(S.win!==null){
-    $('dw').textContent='Ganan '+n[S.win];
+    $('dw').textContent='Ganan '+n[S.win]+(S.ret?' · por abandono':'');
     const[A,B]=[0,1];
-    $('ds').textContent=S.sets.map(s=>s.sup?`${s.t[A]}-${s.t[B]}`:`${s.g[A]}-${s.g[B]}`).join('  ');
+    $('ds').textContent=S.sets.map(s=>s.sup?`${s.t[A]}-${s.t[B]}`:`${s.g[A]}-${s.g[B]}`).concat(S.ret&&(S.g[0]+S.g[1])?[`${S.g[A]}-${S.g[B]}`]:[]).join('  ');
   }
 }
 function fx(i,e){
@@ -625,7 +643,7 @@ function fx(i,e){
 }
 [0,1].forEach(k=>$('h'+k).addEventListener('click',e=>{fx(k,e);point(ORD()[k])}));
 const autoLado=()=>S.cfg.lado==='auto'||S.cfg.lado==='set';
-const undo=()=>{if(!H.length)return;const f=!!S.flip,id=S.id;S=JSON.parse(H.pop());if(!S.id)S.id=id;if(!autoLado())S.flip=f;norm();render();save();ctrlSync();if(window.Stats)Stats.sync()};
+const undo=()=>{if(!H.length)return;const f=!!S.flip,id=S.id,pz=S.pz||0,pa=S.pa||0,t0=S.t0;S=JSON.parse(H.pop());if(!S.id)S.id=id;if(S.t0===t0){S.pz=pz;S.pa=pa}if((S.pzp||0)>pz)S.pzp=pz;if(!autoLado())S.flip=f;norm();render();save();ctrlSync();if(window.Stats)Stats.sync()};
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),1300)}
 const hasRemote=()=>!!(window.Android&&typeof Android.remote==='function');
 function ctrlSync(){if(hasRemote())try{Android.remote(S.cfg.ctrl||'off')}catch(e){}}
@@ -839,10 +857,47 @@ function apkNuevo(){
   let prev=null;try{prev=localStorage.getItem('marcador-apk');localStorage.setItem('marcador-apk',v)}catch(e){}
   return prev!==null&&prev!==v;
 }
-const start=d=>{load(d);if(S.ex||apkNuevo()){S=fresh(S.cfg);H=[];LOG=[];save()}norm();ctrlSync();if(window.Android)Android.keep(S.cfg.awake!==false);if(S.cfg.sport==='tenis')S.cfg.adv='star';if(!S.cfg.adv)S.cfg.adv='star';S.cfg.sport='padel';render();if(S.cfg.awake!==false&&'wakeLock' in navigator)natLock()};
+const start=d=>{load(d);if(S.ex||apkNuevo()){S=fresh(S.cfg);H=[];LOG=[];save()}norm();ctrlSync();if(window.Android)Android.keep(S.cfg.awake!==false);if(S.cfg.sport==='tenis')S.cfg.adv='star';if(!S.cfg.adv)S.cfg.adv='star';S.cfg.sport='padel';render();setTimeout(clkSync,0);if(S.cfg.awake!==false&&'wakeLock' in navigator)natLock()};
 // Lo que usa el bloque de estadísticas (más abajo).
 $('flt').onclick=e=>{e.stopPropagation();falta()};
-window.MP={get S(){return S},get L(){return LOG.slice(0,S.nl||0)},pName,toast,save,render,newMatch,
+// Seguir un partido sin terminar del historial (por ejemplo, suspendido por lluvia): se rearma jugando de nuevo
+// sus puntos con las mismas reglas, así quedan bien el saque, los lados y se puede deshacer. El reloj sigue desde donde quedó.
+function resume(r){
+  if(!r||r.win!=null||r.fin)return false;
+  if(S.id===r.id)return true;
+  if(window.Stats)Stats.archive();
+  const c=JSON.parse(JSON.stringify(S.cfg)),rc=JSON.parse(JSON.stringify(r.cfg||{}));
+  ['names','players','pids','col','adv','best','mini','dec'].forEach(k=>{if(rc[k]!==undefined)c[k]=rc[k]});
+  const L=JSON.parse(JSON.stringify(r.log||[]));
+  S=fresh(c);S.id=r.id;S.t0=r.t0||(L[0]&&L[0].t)||Date.now();H=[];norm();
+  L.forEach((e,i)=>{
+    S.nl=i;H.push(JSON.stringify(S));S.chg=false;S.flt=0;
+    S.srv=e.s;S.ps[e.s]=e.k||0;
+    const ns=S.sets.length;score(e.w);
+    if(S.cfg.lado==='set')S.chg=S.win===null&&S.sets.length>ns;
+    if(S.chg&&autoLado()&&S.win===null)S.flip=!S.flip;
+  });
+  // Si el registro no coincide con el marcador guardado, manda el marcador guardado.
+  const same=JSON.stringify([S.sets,S.g,S.p,S.tb||null])===JSON.stringify([r.sets,r.g,r.p,r.tb||null]);
+  if(!same){S.sets=JSON.parse(JSON.stringify(r.sets||[]));S.g=(r.g||[0,0]).slice();S.p=(r.p||[0,0]).slice();S.tb=r.tb||null;S.win=null}
+  LOG=L;S.nl=L.length;S.ex=false;S.t1=0;S.pz=r.pz||0;S.pzp=S.pz;S.pa=r.t1||(L.length?L[L.length-1].t:Date.now());
+  ['sheet','stSheet','hiSheet','shSheet'].forEach(k=>{const x=$(k);if(x)x.hidden=true});
+  if(window.Inicio)Inicio.hide();
+  render();save();ctrlSync();clkSync();if(window.Stats)Stats.sync();
+  toast('Partido retomado · '+S.cfg.names[0]+' vs '+S.cfg.names[1]);
+  return true;
+}
+// Terminar el partido en cualquier momento: 'pausa' (suspendido, se sigue desde el historial), 'fin' (queda así, sin ganador)
+// o 'win' (se le da el partido a la pareja t, por abandono; se puede deshacer).
+function endMatch(k,t){
+  if(S.win!==null)return;
+  if(k==='win'){H.push(JSON.stringify(S));S.win=t;S.ret=1;S.t1=Date.now();S.chg=false;S.pa=0;S.ex=false;render();save();if(window.Stats)Stats.sync();return}
+  if(k==='fin')S.fin=1;
+  if(window.Stats)Stats.archive();
+  S=fresh(JSON.parse(JSON.stringify(S.cfg)));H=[];LOG=[];render();save();if(window.Stats)Stats.sync();
+  if(window.Inicio)Inicio.show();
+}
+window.MP={get S(){return S},endMatch,get L(){return LOG.slice(0,S.nl||0)},pName,toast,save,render,newMatch,resume,clkSync,
   // Jugadores elegidos desde amigos o carnet (QR): nombre y, si tiene perfil, su id.
   setSlots(pl,ids){S.cfg.players=pl.map(p=>p.map(v=>String(v||'').trim().slice(0,18)));S.cfg.pids=ids.map(p=>p.map(v=>v||null));norm();render();save();if(!$('sheet').hidden)syncSheet()},
   note:x=>{const e=LOG[(S.nl||0)-1];if(!e)return null;e.x=e.x===x?undefined:x;save();return e.x||null}};
@@ -895,6 +950,10 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 .pt td:first-child{white-space:normal}.pt td small{color:var(--mute);font-size:12px}
 .pt td .dot{margin-right:7px;vertical-align:0}
 .hl{display:grid;gap:8px}
+.hiw.sg{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:stretch}
+.hiSeg{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:0!important;padding:0 14px!important;border-radius:14px!important;font-weight:700!important;font-size:14px!important}
+.hd em.vv{color:var(--ball)}.hd em.fn{color:var(--mute)}
+button.b.wide{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;border-radius:999px}
 .hit{all:unset;cursor:pointer;display:grid;gap:5px;background:var(--card);border:1px solid var(--edge);border-radius:14px;padding:12px 14px}
 .hit:active{background:var(--edge)}
 .hit:focus-visible{outline:2px solid var(--ball)}
@@ -916,7 +975,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 .flt.f2{background:#ff3b5c;color:#fff}
 .flt:active{transform:translateY(-50%) scale(.95)}
 @media(orientation:landscape){.flt{right:auto;left:50%;top:18px;bottom:auto;transform:translateX(-50%)}.flt:active{transform:translateX(-50%) scale(.95)}}
-#nmSheet>div{max-width:560px}
+#nmSheet>div,#enSheet>div{max-width:560px}
 .nmo{display:grid;gap:10px}
 .nmo button{all:unset;cursor:pointer;display:grid;gap:4px;padding:16px 18px;border-radius:16px;background:var(--chip,rgba(255,255,255,.08));border:2px solid transparent;position:relative}
 .nmo button b{font:800 22px/1.1 "Barlow Condensed",sans-serif}.nmo button small{font-size:14px;color:var(--mute);line-height:1.35}
@@ -1037,8 +1096,13 @@ function recNow(){
   const S=M().S,c=S.cfg,L=M().L,last=L.length?L[L.length-1].t:null;
   return{id:S.id,t0:S.t0||(L[0]&&L[0].t)||Date.now(),t1:S.win!==null?(S.t1||last||Date.now()):last,
     cfg:{names:c.names.slice(),players:c.players.map(p=>p.slice()),pids:(c.pids||[[null,null],[null,null]]).map(p=>p.slice()),col:c.col?c.col.slice():null,adv:c.adv,best:c.best,mini:!!c.mini,dec:c.dec},
-    sets:JSON.parse(JSON.stringify(S.sets)),g:S.g.slice(),p:S.p.slice(),tb:S.tb||null,win:S.win,log:JSON.parse(JSON.stringify(L))};
+    sets:JSON.parse(JSON.stringify(S.sets)),g:S.g.slice(),p:S.p.slice(),tb:S.tb||null,win:S.win,log:JSON.parse(JSON.stringify(L)),pz:S.win!==null?(S.pz||0):(S.pzp||0),...(S.ret&&S.win!==null?{ret:1}:{}),...(S.fin?{fin:1}:{})};
 }
+// Tiempos sin las pausas (reloj parado o partido suspendido): cada punto se corre hacia atrás lo que estuvo en pausa antes.
+// Las duraciones de sets, juegos y entre puntos se calculan sobre esto. pz0 guarda cuánto hubo en pausa.
+function vr(r){if(!r||(!r.pz&&!(r.log||[]).some(e=>e.z)))return r;let c=0;
+  return{...r,log:(r.log||[]).map(e=>{c+=e.z||0;return c?{...e,t:e.t-c}:e}),t1:r.t1?r.t1-(r.pz||c):r.t1,pz:0,pz0:r.pz||c}}
+const durR=r=>r.t1&&r.t0?r.t1-r.t0-(r.pz||0):0;
 // Partido terminado: queda guardado (si se deshace el último punto, sale del historial hasta que termine de nuevo).
 function sync(){
   hideQ();
@@ -1091,7 +1155,7 @@ function calc(r,only){
       gr=gr[0]===w?[w,gr[1]+1]:[w,1];s.gs[w]=Math.max(s.gs[w],gr[1]);
     }
   });
-  if(L.length)s.dur=only==null?(r.t1&&r.t0?r.t1-r.t0:L[L.length-1].t-L[0].t):((setDurs(r).find(x=>x.n===only)||{}).ms||0);
+  if(L.length)s.dur=only==null?(r.t1&&r.t0?durR(r):L[L.length-1].t-L[0].t):((setDurs(r).find(x=>x.n===only)||{}).ms||0);
   return s;
 }
 const decLbl=r=>r.cfg.adv==='oro'?'Puntos de oro':r.cfg.adv==='star'?'Star points':'Puntos decisivos';
@@ -1120,11 +1184,11 @@ function rows(s,r){
 const durTxt=ms=>{if(ms>0&&ms<30000)return'menos de 1 min';const m=Math.round((ms||0)/60000);return m<60?m+' min':Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')+' min'};
 const fecha=t=>{const d=new Date(t);return d.toLocaleDateString('es-AR',{weekday:'short',day:'numeric',month:'short',year:d.getFullYear()!==new Date().getFullYear()?'numeric':undefined})+' · '+d.toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'})};
 const setV=(s,t)=>s.sup?s.t[t]:s.g[t];
-const scoreTxt=(r,sep)=>r.sets.map(s=>s.sup?`${s.t[0]}-${s.t[1]}`:`${s.g[0]}-${s.g[1]}`+(s.t&&!s.sup?`(${Math.min(s.t[0],s.t[1])})`:'')).concat(r.win==null&&(r.g[0]+r.g[1]||r.tb)?[(r.tb&&r.tb!=='tb7'?`${r.p[0]}-${r.p[1]}`:`${r.g[0]}-${r.g[1]}`)]:[]).join(sep||'  ');
+const scoreTxt=(r,sep)=>r.sets.map(s=>s.sup?`${s.t[0]}-${s.t[1]}`:`${s.g[0]}-${s.g[1]}`+(s.t&&!s.sup?`(${Math.min(s.t[0],s.t[1])})`:'')).concat((r.win==null||r.ret)&&(r.g[0]+r.g[1]||r.tb)?[(r.tb&&r.tb!=='tb7'?`${r.p[0]}-${r.p[1]}`:`${r.g[0]}-${r.g[1]}`)]:[]).join(sep||'  ');
 const rulesTxt=r=>{const c=r.cfg,u=c.best===5?'quinto':'tercer';return`Al mejor de ${c.best===5?5:3}${c.mini?' · mini sets':''} · ${c.adv==='oro'?'punto de oro':c.adv==='star'?'star point':'ventajas sin límite'} · ${u} set: ${({set:'normal',largo:'sin tie-break',tbd:'tie-break a 7',super:'súper tie-break'})[c.dec]||'normal'}`};
 
 // ---------- Hojas (pantalla completa) ----------
-const IC={back:'<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+const IC={play:'<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" fill="currentColor"/></svg>',back:'<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   copy:'<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 5.5V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
   pdf:'<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 2.5h8l4.5 4.5v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-17.5a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M14 2.5V7h4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><text x="12" y="17.5" text-anchor="middle" font-size="6.5" font-weight="800" font-family="Barlow,sans-serif" fill="currentColor">PDF</text></svg>'};
 document.body.insertAdjacentHTML('beforeend',`
@@ -1198,7 +1262,7 @@ const horaTxt=t=>new Date(t).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'
 function tabDur(r){
   const card=(t,h,x)=>h.trim()?`<section class="grp"><h3>${t}${x?`<span>${x}</span>`:''}</h3><div class="card sc">${h}</div></section>`:'';
   const all=r.log||[],L=all.filter(e=>curSet==null||e.n===curSet);if(!L.length)return'';
-  const SD=setDurs(r),tot=curSet==null?(r.t1&&r.t0?r.t1-r.t0:all[all.length-1].t-Math.min(r.t0||all[0].t,all[0].t)):((SD.find(x=>x.n===curSet)||{}).ms||0);
+  const SD=setDurs(r),tot=curSet==null?(r.t1&&r.t0?durR(r):all[all.length-1].t-Math.min(r.t0||all[0].t,all[0].t)):((SD.find(x=>x.n===curSet)||{}).ms||0);
   // Juegos: desde el último punto del juego anterior hasta su último punto. Entre puntos: dentro del mismo juego, o al cambiar de juego (incluye el cambio de lado).
   const G=[],dP=[],dG=[];let prev=Math.min(r.t0||all[0].t,all[0].t),pk=null;
   all.forEach(e=>{const key=e.n+'|'+(e.g[0]+e.g[1])+'|'+(e.tb||''),gap=e.t-prev,mine=curSet==null||e.n===curSet;
@@ -1207,7 +1271,7 @@ function tabDur(r){
     prev=e.t});
   const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0,big=(v,l,sub)=>`<div class="dk"><b>${v}</b><span>${l}</span>${sub?`<small>${sub}</small>`:''}</div>`;
   const pl=e=>`Set ${e.n+1}, ${e.tb?'tie-break':`${e.g[0]}-${e.g[1]}`}`;
-  let h=`<div class="card dh"><div class="dk big"><b>${durTxt(tot)}</b><span>${curSet==null?'Duración del partido':'Duración del set '+(curSet+1)}</span>${curSet==null&&r.t0?`<small>${horaTxt(Math.min(r.t0,all[0].t))} a ${horaTxt(r.t1||all[all.length-1].t)}</small>`:''}</div>
+  let h=`<div class="card dh"><div class="dk big"><b>${durTxt(tot)}</b><span>${curSet==null?'Duración del partido':'Duración del set '+(curSet+1)}</span>${curSet==null&&r.t0&&!r.pz0?`<small>${horaTxt(Math.min(r.t0,all[0].t))} a ${horaTxt(r.t1||all[all.length-1].t)}</small>`:''}</div>
     <div class="dg">${big(L.length,'puntos')}${big(G.length,'juegos')}${big(G.length?durTxt(avg(G.map(g=>g.t1-g.t0))):'–','por juego')}${big(L.length?segTxt(tot/L.length):'–','por punto')}</div></div>`;
   if(SD.length){const mx=Math.max(...SD.map(x=>x.ms))||1;
     h+=card('Duración de cada set',SD.map(x=>{const st=r.sets[x.n],sc=st?`${setV(st,0)}-${setV(st,1)}`:r.tb&&r.tb!=='tb7'?`${r.p[0]}-${r.p[1]}`:`${r.g[0]}-${r.g[1]}`;
@@ -1268,20 +1332,21 @@ function tabPap(r){
 }
 function drawStats(){
   const r=cur,s=calc(r,curSet),n=r.cfg.names,isLive=!fromHist&&r.win==null,usados=[...new Set((r.log||[]).map(e=>e.n))];
-  const cur1=r.win==null&&(r.g[0]+r.g[1]||!r.sets.length||r.tb);
+  const cur1=(r.win==null||r.ret)&&(r.g[0]+r.g[1]||!r.sets.length||r.tb);
   let h=`<div class="card sum2"><div class="snm">${[0,1].map(t=>`<div class="sn t${t} ${r.win===t?'w':''}">${esc(n[t])}${r.win===t?' <span aria-label="ganador">🏆</span>':''}</div>`).join('')}
-    <p class="meta">${fecha(r.t0)}${s.dur||r.t1?' · '+durTxt(calc(r).dur):''} · ${r.win!=null?'terminado':isLive?'en juego':'sin terminar'}<br>${esc(rulesTxt(r))}</p></div>
+    <p class="meta">${fecha(r.t0)}${s.dur||r.t1?' · '+durTxt(calc(r).dur):''} · ${r.win!=null?(r.ret?'terminado por abandono':'terminado'):r.fin?'finalizado sin ganador':isLive?'en juego':'sin terminar'}<br>${esc(rulesTxt(r))}</p></div>
     <div class="sbx">${[0,1].map(t=>`<div>${r.sets.map(x=>`<b class="${x.w===t?'w':''}">${setV(x,t)}</b>`).join('')}${cur1?`<b class="cur">${r.tb&&r.tb!=='tb7'?r.p[t]:r.g[t]}</b>`:''}</div>`).join('')}</div></div>`;
   h+=`<div class="tabs" id="stTabs">${[['res','Resumen'],['evo','Evolución'],['jug','Jugadores'],['pap','Punto a punto'],['dur','Duración']].map(([k,l])=>`<button data-t="${k}" class="${curTab===k?'on':''}">${l}</button>`).join('')}</div>`;
   if(usados.length>1)h+=`<div class="tabs sm" id="stSeg"><button data-v="" class="${curSet==null?'on':''}">Partido</button>${usados.slice(0,5).map(k=>`<button data-v="${k}" class="${curSet===k?'on':''}">Set ${k+1}</button>`).join('')}</div>`;
   if(!s.n)h+=`<p class="hint">Todavía no hay puntos anotados. Las estadísticas se arman solas a medida que se juega.</p>`;
   else h+=curTab==='evo'?tabEvo(r,s):curTab==='jug'?tabJug(r,s):curTab==='pap'?tabPap(r):curTab==='dur'?tabDur(r):tabRes(r,s);
+  if(fromHist&&r.win==null&&!r.fin){const v=M().S&&M().S.id===r.id;h+=`<section class="grp"><div class="card"><button class="b y wide" id="stSeguir">${IC.play} ${v?'Volver a este partido':'Seguir este partido'}</button><p class="hint">${v?'Es el partido que está en juego ahora.':'Vuelve a la cancha con el marcador, el saque y los jugadores donde quedaron. El reloj sigue desde donde se paró.'+(M().S&&M().S.win===null&&M().L.length?' El partido de ahora queda guardado como sin terminar.':'')}</p></div></section>`}
   if(fromHist)h+=`<section class="grp end"><button class="b danger" id="stDel">Borrar este partido</button></section>`;
   $('stBody').innerHTML=h;
   const on=$('stTabs')&&$('stTabs').querySelector('.on');if(on){const T=$('stTabs');T.scrollLeft=Math.max(0,on.offsetLeft+on.offsetWidth-T.clientWidth+16)*(on.offsetLeft+on.offsetWidth>T.clientWidth?1:0)}
 }
 const paint=(el,c)=>{['#ff8a3d','#45d4ff'].forEach((d,t)=>el.style.setProperty('--c'+t,(c.col&&c.col[t])||d))};
-function openStats(rec,fromH,back){backTo=back||null;cur=rec;paint($('stSheet'),rec.cfg);paint($('hiSheet'),{});curSet=null;curTab='res';verTodo=false;fromHist=!!fromH;drawStats();show('stSheet');$('stBody').scrollTop=0}
+function openStats(rec,fromH,back){backTo=back||null;cur=vr(rec);paint($('stSheet'),rec.cfg);paint($('hiSheet'),{});curSet=null;curTab='res';verTodo=false;fromHist=!!fromH;drawStats();show('stSheet');$('stBody').scrollTop=0}
 const openLive=()=>openStats(recNow(),false);
 function drawHist(){
   const a=hist();
@@ -1291,7 +1356,9 @@ function drawHist(){
   const done=a.filter(r=>r.win!=null),agg={};
   done.forEach(r=>{const c=calc(r);[0,1].forEach(t=>[0,1].forEach(k=>{const v=((r.cfg.players[t]||[])[k]||'').trim();if(!v)return;const o=agg[v.toLowerCase()]||(agg[v.toLowerCase()]={v,pj:0,pg:0,pt:0,pa:0});o.pj++;if(r.win===t)o.pg++;o.pt+=c.pts[t];o.pa+=c.n}))});
   const rk=Object.values(agg).sort((x,y)=>y.pg-x.pg||pct(y.pg,y.pj)-pct(x.pg,x.pj)||y.pj-x.pj);
-  $('hiBody').innerHTML=`<section class="grp"><h3>Partidos (${a.length})</h3><div class="hl">${a.map((r,i)=>`<button class="hit" data-i="${i}"><span class="hd">${fecha(r.t0)}${r.t1?' · '+durTxt(r.t1-r.t0):''}${r.win==null?'<em>Sin terminar</em>':''}${r.imp?'<em class="rc">Recibido</em>':''}</span>${[0,1].map(t=>`<span class="hr ${r.win===t?'w':''}"><i class="dot t${t}"></i><span>${esc(r.cfg.names[t])}</span>${r.sets.map(x=>`<b>${setV(x,t)}</b>`).join('')}${r.win==null&&(r.g[0]+r.g[1])?`<b>${r.g[t]}</b>`:''}</span>`).join('')}</button>`).join('')}</div></section>
+  const S0=M().S,liveId=S0&&S0.win===null&&M().L.length?S0.id:null;
+  a.forEach((r,i)=>{if(r.id===liveId&&r.win==null)a[i]=recNow()});
+  $('hiBody').innerHTML=`<section class="grp"><h3>Partidos (${a.length})</h3><div class="hl">${a.map((r,i)=>`<div class="hiw${r.win==null&&!r.fin?' sg':''}"><button class="hit" data-i="${i}"><span class="hd">${fecha(r.t0)}${r.t1?' · '+durTxt(durR(r)):''}${r.win==null?(r.id===liveId?'<em class="vv">En juego</em>':r.fin?'<em class="fn">Finalizado</em>':'<em>Sin terminar</em>'):r.ret?'<em class="fn">Por abandono</em>':''}${r.imp?'<em class="rc">Recibido</em>':''}</span>${[0,1].map(t=>`<span class="hr ${r.win===t?'w':''}"><i class="dot t${t}"></i><span>${esc(r.cfg.names[t])}</span>${r.sets.map(x=>`<b>${setV(x,t)}</b>`).join('')}${(r.win==null||r.ret)&&(r.g[0]+r.g[1])?`<b>${r.g[t]}</b>`:''}</span>`).join('')}</button>${r.win==null&&!r.fin?`<button class="b y hiSeg" data-i="${i}" aria-label="Seguir este partido">${IC.play}<span>${r.id===liveId?'Volver':'Seguir'}</span></button>`:''}</div>`).join('')}</div></section>
   ${rk.length?`<section class="grp"><h3>Jugadores</h3><div class="card tw"><table class="pt"><thead><tr><th>Jugador</th><th>Jugados</th><th>Ganados</th><th>% victorias</th><th>% puntos</th></tr></thead><tbody>${rk.map(o=>`<tr><td>${esc(o.v)}</td><td>${o.pj}</td><td>${o.pg}</td><td>${pct(o.pg,o.pj)}%</td><td>${pct(o.pt,o.pa)}%</td></tr>`).join('')}</tbody></table><p class="hint">Cuenta los partidos terminados, por nombre de jugador.</p></div></section>`:''}
   ${cp(a.length)}
   <section class="grp end"><button class="b danger" id="hiDel">Borrar todo el historial</button></section>`;
@@ -1305,6 +1372,7 @@ $('stBody').addEventListener('click',e=>{
   if(b.closest('#stSeg')){curSet=b.dataset.v===''?null:+b.dataset.v;drawStats();return}
   if(b.closest('#stTabs')){curTab=b.dataset.t;drawStats();$('stBody').scrollTop=0;return}
   if(b.id==='stMas'){verTodo=!verTodo;drawStats();return}
+  if(b.id==='stSeguir'){const r=hist().find(x=>x.id===cur.id)||cur;M().resume(r);return}
   if(b.id==='stDel'&&confirm2(b,'d'+cur.id,'¿Seguro? Toca otra vez')){putHist(hist().filter(r=>r.id!==cur.id));toast('Partido borrado');if(backTo){$('stSheet').hidden=true;backTo()}else openHist()}
 });
 $('stPdf').onclick=()=>exportPdf(cur);
@@ -1315,6 +1383,7 @@ $('hiClose').onclick=()=>{$('hiSheet').hidden=true};
 $('hiBody').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.classList.contains('hit')){const r=hist()[+b.dataset.i];if(r)openStats(r,true);return}
+  if(b.classList.contains('hiSeg')){const r=hist()[+b.dataset.i];if(r)M().resume(r);return}
   if(b.id==='hiCopia'){if(window.Jug)Jug.copia();return}
   if(b.id==='hiRest'){if(window.Jug)Jug.recuperar();return}
   if(b.id==='hiDel'&&confirm2(b,'all','¿Borrar todo? Toca otra vez')){putHist([]);drawHist();toast('Historial borrado')}
@@ -1499,7 +1568,7 @@ function pdfHist(a){
       D.text(L+110,y,r.cfg.names[0],{size:10,bold:r.win===0,color:r.win===1?PC.mute:PC.ink,max:120});
       D.text(L+330,y,scoreTxt(r,' '),{size:10,bold:1,align:'right',max:95});
       D.text(L+345,y,r.cfg.names[1],{size:10,bold:r.win===1,color:r.win===0?PC.mute:PC.ink,max:120});
-      D.text(Rr,y,r.win==null?'sin terminar':r.t1?durTxt(r.t1-r.t0):'',{size:8.5,color:r.win==null?'#b5651d':PC.mute,align:'right'});y+=8});
+      D.text(Rr,y,r.win==null?'sin terminar':r.t1?durTxt(durR(r)):'',{size:8.5,color:r.win==null?'#b5651d':PC.mute,align:'right'});y+=8});
     const agg={};a.filter(r=>r.win!=null).forEach(r=>{const c=calc(r);[0,1].forEach(t=>[0,1].forEach(k=>{const v=((r.cfg.players[t]||[])[k]||'').trim();if(!v)return;const o=agg[v.toLowerCase()]||(agg[v.toLowerCase()]={v,pj:0,pg:0,pt:0,pa:0});o.pj++;if(r.win===t)o.pg++;o.pt+=c.pts[t];o.pa+=c.n}))});
     const rk=Object.values(agg).sort((x,y)=>y.pg-x.pg||pct(y.pg,y.pj)-pct(x.pg,x.pj)||y.pj-x.pj);
     if(rk.length){y+=24;need(60);D.text(L,y,'JUGADORES',{size:9,bold:1,color:PC.mute});y+=8;D.line(L,y,Rr,y,PC.edge,.6);y+=16;
@@ -1541,10 +1610,32 @@ function openNuevo(){
 $('nmOpts').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   M().S.cfg.det=b.dataset.d==='1';$('nmSheet').hidden=true;M().newMatch();toast(M().S.cfg.det?'Partido con anotador':'Partido sin anotador')});
 $('nmX').onclick=()=>{$('nmSheet').hidden=true};
+
+// ---------- Terminar el partido (botón de la bandera, en la cancha) ----------
+document.body.insertAdjacentHTML('beforeend',`<div class="sheet" id="enSheet" hidden><div role="dialog" aria-labelledby="enT">
+  <h2 id="enT">Terminar partido</h2><p class="hint" id="enSc" style="margin:-6px 0 0"></p>
+  <div class="nmo" id="enOpts"></div><button class="b" id="enX">Seguir jugando</button></div></div>`);
+function openEnd(){
+  const S=M().S,n=S.cfg.names;
+  if(S.win!==null){toast('El partido ya terminó');return}
+  const hay=M().L.length>0;
+  $('enSc').textContent=hay?'Va '+scoreTxt(recNow(),' · '):'Todavía no se jugó ningún punto.';
+  $('enOpts').innerHTML=(hay?`<button data-k="pausa"><b>Pausar para seguir otro día</b><small>Por lluvia, falta de luz o se terminó el turno. Queda en el historial como sin terminar y se sigue desde ahí con “Seguir”, donde quedó.</small></button>
+    <button data-k="fin"><b>Finalizar así, sin ganador</b><small>Queda guardado con este resultado y no se sigue.</small></button>`:'')
+    +[0,1].map(t=>`<button data-k="win" data-t="${t}"><b>Dar por ganado a ${esc(n[t])}</b><small>${hay?'Por abandono o lesión: gana el partido aunque no se haya completado.':'Por abandono, antes de empezar.'}</small></button>`).join('')
+    +(hay?'':`<button data-k="fin"><b>Descartar</b><small>No se guarda nada y queda el marcador en cero.</small></button>`);
+  paint($('enSheet'),S.cfg);$('enSheet').hidden=false;
+}
+$('endm').onclick=openEnd;
+$('enOpts').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k,n=M().S.cfg.names,hay=M().L.length>0;
+  $('enSheet').hidden=true;M().endMatch(k,+b.dataset.t);
+  toast(k==='pausa'?'Partido en pausa · seguilo desde el historial':k==='fin'?(hay?'Partido finalizado':'Marcador en cero'):'Ganan '+n[+b.dataset.t]+' por abandono')});
+$('enX').onclick=()=>{$('enSheet').hidden=true};
+$('enSheet').addEventListener('click',e=>{if(e.target.id==='enSheet')$('enSheet').hidden=true});
 $('nmSheet').addEventListener('click',e=>{if(e.target.id==='nmSheet')$('nmSheet').hidden=true});
 $('newm').onclick=openNuevo;$('dNew').onclick=openNuevo;
 
-window.Stats={sync,archive,afterPoint,openNuevo,calc,pdfMatch,pdfHist,recNow,hist,putHist,openStats,openHist,get cur(){return cur},fecha,scoreTxt};
+window.Stats={vr,sync,archive,afterPoint,openNuevo,calc,pdfMatch,pdfHist,recNow,hist,putHist,openStats,openHist,get cur(){return cur},fecha,scoreTxt};
 }
 </script>
 
@@ -1552,7 +1643,7 @@ window.Stats={sync,archive,afterPoint,openNuevo,calc,pdfMatch,pdfHist,recNow,his
 <script src="inicio.js"></script>
 <script>
 // Versión publicada. Al subir un cambio se incrementa acá y en version.json.
-const VER='3';
+const VER='4';
 // Al abrir la app o volver a ella, se fija si hay una versión nueva y recarga (el partido queda guardado).
 function checkUpdate(){
   if(location.protocol!=='https:'||document.visibilityState!=='visible')return;

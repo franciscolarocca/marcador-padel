@@ -174,8 +174,10 @@ function draw(){
     <div class="hmR">${strip}${tk}${q}${re}</div></div>`;
 }
 const visible=()=>!$('home').hidden;
-function show(){draw();$('home').hidden=false;$('home').scrollTop=0}
-function hide(){$('home').hidden=true}
+// En el inicio el reloj del partido queda en pausa; al volver a la cancha sigue.
+const clk=()=>{try{M().clkSync()}catch(e){}};
+function show(){draw();$('home').hidden=false;$('home').scrollTop=0;clk()}
+function hide(){$('home').hidden=true;clk()}
 
 document.body.insertAdjacentHTML('beforeend','<div id="home" hidden></div>');
 $('home').addEventListener('click',e=>{
