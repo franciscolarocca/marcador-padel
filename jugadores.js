@@ -161,7 +161,7 @@ const hoja=(id,t,acts)=>`<div class="sheet" id="${id}" hidden><div class="aj x" 
 document.head.insertAdjacentHTML('beforeend',`<style>
 #jgSheet,#pfSheet,#amSheet,#meSheet,#qrSheet,#scSheet,#imSheet{background:none;padding:0!important}
 .pfRow{display:flex!important;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.pfRow .b{min-height:42px;border-radius:999px;padding:0 16px}
-#jgOpen{border-radius:999px;min-height:44px}
+#sheet .card>#jgOpen{border:0;border-radius:999px;min-height:46px;padding:0 16px;background:var(--chip);color:var(--ink);font-weight:700;line-height:1.15}#sheet .card>#jgOpen:active{background:var(--edge)}
 .jgp{gap:10px!important}.jgp>*+*{border-top:0!important;padding-top:0!important}
 .jgp h4{margin:0;font:700 15px/1 "Barlow Condensed",sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);border-left:4px solid var(--pc);padding-left:8px}
 .slot{display:flex;align-items:center;gap:8px;background:var(--chip);border-radius:12px;padding:4px 6px 4px 12px;border:2px solid transparent}
