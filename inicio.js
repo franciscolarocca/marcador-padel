@@ -226,7 +226,7 @@ $('home').addEventListener('click',e=>{
   if(a==='seguir'){hide();return}
   if(a==='ver'){const r=hist().find(x=>x.id===b.dataset.id);if(r)ST().openStats(r,true);return}
   if(a==='stats'){J().openMe();return}
-  if(a==='hist'){$('verHist').click();return}
+  if(a==='hist'){ST().openHist();return}
   if(a==='amigos'){J().openAmigos();return}
   if(a==='perfil'){J().openPerfil();return}
   if(a==='ajustes'){$('open').click();return}
