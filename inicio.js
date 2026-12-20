@@ -187,7 +187,8 @@ function draw(){
       tk=`<div class="hmTk"><div class="l"><div class="hmLab" style="color:${t!=null&&r.win!==t?'var(--hp)':'var(--hw)'}">${IC.trophy}${lab}</div>${[0,1].map(q=>`<div class="hmRow ${r.win===q?'':'lo'}">${pareja(r.cfg,q)}<span class="nm">${esc(r.cfg.names[q])}</span><span class="s">${sets(r,q).join(' ')}</span></div>`).join('')}</div>
         <button class="r" data-a="ver" data-id="${esc(r.id)}" aria-label="Ver las estadísticas del último partido"><span class="hc hv">${IC.chart}</span><span class="hlb hv">VER</span></button></div>`}}
   // Accesos
-  const nh=H.length,na=R.amigos;
+  // En Historial, número solo si hay partidos nuevos sin ver (no el total).
+  const nh=ST().sinVer?ST().sinVer():0,na=R.amigos;
   const q=`<div class="hmQ"><button data-a="stats"><span class="qi q1">${IC.chart}</span>Estadísticas</button><button data-a="hist"><span class="qi q2">${IC.hist}${nh?`<em>${nh}</em>`:''}</span>Historial</button><button data-a="amigos"><span class="qi q3">${IC.users}${na?`<em>${na}</em>`:''}</span>Amigos</button><button data-a="ajustes"><span class="qi q4">${IC.gear}</span>Ajustes</button></div>`;
   // Últimos partidos
   const fin=H.filter(x=>x.win!=null),skip=enJuego()?0:1,L=fin.slice(skip,skip+8);
