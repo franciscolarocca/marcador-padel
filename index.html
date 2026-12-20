@@ -1312,7 +1312,7 @@ function tabDur(r){
   const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0,big=(v,l,sub)=>`<div class="dk"><b>${v}</b><span>${l}</span>${sub?`<small>${sub}</small>`:''}</div>`;
   const pl=e=>`Set ${e.n+1}, ${e.tb?'tie-break':`${e.g[0]}-${e.g[1]}`}`;
   let h=`<div class="card dh"><div class="dk big"><b>${durTxt(tot)}</b><span>${curSet==null?'Duración del partido':'Duración del set '+(curSet+1)}</span>${curSet==null&&r.t0&&!r.pz0?`<small>${horaTxt(Math.min(r.t0,all[0].t))} a ${horaTxt(r.t1||all[all.length-1].t)}</small>`:''}</div>
-    <div class="dg">${big(L.length,'puntos')}${big(G.length,'juegos')}${big(G.length?durTxt(avg(G.map(g=>g.t1-g.t0))):'–','por juego')}${big(L.length?segTxt(tot/L.length):'–','por punto')}</div></div>`;
+    <div class="dg">${big(L.length,'puntos')}${big(G.length,'juegos')}${big(G.length?segTxt(avg(G.map(g=>g.t1-g.t0))):'–','por juego')}${big(L.length?segTxt(tot/L.length):'–','por punto')}</div></div>`;
   if(SD.length){const mx=Math.max(...SD.map(x=>x.ms))||1;
     h+=card('Duración de cada set',SD.map(x=>{const st=r.sets[x.n],sc=st?`${setV(st,0)}-${setV(st,1)}`:r.tb&&r.tb!=='tb7'?`${r.p[0]}-${r.p[1]}`:`${r.g[0]}-${r.g[1]}`;
       return`<div class="sd${curSet!=null&&curSet!==x.n?' off':''}"><span class="sdn">${st&&st.sup?'Súper TB':'Set '+(x.n+1)}<small>${sc}${x.fin?'':' · en juego'}</small></span><i><u style="width:${(x.ms/mx*100).toFixed(1)}%"${st?` class="t${st.w}"`:''}></u></i><b>${durTxt(x.ms)}</b></div>`}).join(''),SD.length>1&&r.t1&&r.t0?'Total '+durTxt(r.t1-r.t0):'')}
@@ -1686,7 +1686,7 @@ window.Stats={vr,sync,archive,afterPoint,openNuevo,calc,pdfMatch,pdfHist,recNow,
 <script src="inicio.js"></script>
 <script>
 // Versión publicada. Al subir un cambio se incrementa acá y en version.json.
-const VER='13';
+const VER='14';
 // Al abrir la app o volver a ella, se fija si hay una versión nueva y recarga (el partido queda guardado).
 function checkUpdate(){
   if(location.protocol!=='https:'||document.visibilityState!=='visible')return;
