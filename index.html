@@ -286,7 +286,7 @@ header,.note{display:none}
     <button class="b" id="jgOpen">Elegir jugadores (amigos o carnet QR)</button>
     <div class="pair"><label for="j00">Pareja 1</label><input id="j00" maxlength="18" autocomplete="off" placeholder="Jugador 1" aria-label="Pareja 1, jugador 1"><input id="j01" maxlength="18" autocomplete="off" placeholder="Jugador 2" aria-label="Pareja 1, jugador 2"><div class="cols" id="col0" role="group" aria-label="Color de la pareja 1"></div></div>
     <div class="pair"><label for="j10">Pareja 2</label><input id="j10" maxlength="18" autocomplete="off" placeholder="Jugador 1" aria-label="Pareja 2, jugador 1"><input id="j11" maxlength="18" autocomplete="off" placeholder="Jugador 2" aria-label="Pareja 2, jugador 2"><div class="cols" id="col1" role="group" aria-label="Color de la pareja 2"></div></div>
-    <p class="hint">Los nombres y colores se pueden cambiar en cualquier momento. El color marca a cada pareja en el tablero, la pista y la imagen para compartir.</p>
+    <p class="hint">Para jugar 1 contra 1, poné un solo nombre en una pareja (o en las dos). Los nombres y colores se pueden cambiar en cualquier momento. El color marca a cada pareja en el tablero, la pista y la imagen para compartir.</p>
    </div></section>
    <section class="grp"><h3>Reglas del partido</h3><div class="card">
     <div class="fld"><span class="ft">Sets</span><div class="seg" id="best"><button data-v="3">Al mejor de 3</button><button data-v="5">Al mejor de 5</button></div><span class="hint" id="bestTxt"></span></div>
@@ -333,7 +333,7 @@ header,.note{display:none}
 <div class="sheet" id="whoSheet" hidden><div>
   <h2>¿Quién saca ahora?</h2>
   <div class="who" id="whoList"></div>
-  <p class="note" style="margin:0">Después la app sigue sola la rotación: saca un jugador de cada pareja, alternando.</p>
+  <p class="note" id="whoNote" style="margin:0">Después la app sigue sola la rotación: saca un jugador de cada pareja, alternando.</p>
   <button class="b" id="whoClose">Cancelar</button>
 </div></div>
 
@@ -372,9 +372,14 @@ try{LAND.addEventListener('change',e=>{if(!e.matches)exitFull()})}catch(e){}
 const LBL=['0','15','30','40'];
 const cfg0={sport:'padel',adv:'star',best:3,dec:'set',mini:false,names:['Nosotros','Ellos'],players:[['',''],['','']]};
 const TBN={tb7:'Tie-break',super:'Súper tie-break',tbd:'Tie-break decisivo'};
-const norm=()=>{if(!S.ps)S.ps=[0,0];if(!S.id)S.id=newId();if(S.nl==null)S.nl=0;const c=S.cfg;if(c.best!==5)c.best=3;if(!c.dec)c.dec=c.stb===false?'set':'super';c.mini=!!c.mini;if(!S.cfg.players)S.cfg.players=[['',''],['','']];if(!Array.isArray(S.cfg.pids))S.cfg.pids=[[null,null],[null,null]];S.cfg.names=[0,1].map(t=>S.cfg.players[t].filter(Boolean).join(' / ')||'Pareja '+(t+1))};
+const norm=()=>{if(!S.ps)S.ps=[0,0];if(!S.id)S.id=newId();if(S.nl==null)S.nl=0;const c=S.cfg;if(c.best!==5)c.best=3;if(!c.dec)c.dec=c.stb===false?'set':'super';c.mini=!!c.mini;if(!S.cfg.players)S.cfg.players=[['',''],['','']];if(!Array.isArray(S.cfg.pids))S.cfg.pids=[[null,null],[null,null]];S.cfg.names=[0,1].map(t=>S.cfg.players[t].filter(Boolean).join(' / ')||'Pareja '+(t+1));if(solo(c))S.ps=[0,0]};
 const ORD=()=>S.flip?[1,0]:[0,1];
-const pName=(t,k)=>(S.cfg.players&&S.cfg.players[t][k])||('Jugador '+(k+1));
+// 1 contra 1: si alguna pareja tiene un solo nombre (o hay 3 nombres), el partido es de singles.
+// Sin ningún nombre sigue siendo dobles (Jugador 1 / Jugador 2).
+function solo(c){return!!(c&&c.players)&&c.players.some(p=>(p||[]).filter(Boolean).length===1)}
+const pName=(t,k)=>solo(S.cfg)?(S.cfg.players[t].filter(Boolean).join(' y ')||S.cfg.names[t]):(S.cfg.players&&S.cfg.players[t][k])||('Jugador '+(k+1));
+// Pasa el saque al compañero (en singles siempre el mismo).
+const rot=t=>{S.ps[t]=solo(S.cfg)?0:1-S.ps[t]};
 function srvInfo(){
   if(S.win!==null)return null;
   const t=S.srv,k=(S.ps||[0,0])[t],gold=!S.tb&&S.p[0]===3&&S.p[1]===3&&dec();
@@ -415,7 +420,7 @@ function endSet(i,t,sup){
   if(decisive()&&(S.cfg.dec==='super'||S.cfg.dec==='tbd')){S.tb=S.cfg.dec;S.tbSrv=S.srv}
 }
 function gameWon(i){
-  const j=1-i;S.g[i]++;S.p=[0,0];S.dc=0;S.ps[S.srv]=1-S.ps[S.srv];S.srv=1-S.srv;
+  const j=1-i;S.g[i]++;S.p=[0,0];S.dc=0;rot(S.srv);S.srv=1-S.srv;
   const a=S.g[i],b=S.g[j],G=S.cfg.mini?4:6;
   if(a>=G&&a-b>=2){endSet(i,null,false);return}
   if((a+b)%2===1)S.chg=true;
@@ -459,7 +464,7 @@ function score(i){
   const j=1-i;
   if(S.tb){
     S.p[i]++;
-    if((S.p[0]+S.p[1])%2===1){S.ps[S.srv]=1-S.ps[S.srv];S.srv=1-S.srv}
+    if((S.p[0]+S.p[1])%2===1){rot(S.srv);S.srv=1-S.srv}
     const tgt=S.tb==='super'?10:7;
     if(S.p[i]>=tgt&&S.p[i]-S.p[j]>=2){
       const t=S.p.slice(),sup=S.tb!=='tb7';
@@ -658,10 +663,11 @@ const spin=()=>{const c=$('court'),b=$('board'),k=LAND.matches?'slide':'spin';
 $('flip').onclick=()=>{S.flip=!S.flip;S.chg=false;render();save();spin()};
 $('undo').onclick=undo;$('dUndo').onclick=undo;
 $('swap').onclick=()=>{if(S.win!==null)return;
-  $('whoList').innerHTML=[0,1].flatMap(t=>[0,1].map(k=>`<button class="b ${S.srv===t&&S.ps[t]===k?'y':''}" data-t="${t}" data-k="${k}">${esc(pName(t,k))}<small>${esc(S.cfg.names[t])}</small></button>`)).join('');
+  $('whoList').innerHTML=[0,1].flatMap(t=>(solo(S.cfg)?[0]:[0,1]).map(k=>`<button class="b ${S.srv===t&&S.ps[t]===k?'y':''}" data-t="${t}" data-k="${k}">${esc(pName(t,k))}${solo(S.cfg)?'':`<small>${esc(S.cfg.names[t])}</small>`}</button>`)).join('');
+  $('whoNote').textContent=solo(S.cfg)?'Después la app sigue sola: el saque se alterna en cada juego.':'Después la app sigue sola la rotación: saca un jugador de cada pareja, alternando.';
   $('whoSheet').hidden=false};
 $('whoList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const t=+b.dataset.t,k=+b.dataset.k;
-  H.push(snap());if(S.tb&&t!==S.srv)S.tbSrv=1-S.tbSrv;S.srv=t;S.ps[t]=k;$('whoSheet').hidden=true;render();save()});
+  H.push(snap());if(S.tb&&t!==S.srv)S.tbSrv=1-S.tbSrv;S.srv=t;S.ps[t]=solo(S.cfg)?0:k;$('whoSheet').hidden=true;render();save()});
 $('whoClose').onclick=()=>{$('whoSheet').hidden=true};
 $('whoSheet').addEventListener('click',e=>{if(e.target.id==='whoSheet')$('whoSheet').hidden=true});
 
@@ -871,7 +877,7 @@ function resume(r){
   S=fresh(c);S.id=r.id;S.t0=r.t0||(L[0]&&L[0].t)||Date.now();H=[];norm();
   L.forEach((e,i)=>{
     S.nl=i;H.push(snap());S.chg=false;S.flt=0;
-    S.srv=e.s;S.ps[e.s]=e.k||0;
+    S.srv=e.s;S.ps[e.s]=solo(S.cfg)?0:e.k||0;
     const ns=S.sets.length;score(e.w);
     if(S.cfg.lado==='set')S.chg=S.win===null&&S.sets.length>ns;
     if(S.chg&&autoLado()&&S.win===null)S.flip=!S.flip;
@@ -896,7 +902,7 @@ function endMatch(k,t){
   S=fresh(JSON.parse(JSON.stringify(S.cfg)));H=[];LOG=[];render();save();if(window.Stats)Stats.sync();
   if(window.Inicio)Inicio.show();
 }
-window.MP={get S(){return S},endMatch,get L(){return LOG.slice(0,S.nl||0)},pName,toast,save,render,newMatch,resume,clkSync,
+window.MP={get S(){return S},endMatch,solo,get L(){return LOG.slice(0,S.nl||0)},pName,toast,save,render,newMatch,resume,clkSync,
   // Jugadores elegidos desde amigos o carnet (QR): nombre y, si tiene perfil, su id.
   setSlots(pl,ids){S.cfg.players=pl.map(p=>p.map(v=>String(v||'').trim().slice(0,18)));S.cfg.pids=ids.map(p=>p.map(v=>v||null));norm();render();save();if(!$('sheet').hidden)syncSheet()},
   note:x=>{const e=LOG[(S.nl||0)-1];if(!e)return null;e.x=e.x===x?undefined:x;save();return e.x||null}};
@@ -1095,7 +1101,8 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const HK='marcador-historial',MAXH=300;
 const z=()=>[0,0];
 const pct=(a,b)=>b?Math.round(100*a/b):0;
-const nm=(r,t,k)=>(r.cfg.players&&r.cfg.players[t]&&r.cfg.players[t][k])||('J'+(k+1)+' · '+r.cfg.names[t]);
+const nm=(r,t,k)=>solo(r.cfg)?r.cfg.players[t].filter(Boolean).join(' y ')||r.cfg.names[t]:(r.cfg.players&&r.cfg.players[t]&&r.cfg.players[t][k])||('J'+(k+1)+' · '+r.cfg.names[t]);
+const KS=r=>solo(r.cfg)?[0]:[0,1];
 const toast=t=>M()&&M().toast(t);
 
 // ---------- Historial (localStorage, el más nuevo primero) ----------
@@ -1151,13 +1158,13 @@ function calc(r,only){
   return calc0(r,only);
 }
 function calc0(r,only){
-  const L=(r.log||[]).filter(e=>only==null||e.n===only);
+  const L=(r.log||[]).filter(e=>only==null||e.n===only),s1=solo(r.cfg);
   const P=()=>({srvP:0,srvW:0,sg:0,sgW:0,win:0,ue:0,fP:0,f1:0,w1:0,f2:0,w2:0,df:0});
   const s={n:L.length,pts:z(),srvP:z(),srvW:z(),retP:z(),retW:z(),sg:z(),sgW:z(),brk:z(),bpP:z(),bpW:z(),dP:0,dW:z(),spP:z(),spW:z(),mpP:z(),mpW:z(),tbP:0,tbW:z(),ps:z(),gs:z(),win:z(),ue:z(),
     P:[[P(),P()],[P(),P()]],games:[],flow:[],cuts:[],marks:false,dur:0,gw:z(),kP:0,kW:z(),dsP:z(),dsW:z(),drP:z(),drW:z(),fa:false,fP:z(),f1:z(),w1:z(),f2:z(),w2:z(),df:z()};
   let pr=[-1,0],gr=[-1,0],d=0,pn=null;
   L.forEach(e=>{
-    const w=e.w,l=1-w,sv=e.s,rc=1-sv,o=e.o||z(),pp=s.P[sv][e.k||0];
+    const w=e.w,l=1-w,sv=e.s,rc=1-sv,o=e.o||z(),pp=s.P[sv][s1?0:e.k||0];
     s.pts[w]++;s.srvP[sv]++;s.retP[rc]++;pp.srvP++;
     if(w===sv){s.srvW[sv]++;pp.srvW++}else s.retW[rc]++;
     // Saques (solo puntos anotados con anotador): 1er saque adentro, 2º saque y dobles faltas.
@@ -1169,7 +1176,7 @@ function calc0(r,only){
     if(!e.tb&&(o[rc]>=1||(e.p[0]>=2&&e.p[1]>=2))){s.kP++;s.kW[w]++}
     [0,1].forEach(t=>{if(o[t]>=2){s.spP[t]++;if(w===t)s.spW[t]++}if(o[t]>=3){s.mpP[t]++;if(w===t)s.mpW[t]++}});
     pr=pr[0]===w?[w,pr[1]+1]:[w,1];s.ps[w]=Math.max(s.ps[w],pr[1]);
-    if(e.x){s.marks=true;const k=+e.x[1]||0;if(e.x[0]==='w'){s.win[w]++;s.P[w][k].win++}else{s.ue[l]++;s.P[l][k].ue++}}
+    if(e.x){s.marks=true;const k=s1?0:+e.x[1]||0;if(e.x[0]==='w'){s.win[w]++;s.P[w][k].win++}else{s.ue[l]++;s.P[l][k].ue++}}
     if(pn!==null&&e.n!==pn)s.cuts.push({i:s.flow.length,n:e.n});pn=e.n;
     d+=w===0?1:-1;s.flow.push(d);
     if(e.tb?o[w]>=2:o[w]>=1){
@@ -1342,7 +1349,7 @@ function tabEvo(r,s){
   return h;
 }
 function tabJug(r,s){
-  return`<div class="pj">${[0,1].flatMap(t=>[0,1].map(k=>{const p=s.P[t][k],q=pct(p.srvW,p.srvP);return`<div class="card pc t${t}"><h4>${esc(nm(r,t,k))}</h4>
+  return`<div class="pj">${[0,1].flatMap(t=>KS(r).map(k=>{const p=s.P[t][k],q=pct(p.srvW,p.srvP);return`<div class="card pc t${t}"><h4>${esc(nm(r,t,k))}</h4>
    <div class="pr"><b>${p.srvP?q+'%':'–'}</b><span>Puntos ganados con su saque${p.srvP?` <small>${p.srvW}/${p.srvP}</small>`:''}</span></div>
    <div class="pr"><b>${fr(p.sgW,p.sg)}</b><span>Juegos de saque ganados</span></div>
    ${s.fa?`<div class="pr"><b>${p.fP?pct(p.f1,p.fP)+'%':'–'}</b><span>Primeros saques adentro${p.fP?` <small>${p.f1}/${p.fP}</small>`:''}</span></div><div class="pr"><b>${p.df}</b><span>Dobles faltas</span></div>`:''}
@@ -1435,7 +1442,7 @@ function afterPoint(w){
   if(!b.width)return;
   Object.assign(qn.style,{left:b.left+'px',top:b.top+'px',width:b.width+'px',height:b.height+'px'});
   qn.classList.toggle('g2',b.width/b.height<3);
-  qn.innerHTML=[['w',w,0],['w',w,1],['e',l,0],['e',l,1]].map(([x,t,k])=>`<button class="t${t}" data-x="${x}${k}"><small>${x==='w'?'Winner':'Error'}</small>${esc(nm(r,t,k))}</button>`).join('');
+  qn.innerHTML=(solo(S.cfg)?[['w',w,0],['e',l,0]]:[['w',w,0],['w',w,1],['e',l,0],['e',l,1]]).map(([x,t,k])=>`<button class="t${t}" data-x="${x}${k}"><small>${x==='w'?'Winner':'Error'}</small>${esc(nm(r,t,k))}</button>`).join('');
   paint(qn,S.cfg);qn.style.animation='none';void qn.offsetWidth;qn.style.animation='';
   qn.hidden=false;qT=setTimeout(hideQ,6000);
 }
@@ -1575,7 +1582,7 @@ function pdfMatch(r){
     const cols=[['Jugador',L],['Puntos con su saque',L+250],['Juegos de saque',L+360]].concat(s.marks?[['Winners',L+440],['Errores no forz.',Rr]]:[]);
     sec('Jugadores',120);
     cols.forEach(([t,x],i)=>D.text(x,y,t,{size:8,bold:1,color:PC.mute,align:i?'right':'left'}));y+=8;
-    [0,1].forEach(t=>[0,1].forEach(k=>{const p=s.P[t][k];need(22);D.line(L,y,Rr,y,PC.edge,.5);y+=15;
+    [0,1].forEach(t=>KS(r).forEach(k=>{const p=s.P[t][k];need(22);D.line(L,y,Rr,y,PC.edge,.5);y+=15;
       D.rect(L,y-8,7,7,t?PC.c1:PC.c0);D.text(L+12,y,nm(r,t,k),{size:10,max:210});
       D.text(cols[1][1],y,p.srvP?`${pct(p.srvW,p.srvP)}%  (${p.srvW}/${p.srvP})`:'–',{size:10,align:'right'});
       D.text(cols[2][1],y,p.sg?`${p.sgW}/${p.sg}`:'–',{size:10,align:'right'});
@@ -1672,7 +1679,7 @@ window.Stats={vr,sync,archive,afterPoint,openNuevo,calc,pdfMatch,pdfHist,recNow,
 <script src="inicio.js"></script>
 <script>
 // Versión publicada. Al subir un cambio se incrementa acá y en version.json.
-const VER='10';
+const VER='11';
 // Al abrir la app o volver a ella, se fija si hay una versión nueva y recarga (el partido queda guardado).
 function checkUpdate(){
   if(location.protocol!=='https:'||document.visibilityState!=='visible')return;

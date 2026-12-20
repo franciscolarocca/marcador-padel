@@ -598,8 +598,8 @@ function sumar(L){
   const A={pj:0,pg:0,sin:0,sets:[0,0],gw:[0,0],pts:[0,0],srvP:0,srvW:0,sg:0,sgW:0,tbP:0,tbW:0,dP:0,dW:0,bpP:0,bpW:0,bsP:0,bsW:0,brk:0,marks:0,win:0,ue:0,fP:0,f1:0,df:0,res:[],comp:{},riv:{}};
   const per=(o,r,t,k,gano)=>{const n=(r.cfg.players[t]||[])[k];if(!n)return;const id=((r.cfg.pids||[])[t]||[])[k],key=id?'i:'+id:'n:'+low(n);const x=o[key]||(o[key]={n,pj:0,pg:0});x.pj++;if(gano)x.pg++};
   L.forEach(({r,t,k})=>{
-    const s=ST().calc(r),P=s.P[t][k],u=1-t;
-    if(r.win==null)A.sin++;else{A.pj++;const g=r.win===t;if(g)A.pg++;A.res.push(g);per(A.comp,r,t,1-k,g);per(A.riv,r,u,0,g);per(A.riv,r,u,1,g)}
+    const s1=M().solo(r.cfg),s=ST().calc(r),P=s.P[t][s1?0:k],u=1-t;
+    if(r.win==null)A.sin++;else{A.pj++;const g=r.win===t;if(g)A.pg++;A.res.push(g);if(!s1)per(A.comp,r,t,1-k,g);per(A.riv,r,u,0,g);per(A.riv,r,u,1,g)}
     r.sets.forEach(x=>A.sets[x.w===t?0:1]++);
     A.gw[0]+=s.gw[t];A.gw[1]+=s.gw[u];A.pts[0]+=s.pts[t];A.pts[1]+=s.pts[u];
     A.srvP+=P.srvP;A.srvW+=P.srvW;A.sg+=P.sg;A.sgW+=P.sgW;
@@ -630,7 +630,7 @@ function statsDe(am){
     ${A.res.length?`<div><span class="hint">Últimos partidos (el más nuevo a la derecha)</span><div class="rach">${A.res.slice(0,12).reverse().map(g=>`<i class="${g?'':'l'}">${g?'G':'P'}</i>`).join('')}</div></div>`:''}</div></section>`;
   h+='<div class="sg2">';
   h+=`<section class="grp"><h3>${T('Tu saque','Su saque')}</h3><div class="card pc">${fila('Juegos de saque ganados',A.sgW,A.sg)}${fila(T('Puntos ganados con tu saque','Puntos ganados con su saque'),A.srvW,A.srvP)}${A.fP?fila('Primeros saques adentro',A.f1,A.fP,` · ${A.df} doble${A.df===1?'':'s'} falta${A.df===1?'':'s'}`):''}<p class="hint">Cuenta solo los juegos en los que ${T('sacaste vos','sacó')}.</p></div></section>`;
-  h+=`<section class="grp"><h3>${T('Con tu pareja de ese día','Con su pareja de ese día')}</h3><div class="card pc">${fila('Sets ganados',A.sets[0],A.sets[0]+A.sets[1])}${fila('Juegos ganados',A.gw[0],A.gw[0]+A.gw[1])}${fila('Puntos ganados',A.pts[0],A.pts[0]+A.pts[1])}${fila('Break points convertidos',A.bpW,A.bpP,` · ${A.brk} quiebre${A.brk===1?'':'s'}`)}${fila('Break points salvados',A.bsW,A.bsP)}</div></section>`;
+  h+=`<section class="grp"><h3>${L.every(x=>M().solo(x.r.cfg))?T('En tus partidos','En sus partidos'):L.some(x=>M().solo(x.r.cfg))?T('Con tu pareja o solo','Con su pareja o solo'):T('Con tu pareja de ese día','Con su pareja de ese día')}</h3><div class="card pc">${fila('Sets ganados',A.sets[0],A.sets[0]+A.sets[1])}${fila('Juegos ganados',A.gw[0],A.gw[0]+A.gw[1])}${fila('Puntos ganados',A.pts[0],A.pts[0]+A.pts[1])}${fila('Break points convertidos',A.bpW,A.bpP,` · ${A.brk} quiebre${A.brk===1?'':'s'}`)}${fila('Break points salvados',A.bsW,A.bsP)}</div></section>`;
   h+=`<section class="grp"><h3>Bajo presión</h3><div class="card pc">${fila('Tie-breaks ganados',A.tbW,A.tbP)}${fila('Puntos de oro y star points ganados',A.dW,A.dP)}</div></section>`;
   if(A.marks)h+=`<section class="grp"><h3>Con anotador</h3><div class="card pc"><div class="pr"><b>${A.win}</b><span>Winners</span></div><div class="pr"><b>${A.ue}</b><span>Errores no forzados</span></div><p class="hint">De ${A.marks} partido${A.marks===1?'':'s'} con la opción “Hay un anotador”.</p></div></section>`;
   h+='</div>';
