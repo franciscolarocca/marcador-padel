@@ -430,6 +430,9 @@ function gameWon(i){
 }
 // ---- Faltas de saque (solo con anotador) ----
 let dobleF=false;
+// Deshacer por error (Fran): si después de deshacer se anota en menos de 5 s un punto para la misma pareja,
+// es el mismo punto que se borró y recupera su hora original, así no cuenta como un punto nuevo en los tiempos.
+let undoT=0;
 function falta(){
   if(S.win!==null||!S.cfg.det)return;
   if(!S.flt){H.push(snap());S.flt=1;{const q=$('qn');if(q)q.hidden=true}render();save();toast('Falta · segundo saque');try{navigator.vibrate&&navigator.vibrate(15)}catch(e){}return}
@@ -443,6 +446,7 @@ function point(i){
   if(S.cfg.det){e.a=1;e.f=dobleF?2:S.flt?1:0}dobleF=false;
   // z: tiempo en pausa (reloj parado) desde el punto anterior; no cuenta en las duraciones.
   {const zz=(S.pz||0)-(S.pzp||0);if(zz>0)e.z=zz;S.pzp=S.pz||0}
+  {const u=LOG[S.nl||0];if(u&&undoT&&e.t-undoT<5000&&u.w===i&&u.n===e.n&&u.g+''===e.g+''&&u.p+''===e.p+''&&u.tb===e.tb){e.t=u.t;if(u.z)e.z=u.z;else delete e.z;undoT=Date.now()}else undoT=0}
   H.push(snap());S.ex=false;S.chg=false;S.flt=0;if(!S.t0)S.t0=Date.now();
   LOG.length=Math.min(LOG.length,S.nl||0);LOG.push(e);S.nl=LOG.length;
   const pv={g:S.g[0]+S.g[1],s:S.sets.length};
@@ -650,7 +654,7 @@ function fx(i,e){
 }
 [0,1].forEach(k=>$('h'+k).addEventListener('click',e=>{fx(k,e);point(ORD()[k])}));
 const autoLado=()=>S.cfg.lado==='auto'||S.cfg.lado==='set';
-const undo=()=>{if(!H.length)return;const f=!!S.flip,id=S.id,pz=S.pz||0,pa=S.pa||0,t0=S.t0,c=S.cfg;S=JSON.parse(H.pop());S.cfg=c;if(!S.id)S.id=id;if(S.t0===t0){S.pz=pz;S.pa=pa}if((S.pzp||0)>pz)S.pzp=pz;if(!autoLado())S.flip=f;norm();render();save();ctrlSync();if(window.Stats)Stats.sync()};
+const undo=()=>{if(!H.length)return;undoT=Date.now();const f=!!S.flip,id=S.id,pz=S.pz||0,pa=S.pa||0,t0=S.t0,c=S.cfg;S=JSON.parse(H.pop());S.cfg=c;if(!S.id)S.id=id;if(S.t0===t0){S.pz=pz;S.pa=pa}if((S.pzp||0)>pz)S.pzp=pz;if(!autoLado())S.flip=f;norm();render();save();ctrlSync();if(window.Stats)Stats.sync()};
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),1300)}
 const hasRemote=()=>!!(window.Android&&typeof Android.remote==='function');
 function ctrlSync(){if(hasRemote())try{Android.remote(S.cfg.ctrl||'off')}catch(e){}}
@@ -1686,7 +1690,7 @@ window.Stats={vr,sync,archive,afterPoint,openNuevo,calc,pdfMatch,pdfHist,recNow,
 <script src="inicio.js"></script>
 <script>
 // Versión publicada. Al subir un cambio se incrementa acá y en version.json.
-const VER='14';
+const VER='15';
 // Al abrir la app o volver a ella, se fija si hay una versión nueva y recarga (el partido queda guardado).
 function checkUpdate(){
   if(location.protocol!=='https:'||document.visibilityState!=='visible')return;
