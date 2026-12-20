@@ -1316,10 +1316,12 @@ function tabDur(r){
   if(SD.length){const mx=Math.max(...SD.map(x=>x.ms))||1;
     h+=card('Duración de cada set',SD.map(x=>{const st=r.sets[x.n],sc=st?`${setV(st,0)}-${setV(st,1)}`:r.tb&&r.tb!=='tb7'?`${r.p[0]}-${r.p[1]}`:`${r.g[0]}-${r.g[1]}`;
       return`<div class="sd${curSet!=null&&curSet!==x.n?' off':''}"><span class="sdn">${st&&st.sup?'Súper TB':'Set '+(x.n+1)}<small>${sc}${x.fin?'':' · en juego'}</small></span><i><u style="width:${(x.ms/mx*100).toFixed(1)}%"${st?` class="t${st.w}"`:''}></u></i><b>${durTxt(x.ms)}</b></div>`}).join(''),SD.length>1&&r.t1&&r.t0?'Total '+durTxt(r.t1-r.t0):'')}
-  if(dP.length){const mn=dP.reduce((a,b)=>b.ms<a.ms?b:a),mx=dP.reduce((a,b)=>b.ms>a.ms?b:a);
+  if(dP.length){
+    // Un punto anotado a menos de 5 s del anterior no es un punto jugado: es una corrección del marcador (anotar dos seguidos para ponerse al día). No cuenta como el más rápido.
+    const dR=dP.filter(x=>x.ms>=5000),mn=(dR.length?dR:dP).reduce((a,b)=>b.ms<a.ms?b:a),mx=dP.reduce((a,b)=>b.ms>a.ms?b:a);
     h+=card('Entre punto y punto',`<div class="dg">${big(segTxt(avg(dP.map(x=>x.ms))),'promedio','dentro de un juego')}${big(dG.length?segTxt(avg(dG)):'–','entre juegos','con los cambios de lado')}${big(segTxt(mn.ms),'el más rápido',pl(mn.e))}${big(segTxt(mx.ms),'el más largo',pl(mx.e))}</div>`+
       (curSet==null&&SD.length>1?((A=SD.map(x=>avg(dP.filter(d=>d.e.n===x.n).map(d=>d.ms))),M=Math.max(...A)||1)=>SD.map((x,j)=>{const v=A[j];return v?`<div class="sd"><span class="sdn">${r.sets[x.n]&&r.sets[x.n].sup?'Súper TB':'Set '+(x.n+1)}</span><i><u style="width:${(v/M*100).toFixed(1)}%"></u></i><b>${segTxt(v)}</b></div>`:''}).join(''))():'')+
-      `<p class="hint">El tiempo de cada punto se cuenta desde que terminó el anterior hasta que lo anotaste.</p>`)}
+      `<p class="hint">El tiempo de cada punto se cuenta desde que terminó el anterior hasta que lo anotaste.${dR.length<dP.length?' Los puntos anotados a menos de 5 s del anterior (correcciones del marcador) no cuentan como el más rápido.':''}</p>`)}
   if(G.length>1&&curSet!=null){const mx=Math.max(...G.map(g=>g.t1-g.t0))||1,top=G.find(g=>g.t1-g.t0===mx);
     // Todos los juegos del set, en orden: marcador después del juego, quién sacó, barra y minutos. El más largo, resaltado.
     h+=card('Juego por juego',G.map(g=>{const ok=g.tb?g.o[g.w]>=2:g.o[g.w]>=1,a=g.g.slice();if(ok&&(!g.tb||g.tb==='tb7'))a[g.w]++;
@@ -1686,7 +1688,7 @@ window.Stats={vr,sync,archive,afterPoint,openNuevo,calc,pdfMatch,pdfHist,recNow,
 <script src="inicio.js"></script>
 <script>
 // Versión publicada. Al subir un cambio se incrementa acá y en version.json.
-const VER='14';
+const VER='15';
 // Al abrir la app o volver a ella, se fija si hay una versión nueva y recarga (el partido queda guardado).
 function checkUpdate(){
   if(location.protocol!=='https:'||document.visibilityState!=='visible')return;
