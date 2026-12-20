@@ -241,7 +241,7 @@ function abrir(id,body){
 function volver(id){
   $(id).hidden=true;const p=prev[id];delete prev[id];
   if(!p)return;
-  if(p==='meSheet')statsDe(meAm);else if(p==='pfSheet')openPerfil();else if(p==='amSheet')openAmigos();else if(p==='jgSheet')openJug();else if(p==='hiSheet')$('verHist').click();else if($(p))$(p).hidden=false;
+  if(p==='meSheet')statsDe(meAm);else if(p==='pfSheet')openPerfil();else if(p==='amSheet')openAmigos();else if(p==='jgSheet')openJug();else if(p==='hiSheet')window.Stats.openHist();else if($(p))$(p).hidden=false;
 }
 SH.forEach(id=>{$(id).addEventListener('click',e=>{if(e.target.closest('[data-back]'))volver(id)})});
 
@@ -650,9 +650,8 @@ $('meSheetB').addEventListener('click',e=>{
 });
 
 // ---------- Botones en Ajustes, al terminar y en Estadísticas ----------
-function syncAj(){const p=me();$('pfTxt').textContent=p?'Sos '+p.name:'Todavía no pusiste tu nombre';$('pfOpen').textContent=p?'Mi carnet y amigos':'Crear mi perfil'}
-$('pfOpen').onclick=openPerfil;$('meOpen').onclick=openMe;$('jgOpen').onclick=openJug;
-$('rxOpen').onclick=()=>{scanGeneral()};
+function syncAj(){try{if(window.Inicio&&!$('home').hidden)window.Inicio.draw()}catch(e){}}
+$('jgOpen').onclick=openJug;
 $('open').addEventListener('click',syncAj);
 $('dPass').onclick=()=>openPass(ST().recNow());
 const acts=document.querySelector('#stSheet .acts');

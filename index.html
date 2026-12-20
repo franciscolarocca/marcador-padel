@@ -282,11 +282,6 @@ header,.note{display:none}
  <div class="ajHead"><div class="ht"><button class="ib" id="close" aria-label="Volver"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2 id="ajT">Ajustes</h2></div></div>
  <div class="ajBody">
   <div class="col">
-   <section class="grp"><h3>Mi perfil</h3><div class="card">
-    <div class="pfRow"><span class="ft" id="pfTxt">Todavía no pusiste tu nombre</span><button class="b" id="pfOpen">Mi carnet y amigos</button></div>
-    <div class="two"><button class="b y" id="meOpen">Mis estadísticas</button><button class="b" id="rxOpen">Recibir partido</button></div>
-    <p class="hint">Tus partidos y tus números, aunque juegues con gente distinta. Se pasan de teléfono a teléfono con un código QR o un archivo, sin cuentas ni internet.</p>
-   </div></section>
    <section class="grp"><h3>Jugadores</h3><div class="card">
     <button class="b" id="jgOpen">Elegir jugadores (amigos o carnet QR)</button>
     <div class="pair"><label for="j00">Pareja 1</label><input id="j00" maxlength="18" autocomplete="off" placeholder="Jugador 1" aria-label="Pareja 1, jugador 1"><input id="j01" maxlength="18" autocomplete="off" placeholder="Jugador 2" aria-label="Pareja 1, jugador 2"><div class="cols" id="col0" role="group" aria-label="Color de la pareja 1"></div></div>
@@ -300,10 +295,9 @@ header,.note{display:none}
     <div class="fld"><span class="ft">En 40-40 (iguales)</span><div class="seg" id="adv"><button data-v="star">Star point</button><button data-v="oro">Punto de oro</button><button data-v="ilim">Sin límite</button></div><span class="hint" id="advTxt"></span></div>
     <p class="hint">Si cambiás una regla en pleno partido, vale desde el juego siguiente.</p>
    </div></section>
-   <section class="grp"><h3>Estadísticas</h3><div class="card">
-    <div class="two"><button class="b" id="verStats">Ver estadísticas</button><button class="b" id="verHist">Historial</button></div>
+   <section class="grp"><h3>Anotador</h3><div class="card">
     <label class="tg"><span>Hay un anotador<small>Si alguien de afuera lleva el partido, después de cada punto puede anotar winners y errores no forzados.</small></span><input type="checkbox" class="sw" id="det"></label>
-    <p class="hint">Cada partido se guarda en el teléfono, sin internet. Desde el historial se puede ver y exportar en PDF.</p>
+    <p class="hint">También se elige en el inicio, con Rápido o Con anotador, antes de cada partido.</p>
    </div></section>
   </div>
   <div class="col">
@@ -1424,7 +1418,7 @@ $('hiBody').addEventListener('click',e=>{
   if(b.id==='hiDel'&&confirm2(b,'all','¿Borrar todo? Toca otra vez')){putHist([]);drawHist();toast('Historial borrado')}
 });
 ['stSheet','hiSheet'].forEach(k=>$(k).addEventListener('click',e=>{if(e.target.id===k)$(k).hidden=true}));
-$('verStats').onclick=openLive;$('verHist').onclick=openHist;$('dStats').onclick=openLive;
+$('dStats').onclick=openLive;
 // Tocar el tablero de arriba también abre las estadísticas.
 $('board').addEventListener('click',e=>{if(e.target.closest('#clk,#clkGo'))return;openLive()});
 $('board').style.cursor='pointer';$('board').title='Ver estadísticas (al terminar el partido)';
@@ -1678,7 +1672,7 @@ window.Stats={vr,sync,archive,afterPoint,openNuevo,calc,pdfMatch,pdfHist,recNow,
 <script src="inicio.js"></script>
 <script>
 // Versión publicada. Al subir un cambio se incrementa acá y en version.json.
-const VER='9';
+const VER='10';
 // Al abrir la app o volver a ella, se fija si hay una versión nueva y recarga (el partido queda guardado).
 function checkUpdate(){
   if(location.protocol!=='https:'||document.visibilityState!=='visible')return;
