@@ -580,17 +580,19 @@ function clockTxt(){
 }
 function tick(){const e=document.getElementById('clk');if(e&&S.t0){if(S.win!==null&&!S.t1)S.t1=Date.now();if(S.win===null)S.t1=0;e.textContent=clockTxt();e.classList.toggle('on',S.win===null&&!S.pa);e.classList.toggle('pz',S.win===null&&!!S.pa)}}
 setInterval(tick,1000);
-// Pausa del reloj: corre solo con la cancha a la vista. Se para al ir al inicio o al salir de la app,
+// Pausa del reloj: corre solo con la cancha a la vista. Se para al ir al inicio, al abrir Ajustes o al salir de la app,
 // y sigue al volver. S.pa = desde cuándo está parado, S.pz = total parado (se descuenta del reloj y de las duraciones).
 function clkSync(){
   if(!S)return;
-  const h=document.getElementById('home'),run=document.visibilityState==='visible'&&!(h&&!h.hidden);
+  const h=document.getElementById('home'),aj=document.getElementById('sheet'),run=document.visibilityState==='visible'&&!(h&&!h.hidden)&&!(aj&&!aj.hidden);
   if(!S.t0||S.win!==null){if(S.pa){S.pa=0;save()}return}
   if(!run&&!S.pa){S.pa=Date.now();save()}
   else if(run&&S.pa){S.pz=(S.pz||0)+Math.max(0,Date.now()-S.pa);S.pa=0;save()}
   tick();
 }
 document.addEventListener('visibilitychange',clkSync);
+// Ajustes se abre y se cierra desde varios lados: se mira el atributo hidden en vez de cada botón.
+{const aj=document.getElementById('sheet');if(aj)new MutationObserver(()=>clkSync()).observe(aj,{attributes:true,attributeFilter:['hidden']})}
 const clk0=()=>{S.t0=Date.now();S.t1=0;S.pz=0;S.pzp=0;S.pa=0};
 // Reloj: se inicia con el botón (o solo, con el primer punto). Antes del primer punto, tocarlo lo vuelve a 0:00:00.
 document.addEventListener('click',e=>{
@@ -1684,7 +1686,7 @@ window.Stats={vr,sync,archive,afterPoint,openNuevo,calc,pdfMatch,pdfHist,recNow,
 <script src="inicio.js"></script>
 <script>
 // Versión publicada. Al subir un cambio se incrementa acá y en version.json.
-const VER='12';
+const VER='13';
 // Al abrir la app o volver a ella, se fija si hay una versión nueva y recarga (el partido queda guardado).
 function checkUpdate(){
   if(location.protocol!=='https:'||document.visibilityState!=='visible')return;
