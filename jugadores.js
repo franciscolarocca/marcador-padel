@@ -54,7 +54,7 @@ const carnetUrl=p=>`${BASE}#j=${p.id}.${qrNom(p)}`;
 const TBC={tb7:1,super:2,tbd:3},TBR=[0,'tb7','super','tbd'];
 function slim(r){
   const t0=r.t0||((r.log||[])[0]||{}).t||Date.now();let pt=t0;const c=r.cfg;
-  return{v:1,id:r.id,t0,t1:r.t1||0,c:{pl:c.players,pi:c.pids||null,co:c.col||null,a:c.adv,b:c.best,m:c.mini?1:0,d:c.dec},
+  return{v:1,id:r.id,t0,t1:r.t1||0,c:{pl:c.players,pi:c.pids||null,co:c.col||null,a:c.adv,b:c.best,m:c.mini?1:0,d:c.dec,s:c.single?1:0},
     s:r.sets,g:r.g,p:r.p,tb:r.tb||0,w:r.win==null?-1:r.win,
     L:(r.log||[]).map(e=>{const dt=Math.max(0,Math.round(((e.t||pt)-pt)/1000));pt+=dt*1000;const o=e.o||[0,0];
       const a=[e.w,e.s,e.k||0,o[0],o[1],e.d||0,TBC[e.tb]||0,e.n,e.g[0],e.g[1],e.p[0],e.p[1],dt];if(e.x||e.a)a.push(e.x||0);if(e.a)a.push(e.f||0);return a})};
@@ -68,7 +68,7 @@ function fat(o){
   let pt=+o.t0||Date.now();
   const sets=(o.s||[]).map(x=>({g:[int(x.g&&x.g[0]),int(x.g&&x.g[1])],t:x.t?[int(x.t[0]),int(x.t[1])]:null,w:n01(x.w),sup:!!x.sup}));
   return{id:String(o.id).slice(0,24),t0:+o.t0||Date.now(),t1:+o.t1||null,
-    cfg:{names:[0,1].map(t=>pl[t].filter(Boolean).join(' / ')||'Pareja '+(t+1)),players:pl,pids:pi,col,adv:['star','oro','ilim'].includes(c.a)?c.a:'star',best:c.b===5?5:3,mini:!!c.m,dec:['set','largo','tbd','super'].includes(c.d)?c.d:'set'},
+    cfg:{single:c.s===1,names:[0,1].map(t=>pl[t].filter(Boolean).join(' / ')||(c.s===1?'Jugador ':'Pareja ')+(t+1)),players:pl,pids:pi,col,adv:['star','oro','ilim'].includes(c.a)?c.a:'star',best:c.b===5?5:3,mini:!!c.m,dec:['set','largo','tbd','super'].includes(c.d)?c.d:'set'},
     sets,g:[int((o.g||[])[0]),int((o.g||[])[1])],p:[int((o.p||[])[0]),int((o.p||[])[1])],tb:TBR[TBC[o.tb]||0]||null,win:o.w===0||o.w===1?o.w:null,
     log:o.L.map(a=>{pt+=int(a[12])*1000;const e={w:n01(a[0]),s:n01(a[1]),k:n01(a[2]),o:[int(a[3]),int(a[4])],d:n01(a[5]),tb:TBR[a[6]]||0,n:int(a[7]),g:[int(a[8]),int(a[9])],p:[int(a[10]),int(a[11])],t:pt};
       if(typeof a[13]==='string'&&/^[we][01]$/.test(a[13]))e.x=a[13];if(a.length>14){e.a=1;e.f=Math.min(2,int(a[14]))}return e})};
@@ -253,19 +253,21 @@ function drawJug(){
   const p=me(),en=new Set(slots.flat().map(x=>x.id).filter(Boolean)),usados=new Set(slots.flat().map(x=>low(x.n)).filter(Boolean));
   const gente=(p?[{id:p.id,name:p.name,me:1}]:[]).concat(amigos()).filter(a=>!en.has(a.id));
   const col=t=>(M().S.cfg.col&&M().S.cfg.col[t])||['#ff8a3d','#45d4ff'][t];
-  $('jgSheetB').innerHTML=`<div class="sg2">${[0,1].map(t=>`<div class="card jgp" style="--pc:${col(t)}"><h4>Pareja ${t+1}</h4>${[0,1].map(k=>{const x=slots[t][k];return`<div class="slot ${act[0]===t&&act[1]===k?'on':''}" data-t="${t}" data-k="${k}"><input value="${esc(x.n)}" maxlength="18" placeholder="Jugador ${k+1}" autocomplete="off" aria-label="Pareja ${t+1}, jugador ${k+1}">${x.id&&x.n?`<i class="lk">${p&&x.id===p.id?'Vos':'Perfil'}</i>`:''}${x.n?'<button class="cl" aria-label="Vaciar">×</button>':''}</div>`}).join('')}</div>`).join('')}</div>
+  const sg=!!M().S.cfg.single;
+  $('jgSheetB').innerHTML=`<div class="seg" id="jgModo" role="group" aria-label="Dobles o singles"><button data-v="2" class="${sg?'':'on'}">Dobles · 2 contra 2</button><button data-v="1" class="${sg?'on':''}">Singles · 1 contra 1</button></div><div class="sg2">${[0,1].map(t=>`<div class="card jgp" style="--pc:${col(t)}"><h4>${sg?'Jugador':'Pareja'} ${t+1}</h4>${(sg?[0]:[0,1]).map(k=>{const x=slots[t][k];return`<div class="slot ${act[0]===t&&act[1]===k?'on':''}" data-t="${t}" data-k="${k}"><input value="${esc(x.n)}" maxlength="18" placeholder="${sg?'Nombre':'Jugador '+(k+1)}" autocomplete="off" aria-label="${sg?'Jugador '+(t+1):`Pareja ${t+1}, jugador ${k+1}`}">${x.id&&x.n?`<i class="lk">${p&&x.id===p.id?'Vos':'Perfil'}</i>`:''}${x.n?'<button class="cl" aria-label="Vaciar">×</button>':''}</div>`}).join('')}</div>`).join('')}</div>
   <section class="grp"><h3>Para el lugar marcado</h3><div class="card"><div class="chips" id="jgChips">${gente.map(a=>`<button data-id="${a.id}" class="${a.me?'me':''}" ${usados.has(low(a.name))&&!a.me?'':''}><i class="ava xs">${avaP(a.me?me():a)}</i>${a.me?'Yo · ':''}${esc(a.name)}</button>`).join('')}<button class="sc" data-scan>📷 Escanear carnet</button>${p?'':'<button class="sc" data-pf>＋ Crear mi perfil</button>'}</div>
   <p class="hint">Tocá un lugar y después la persona. Si alguien no tiene la app, escribí su nombre: el partido queda igual y después se lo podés pasar.</p></div></section>
   <section class="grp end"><button class="b y" data-back>Listo</button></section>`;
 }
-function openJug(){slots=leerSlots();const e=slots.flat().findIndex(x=>!x.n);act=e>=0?[e>>1,e&1]:[0,0];abrir('jgSheet');drawJug()}
-function siguiente(){const e=slots.flat().findIndex(x=>!x.n);if(e>=0)act=[e>>1,e&1]}
+function openJug(){slots=leerSlots();const e=slots.flat().findIndex((x,i)=>!x.n&&!(M().S.cfg.single&&i&1));act=e>=0?[e>>1,e&1]:[0,0];abrir('jgSheet');drawJug()}
+function siguiente(){const e=slots.flat().findIndex((x,i)=>!x.n&&!(M().S.cfg.single&&i&1));if(e>=0)act=[e>>1,e&1]}
 function poner(t,k,x){
   // Si esa persona ya estaba en otro lugar, se mueve.
   slots.forEach((p,a)=>p.forEach((y,b)=>{if((a!==t||b!==k)&&y.n&&((x.id&&y.id===x.id)||low(y.n)===low(x.n)))p[b]={n:'',id:null}}));
   slots[t][k]=x;aplicar();siguiente();drawJug();
 }
 $('jgSheetB').addEventListener('click',e=>{
+  const md=e.target.closest('#jgModo button');if(md){M().setSingle(md.dataset.v==='1');slots=leerSlots();if(M().S.cfg.single&&act[1])act=[act[0],0];drawJug();return}
   const s=e.target.closest('.slot'),b=e.target.closest('button');
   if(s&&b&&b.classList.contains('cl')){const t=+s.dataset.t,k=+s.dataset.k;slots[t][k]={n:'',id:null};act=[t,k];aplicar();drawJug();return}
   if(s){act=[+s.dataset.t,+s.dataset.k];document.querySelectorAll('#jgSheet .slot').forEach(x=>x.classList.toggle('on',x===s));return}

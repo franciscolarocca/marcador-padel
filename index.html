@@ -283,10 +283,11 @@ header,.note{display:none}
  <div class="ajBody">
   <div class="col">
    <section class="grp"><h3>Jugadores</h3><div class="card">
+    <div class="seg" id="modo" role="group" aria-label="Dobles o singles"><button data-v="2">Dobles · 2 contra 2</button><button data-v="1">Singles · 1 contra 1</button></div>
     <button class="b" id="jgOpen">Elegir jugadores (amigos o carnet QR)</button>
     <div class="pair"><label for="j00">Pareja 1</label><input id="j00" maxlength="18" autocomplete="off" placeholder="Jugador 1" aria-label="Pareja 1, jugador 1"><input id="j01" maxlength="18" autocomplete="off" placeholder="Jugador 2" aria-label="Pareja 1, jugador 2"><div class="cols" id="col0" role="group" aria-label="Color de la pareja 1"></div></div>
     <div class="pair"><label for="j10">Pareja 2</label><input id="j10" maxlength="18" autocomplete="off" placeholder="Jugador 1" aria-label="Pareja 2, jugador 1"><input id="j11" maxlength="18" autocomplete="off" placeholder="Jugador 2" aria-label="Pareja 2, jugador 2"><div class="cols" id="col1" role="group" aria-label="Color de la pareja 2"></div></div>
-    <p class="hint">Para jugar 1 contra 1, poné un solo nombre en una pareja (o en las dos). Los nombres y colores se pueden cambiar en cualquier momento. El color marca a cada pareja en el tablero, la pista y la imagen para compartir.</p>
+    <p class="hint">Los nombres y colores se pueden cambiar en cualquier momento. El color marca a cada pareja en el tablero, la pista y la imagen para compartir.</p>
    </div></section>
    <section class="grp"><h3>Reglas del partido</h3><div class="card">
     <div class="fld"><span class="ft">Sets</span><div class="seg" id="best"><button data-v="3">Al mejor de 3</button><button data-v="5">Al mejor de 5</button></div><span class="hint" id="bestTxt"></span></div>
@@ -372,12 +373,13 @@ try{LAND.addEventListener('change',e=>{if(!e.matches)exitFull()})}catch(e){}
 const LBL=['0','15','30','40'];
 const cfg0={sport:'padel',adv:'star',best:3,dec:'set',mini:false,names:['Nosotros','Ellos'],players:[['',''],['','']]};
 const TBN={tb7:'Tie-break',super:'Súper tie-break',tbd:'Tie-break decisivo'};
-const norm=()=>{if(!S.ps)S.ps=[0,0];if(!S.id)S.id=newId();if(S.nl==null)S.nl=0;const c=S.cfg;if(c.best!==5)c.best=3;if(!c.dec)c.dec=c.stb===false?'set':'super';c.mini=!!c.mini;if(!S.cfg.players)S.cfg.players=[['',''],['','']];if(!Array.isArray(S.cfg.pids))S.cfg.pids=[[null,null],[null,null]];S.cfg.names=[0,1].map(t=>S.cfg.players[t].filter(Boolean).join(' / ')||'Pareja '+(t+1));if(solo(c))S.ps=[0,0]};
+const norm=()=>{if(!S.ps)S.ps=[0,0];if(!S.id)S.id=newId();if(S.nl==null)S.nl=0;const c=S.cfg;if(c.best!==5)c.best=3;if(!c.dec)c.dec=c.stb===false?'set':'super';c.mini=!!c.mini;if(!S.cfg.players)S.cfg.players=[['',''],['','']];if(!Array.isArray(S.cfg.pids))S.cfg.pids=[[null,null],[null,null]];if(solo(c)){c.players.forEach(p=>{p[1]=''});c.pids.forEach(p=>{p[1]=null});S.ps=[0,0]}S.cfg.names=[0,1].map(t=>S.cfg.players[t].filter(Boolean).join(' / ')||(solo(c)?'Jugador ':'Pareja ')+(t+1))};
+// Cambia entre dobles y singles (en singles se borra el segundo jugador de cada lado).
+function setSingle(v){S.cfg.single=!!v;norm();render();save();if(!$('sheet').hidden)syncSheet()}
 const ORD=()=>S.flip?[1,0]:[0,1];
-// 1 contra 1: si alguna pareja tiene un solo nombre (o hay 3 nombres), el partido es de singles.
-// Sin ningún nombre sigue siendo dobles (Jugador 1 / Jugador 2).
-function solo(c){return!!(c&&c.players)&&c.players.some(p=>(p||[]).filter(Boolean).length===1)}
-const pName=(t,k)=>solo(S.cfg)?(S.cfg.players[t].filter(Boolean).join(' y ')||S.cfg.names[t]):(S.cfg.players&&S.cfg.players[t][k])||('Jugador '+(k+1));
+// Singles (1 contra 1): se elige con el botón Dobles / Singles. Cada lado tiene un solo jugador (el primero).
+function solo(c){return!!(c&&c.single)}
+const pName=(t,k)=>solo(S.cfg)?(S.cfg.players[t][0]||S.cfg.names[t]):(S.cfg.players&&S.cfg.players[t][k])||('Jugador '+(k+1));
 // Pasa el saque al compañero (en singles siempre el mismo).
 const rot=t=>{S.ps[t]=solo(S.cfg)?0:1-S.ps[t]};
 function srvInfo(){
@@ -789,6 +791,8 @@ $('newm').onclick=()=>{
 function syncSheet(){
   const c=S.cfg;
   [0,1].forEach(t=>[0,1].forEach(k=>{$('j'+t+k).value=c.players[t][k]}));
+  document.querySelectorAll('#modo button').forEach(b=>b.classList.toggle('on',b.dataset.v===(c.single?'1':'2')));
+  $('j01').hidden=$('j11').hidden=!!c.single;[0,1].forEach(t=>{const i=$('j'+t+'0');i.placeholder=c.single?'Nombre':'Jugador 1';i.style.gridColumn=c.single?'1/-1':'';document.querySelector('label[for=j'+t+'0]').textContent=(c.single?'Jugador ':'Pareja ')+(t+1)});
   document.querySelectorAll('#lado button').forEach(b=>b.classList.toggle('on',b.dataset.v===(c.lado==='auto'||c.lado==='set'?c.lado:'manual')));
   $('ladoTxt').textContent=c.lado==='auto'?'La pista gira sola cada vez que corresponde cambiar de lado (juegos impares y cada 6 puntos del tie-break).':c.lado==='set'?'La pista gira sola solo al terminar cada set.':'Aparece el botón Cambiar lado; se pone amarillo cuando corresponde.';
   $('ctrlF').hidden=!hasRemote();
@@ -847,6 +851,7 @@ $('lado').addEventListener('click',e=>{const v=e.target.dataset.v;if(!v)return;S
 $('fs').onchange=e=>{S.cfg.fs=e.target.checked;save();if(!S.cfg.fs)exitFull()};
 $('awake').onchange=e=>{S.cfg.awake=e.target.checked;save();if(S.cfg.awake)awake();else sleepOk()};
 $('estilo').addEventListener('click',e=>{const v=e.target.dataset.v;if(!v)return;S.cfg.estilo=v;syncSheet();render();save()});
+$('modo').addEventListener('click',e=>{const v=e.target.dataset.v;if(v)setSingle(v==='1')});
 $('best').addEventListener('click',e=>{const v=e.target.dataset.v;if(!v)return;S.cfg.best=+v;syncSheet();render();save()});
 $('mini').addEventListener('click',e=>{const v=e.target.dataset.v;if(v==null)return;S.cfg.mini=v==='1';syncSheet();render();save()});
 $('decf').addEventListener('click',e=>{const v=e.target.dataset.v;if(!v)return;S.cfg.dec=v;syncSheet();render();save()});
@@ -872,7 +877,7 @@ function resume(r){
   if(S.id===r.id)return true;
   if(window.Stats)Stats.archive();
   const c=JSON.parse(JSON.stringify(S.cfg)),rc=JSON.parse(JSON.stringify(r.cfg||{}));
-  ['names','players','pids','col','adv','best','mini','dec'].forEach(k=>{if(rc[k]!==undefined)c[k]=rc[k]});
+  ['names','players','pids','col','adv','best','mini','dec','single'].forEach(k=>{if(rc[k]!==undefined)c[k]=rc[k]});
   const L=JSON.parse(JSON.stringify(r.log||[]));
   S=fresh(c);S.id=r.id;S.t0=r.t0||(L[0]&&L[0].t)||Date.now();H=[];norm();
   L.forEach((e,i)=>{
@@ -902,7 +907,7 @@ function endMatch(k,t){
   S=fresh(JSON.parse(JSON.stringify(S.cfg)));H=[];LOG=[];render();save();if(window.Stats)Stats.sync();
   if(window.Inicio)Inicio.show();
 }
-window.MP={get S(){return S},endMatch,solo,get L(){return LOG.slice(0,S.nl||0)},pName,toast,save,render,newMatch,resume,clkSync,
+window.MP={get S(){return S},endMatch,solo,setSingle,get L(){return LOG.slice(0,S.nl||0)},pName,toast,save,render,newMatch,resume,clkSync,
   // Jugadores elegidos desde amigos o carnet (QR): nombre y, si tiene perfil, su id.
   setSlots(pl,ids){S.cfg.players=pl.map(p=>p.map(v=>String(v||'').trim().slice(0,18)));S.cfg.pids=ids.map(p=>p.map(v=>v||null));norm();render();save();if(!$('sheet').hidden)syncSheet()},
   note:x=>{const e=LOG[(S.nl||0)-1];if(!e)return null;e.x=e.x===x?undefined:x;save();return e.x||null}};
@@ -1101,7 +1106,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const HK='marcador-historial',MAXH=300;
 const z=()=>[0,0];
 const pct=(a,b)=>b?Math.round(100*a/b):0;
-const nm=(r,t,k)=>solo(r.cfg)?r.cfg.players[t].filter(Boolean).join(' y ')||r.cfg.names[t]:(r.cfg.players&&r.cfg.players[t]&&r.cfg.players[t][k])||('J'+(k+1)+' · '+r.cfg.names[t]);
+const nm=(r,t,k)=>solo(r.cfg)?(r.cfg.players[t]||[])[0]||r.cfg.names[t]:(r.cfg.players&&r.cfg.players[t]&&r.cfg.players[t][k])||('J'+(k+1)+' · '+r.cfg.names[t]);
 const KS=r=>solo(r.cfg)?[0]:[0,1];
 const toast=t=>M()&&M().toast(t);
 
@@ -1117,7 +1122,7 @@ function putHist(a){a=a.slice(0,MAXH);hc=null;synced=null;for(;;){try{localStora
 function recNow(){
   const S=M().S,c=S.cfg,L=M().L,last=L.length?L[L.length-1].t:null;
   return{id:S.id,t0:S.t0||(L[0]&&L[0].t)||Date.now(),t1:S.win!==null?(S.t1||last||Date.now()):last,
-    cfg:{names:c.names.slice(),players:c.players.map(p=>p.slice()),pids:(c.pids||[[null,null],[null,null]]).map(p=>p.slice()),col:c.col?c.col.slice():null,adv:c.adv,best:c.best,mini:!!c.mini,dec:c.dec},
+    cfg:{single:!!c.single,names:c.names.slice(),players:c.players.map(p=>p.slice()),pids:(c.pids||[[null,null],[null,null]]).map(p=>p.slice()),col:c.col?c.col.slice():null,adv:c.adv,best:c.best,mini:!!c.mini,dec:c.dec},
     sets:JSON.parse(JSON.stringify(S.sets)),g:S.g.slice(),p:S.p.slice(),tb:S.tb||null,win:S.win,log:JSON.parse(JSON.stringify(L)),pz:S.win!==null?(S.pz||0):(S.pzp||0),...(S.ret&&S.win!==null?{ret:1}:{}),...(S.fin?{fin:1}:{})};
 }
 // Tiempos sin las pausas (reloj parado o partido suspendido): cada punto se corre hacia atrás lo que estuvo en pausa antes.
