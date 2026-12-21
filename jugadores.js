@@ -49,6 +49,19 @@ function addAmigo(id,name,ext){
   a.unshift(o);wr(AK,a.slice(0,300));return true;
 }
 const carnetUrl=p=>`${BASE}#j=${p.id}.${qrNom(p)}`;
+// Código de amigo (para dictarlo o escribirlo cuando no se puede escanear): NOMBRE-XXXXX-XXXXX.
+// El nombre va sin acentos ni espacios; lo que importa es el identificador del perfil, que es el mismo del carnet.
+const sinAc=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const codigo=p=>{const n=sinAc(p.name).toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,12),i=p.id.toUpperCase(),h=Math.ceil(i.length/2);return(n?n+'-':'')+i.slice(0,h)+'-'+i.slice(h)};
+function leerCodigo(t){
+  const q=String(t||'').trim().split(/[\s\-_.·]+/).filter(Boolean);if(!q.length)return null;
+  const ok=v=>okId(v)&&v.length>=8&&[...v].every(c=>AB.includes(c));
+  // El identificador va partido en dos (XXXXX-XXXXX); también se acepta todo junto.
+  let id=null,nom=[];const ult=q[q.length-1].toLowerCase(),dos=q.length>=2?(q[q.length-2]+ult).toLowerCase():'';
+  if(dos&&ult.length<8&&ok(dos)){id=dos;nom=q.slice(0,-2)}else if(ok(ult)){id=ult;nom=q.slice(0,-1)}
+  if(!id)return null;
+  return{id,name:nom.map(w=>w.charAt(0).toUpperCase()+w.slice(1).toLowerCase()).join(' ').slice(0,18)};
+}
 
 // ---------- Partido <-> texto corto (para QR y archivo) ----------
 const TBC={tb7:1,super:2,tbd:3},TBR=[0,'tb7','super','tbd'];
@@ -208,6 +221,8 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .ava img{width:100%;height:100%;object-fit:cover;display:block}.ava span{font:800 24px/1 "Barlow Condensed";color:var(--mute)}
 .ava.big{width:96px;height:96px}.ava.big span{font-size:44px}
 .pff{display:flex;align-items:center;gap:14px}.pff .two{flex:1}
+.cdg{font:800 30px/1.1 "Barlow Condensed",sans-serif;letter-spacing:.04em;text-align:center;padding:12px;border-radius:12px;background:var(--chip);user-select:all;word-break:break-all;margin-bottom:10px}
+.amcf{display:grid;gap:10px;margin-top:10px}
 .pfl{display:grid;gap:6px;font:600 14px/1.2 Barlow,sans-serif;color:var(--mute)}.pfl small{font-weight:400;font-size:12px}
 .pfl input{font:600 17px Barlow,sans-serif;color:var(--ink);background:var(--chip);border:0;border-radius:12px;padding:12px;width:100%}
 .mh{display:flex;align-items:center;gap:12px;min-width:0}
@@ -305,6 +320,8 @@ function openPerfil(){
     <p class="hint">Con tus datos se arma tu carnet: un código QR para que quien anota te agregue al partido. No hay cuenta ni contraseña y nada sale del teléfono.</p></div></section>`;
   else h+=`<section class="grp"><h3>Mi carnet</h3><div class="card"><div class="qrw"><div class="ava big">${avaP(p)}</div><b class="big">${esc(p.name)}</b>${completo(p)&&completo(p)!==p.name?`<span class="hint">${esc(completo(p))}</span>`:''}<div id="pfQr" class="qrw"><p class="hint">Preparando el código…</p></div>
     <p class="hint">Mostrale este código a quien anota: te pone en el partido y al terminar te lo pasa. También sirve para que otro te agregue a sus amigos. El ícono va en el código; la foto no entra y viaja con “Pasar mi historial”.</p></div></div></section>
+    <section class="grp"><h3>Mi código de amigo</h3><div class="card"><div class="cdg" id="pfCod">${esc(codigo(p))}</div><div class="two"><button class="b y" id="pfMandar">Mandar mi código</button><button class="b" id="pfCopiar">Copiar</button></div>
+    <p class="hint">Para cuando no te pueden escanear el carnet, por ejemplo si están lejos. Tu amigo lo escribe en Amigos → Agregar con código, o abre lo que le mandaste con el Marcador.</p></div></section>
     <section class="grp"><h3>Mis datos</h3><div class="card">${datos}<button class="b y" id="pfSave">Guardar cambios</button></div></section>`;
   h+=`<section class="grp"><h3>Acciones</h3><div class="card"><div class="two"><button class="b y" id="pfMe">Mis estadísticas</button><button class="b" id="pfScan">Escanear código</button></div><button class="b" id="pfRx">Recibir partido de un archivo</button></div></section>`;
   if(p)h+=`<section class="grp"><h3>Mis otros dispositivos</h3><div class="card"><div class="two"><button class="b" id="pfYo">Mostrar mi perfil en QR</button><button class="b" id="pfBk">Pasar mi historial (archivo)</button></div><div id="pfYoQr" class="qrw" hidden></div>
@@ -318,8 +335,10 @@ function openAmigos(){
   const a=amigos();
   const lista=a.length?a.map(x=>{const L=partidosDe(x),A=sumar(L);return`<div class="amg"><button class="amv" data-ver="${x.id}"><div class="ava sm">${avaP(x)}</div><span>${esc(x.name)}<small>${A.pj?`${A.pj} jugado${A.pj===1?'':'s'} · ${pct(A.pg,A.pj)}% ganados`:L.length?'Sin partidos terminados':'Sin partidos todavía'}</small></span><i>›</i></button><button class="b danger" data-del="${x.id}">Quitar</button></div>`}).join(''):'<p class="hint">Todavía no hay amigos. Se suman solos al escanear su carnet o al recibir un partido que jugaron con vos.</p>';
   abrir('amSheet',`<section class="grp"><h3>Tus amigos <span>${a.length}</span></h3><div class="card">${lista}${a.length?'<p class="hint">Tocá un amigo para ver sus estadísticas. Se cuentan los partidos de este teléfono donde jugó.</p>':''}</div></section>
-    <section class="grp"><h3>Agregar</h3><div class="card"><button class="b y" id="amScan">📷 Escanear el carnet de un amigo</button>
-    <p class="hint">El carnet está en Mi perfil del teléfono de tu amigo. También se suman solos cuando recibís un partido que jugaron con vos.</p></div></section>`);
+    <section class="grp"><h3>Agregar</h3><div class="card"><button class="b y" id="amScan">📷 Escanear el carnet de un amigo</button><button class="b" id="amCod">⌨️ Agregar con código</button>
+    <div id="amCodF" class="amcf" hidden><label class="pfl">Código de tu amigo<input id="amCodIn" maxlength="40" placeholder="JUAN-K7Q3X-9M2AB" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+    <label class="pfl">Nombre<input id="amCodNom" maxlength="18" autocomplete="off"></label><p class="hint" id="amCodMsg"></p><button class="b y" id="amCodOk">Agregar</button></div>
+    <p class="hint">El carnet y el código están en Mi perfil del teléfono de tu amigo. También se suman solos cuando recibís un partido que jugaron con vos.</p></div></section>`);
 }
 $('amSheetB').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
@@ -327,8 +346,42 @@ $('amSheetB').addEventListener('click',e=>{
   if(b.id==='amScan'){openScan('Escaneá el carnet',txt=>{const x=leer(txt);if(!x||x.k!=='j'){scanMsg('Ese no es un carnet de jugador. Probá con otro.');return false}
     const p=me();if(p&&p.id===x.id){scanMsg('Ese es tu propio carnet. Escaneá el de tu amigo.');return false}
     const nuevo=addAmigo(x.id,x.name,x.ext);toast(nuevo?'Listo, '+x.name+' está en tus amigos':x.name+' ya estaba en tus amigos');const de=prev.amSheet;openAmigos();prev.amSheet=de;return true});return}
+  if(b.id==='amCod'){const f=$('amCodF');f.hidden=!f.hidden;if(!f.hidden){nomTocado=false;$('amCodIn').focus()}return}
+  if(b.id==='amCodOk'){agregarCodigo();return}
   if(b.dataset.del&&dos(b,'a'+b.dataset.del,'¿Seguro?')){wr(AK,amigos().filter(x=>x.id!==b.dataset.del));openAmigos()}
 });
+// Mientras se escribe el código, el nombre que trae se pone solo (se puede cambiar).
+let nomTocado=false;
+$('amSheetB').addEventListener('input',e=>{
+  if(e.target.id==='amCodNom'){nomTocado=!!e.target.value.trim();return}
+  if(e.target.id!=='amCodIn')return;$('amCodMsg').textContent='';
+  if(!nomTocado){const x=leerCodigo(e.target.value);$('amCodNom').value=x?x.name:''}
+});
+$('amSheetB').addEventListener('keydown',e=>{if(e.key==='Enter'&&/^amCod(In|Nom)$/.test(e.target.id))agregarCodigo()});
+function agregarCodigo(){
+  const msg=t=>{$('amCodMsg').textContent=t},v=$('amCodIn').value;
+  if(!v.trim()){msg('Escribí el código de tu amigo.');$('amCodIn').focus();return}
+  const t=leer(v);if(t&&t.k==='j'){agregarDe(t.id,t.name,t.ext,msg);return} // pegaron el link del carnet
+  const x=leerCodigo(v);if(!x){msg('Ese código no está bien. Fijate que tenga las dos partes de letras y números, por ejemplo JUAN-K7Q3X-9M2AB.');return}
+  const n=$('amCodNom').value.trim()||x.name;if(!n){msg('Poné el nombre de tu amigo.');$('amCodNom').focus();return}
+  agregarDe(x.id,n,null,msg);
+}
+function agregarDe(id,name,ext,msg){
+  const p=me();if(p&&p.id===id){msg('Ese es tu propio código. Poné el de tu amigo.');return}
+  const nuevo=addAmigo(id,name,ext);nomTocado=false;toast(nuevo?'Listo, '+name+' está en tus amigos':name+' ya estaba en tus amigos');const de=prev.amSheet;openAmigos();prev.amSheet=de;
+}
+function copiar(t){
+  const ok=()=>toast('Código copiado'),viejo=()=>{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();let r=false;try{r=document.execCommand('copy')}catch(e){}a.remove();r?ok():toast('No se pudo copiar. Dictalo o mandalo.')};
+  try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(ok,viejo);return}}catch(e){}viejo();
+}
+async function mandarCodigo(){
+  const p=me();if(!p)return;const c=codigo(p);
+  const txt=`Sumame como amigo en el Marcador de pádel. Mi código es ${c}\n\nEn el Marcador: Amigos → Agregar con código. O abrí este link:\n${carnetUrl(p)}\n`;
+  // En la app de Android va como archivo (lo abre con el Marcador); en el navegador, como mensaje.
+  if(window.Android){compartirTxt(txt,`amigo-${sinAc(p.name).replace(/[^A-Za-z0-9]/g,'')||'padel'}.txt`);return}
+  try{if(navigator.share){await navigator.share({text:txt});return}}catch(e){if(e&&e.name==='AbortError')return}
+  copiar(txt);
+}
 let armed='',armT=0;
 const dos=(b,k,txt)=>{if(armed===k&&Date.now()-armT<3000){armed='';return true}armed=k;armT=Date.now();const o=b.textContent;b.textContent=txt;setTimeout(()=>{if(b.isConnected)b.textContent=o},3000);return false};
 $('pfSheetB').addEventListener('click',e=>{
@@ -351,6 +404,8 @@ $('pfSheetB').addEventListener('click',e=>{
   if(b.id==='pfRx'){pedirArchivo();return}
   if(b.id==='pfYo'){const box=$('pfYoQr');box.hidden=!box.hidden;if(!box.hidden)needQR().then(()=>{box.replaceChildren(qrCanvas(`${BASE}#y=${me().id}.${qrNom(me())}`,720));box.insertAdjacentHTML('beforeend','<p class="hint">Este código es solo para tus dispositivos: quien lo escanee queda con tu perfil. Para que te agreguen a un partido, usá el carnet de arriba.</p>')}).catch(()=>toast('No se pudo armar el código'));return}
   if(b.id==='pfBk'){respaldoOut();return}
+  if(b.id==='pfMandar'){mandarCodigo();return}
+  if(b.id==='pfCopiar'){copiar(codigo(me()));return}
 });
 $('pfSheetB').addEventListener('keydown',e=>{if(e.key==='Enter'&&/^pf(Nom|Ape|Apo)$/.test(e.target.id))$('pfSave').click()});
 // Foto de perfil: se recorta cuadrada y se achica (unos pocos KB) para guardarla en el teléfono.
