@@ -188,8 +188,8 @@ function draw(){
         <button class="r" data-a="ver" data-id="${esc(r.id)}" aria-label="Ver las estadísticas del último partido"><span class="hc hv">${IC.chart}</span><span class="hlb hv">VER</span></button></div>`}}
   // Accesos
   // En Historial, número solo si hay partidos nuevos sin ver (no el total).
-  const nh=ST().sinVer?ST().sinVer():0,na=R.amigos;
-  const q=`<div class="hmQ"><button data-a="stats"><span class="qi q1">${IC.chart}</span>Estadísticas</button><button data-a="hist"><span class="qi q2">${IC.hist}${nh?`<em>${nh}</em>`:''}</span>Historial</button><button data-a="amigos"><span class="qi q3">${IC.users}${na?`<em>${na}</em>`:''}</span>Amigos</button><button data-a="ajustes"><span class="qi q4">${IC.gear}</span>Ajustes</button></div>`;
+  const nh=ST().sinVer?ST().sinVer():0;
+  const q=`<div class="hmQ"><button data-a="stats"><span class="qi q1">${IC.chart}</span>Estadísticas</button><button data-a="hist"><span class="qi q2">${IC.hist}${nh?`<em>${nh}</em>`:''}</span>Historial</button><button data-a="amigos"><span class="qi q3">${IC.users}</span>Amigos</button><button data-a="ajustes"><span class="qi q4">${IC.gear}</span>Ajustes</button></div>`;
   // Últimos partidos
   const fin=H.filter(x=>x.win!=null),skip=enJuego()?0:1,L=fin.slice(skip,skip+8);
   const re=L.length?`<div class="hmRe"><h3>ÚLTIMOS PARTIDOS<button data-a="hist">Historial ›</button></h3>${L.map(r=>{const y=J()&&J().yo(r),t=y?y[0]:null,g=t!=null?r.win===t:null;
