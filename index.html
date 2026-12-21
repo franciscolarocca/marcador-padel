@@ -1402,13 +1402,21 @@ function drawStats(){
   const on=$('stTabs')&&$('stTabs').querySelector('.on');if(on){const T=$('stTabs');T.scrollLeft=Math.max(0,on.offsetLeft+on.offsetWidth-T.clientWidth+16)*(on.offsetLeft+on.offsetWidth>T.clientWidth?1:0)}
 }
 const paint=(el,c)=>{['#ff8a3d','#45d4ff'].forEach((d,t)=>el.style.setProperty('--c'+t,(c.col&&c.col[t])||d))};
-function openStats(rec,fromH,back){if(rec&&jugando()&&rec.id===M().S.id){toast(NOST);if(back)back();return}backTo=back||null;cur=vr(rec);paint($('stSheet'),rec.cfg);paint($('hiSheet'),{});curSet=null;curTab='res';verTodo=false;fromHist=!!fromH;drawStats();show('stSheet');$('stBody').scrollTop=0}
+function openStats(rec,fromH,back){if(rec&&jugando()&&rec.id===M().S.id){toast(NOST);if(back)back();return}backTo=back||null;cur=vr(rec);if(rec.id)verVistos([rec.id]);paint($('stSheet'),rec.cfg);paint($('hiSheet'),{});curSet=null;curTab='res';verTodo=false;fromHist=!!fromH;drawStats();show('stSheet');$('stBody').scrollTop=0}
 // Mientras se juega no se ven las estadísticas del partido (Fran): aparecen al terminarlo o al ponerlo en pausa.
 const jugando=()=>{const S=M().S;return !!(S&&S.win===null&&M().L.length)};
 const NOST='Las estadísticas se ven cuando termina el partido';
 const openLive=()=>{if(jugando()){toast(NOST);return}openStats(recNow(),false)};
+// Partidos sin ver (Fran): el inicio pone un número en Historial solo por los partidos nuevos que todavía no miraste.
+// Se marcan vistos al abrir el Historial o las estadísticas de ese partido. El que se está jugando no cuenta.
+const VK='marcador-hist-visto';
+const vistos=()=>{try{const v=JSON.parse(localStorage.getItem(VK));return Array.isArray(v)?v:null}catch(e){return null}};
+function verVistos(ids){const v=new Set(vistos()||[]),hay=new Set(histR().map(r=>r.id));ids.forEach(i=>v.add(i));try{localStorage.setItem(VK,JSON.stringify([...v].filter(i=>hay.has(i))))}catch(e){}}
+function sinVer(){const h=histR(),v=vistos();if(!v){verVistos(h.map(r=>r.id));return 0}
+  const s=new Set(v),S=M().S,live=jugando()?S.id:null;return h.filter(r=>!s.has(r.id)&&r.id!==live).length}
 function drawHist(){
   const a=histR().slice();
+  verVistos(a.map(r=>r.id));
   const cp=n=>`<section class="grp"><h3>Copia de seguridad</h3><div class="card">${n?`<div class="two"><button class="b y" id="hiCopia">Hacer una copia</button><button class="b" id="hiRest">Recuperar una copia</button></div>`:`<button class="b" id="hiRest">Recuperar una copia</button>`}
     <p class="hint">${n?'La copia es un archivo con todos los partidos (y tu perfil y tus amigos, si tenés). Guardalo en Drive, en el mail o mandátelo por WhatsApp. Si cambiás de teléfono o se borra la app, lo abrís con el Marcador y vuelve todo, sin repetir partidos.':'Si tenés una copia guardada (un archivo .txt del Marcador), abrila acá y vuelven todos los partidos.'}</p></div></section>`;
   if(!a.length){$('hiBody').innerHTML='<p class="hint">Todavía no hay partidos guardados. Cada partido que termines (o que dejes por la mitad al tocar Nuevo partido) aparece acá, con sus estadísticas.</p>'+cp(0);return}
@@ -1694,7 +1702,7 @@ $('enSheet').addEventListener('click',e=>{if(e.target.id==='enSheet')$('enSheet'
 $('nmSheet').addEventListener('click',e=>{if(e.target.id==='nmSheet')$('nmSheet').hidden=true});
 $('newm').onclick=openNuevo;$('dNew').onclick=openNuevo;
 
-window.Stats={vr,sync,archive,afterPoint,openNuevo,calc,pdfMatch,pdfHist,recNow,hist,histR,putHist,openStats,openHist,get cur(){return cur},fecha,scoreTxt};
+window.Stats={sinVer,vr,sync,archive,afterPoint,openNuevo,calc,pdfMatch,pdfHist,recNow,hist,histR,putHist,openStats,openHist,get cur(){return cur},fecha,scoreTxt};
 }
 </script>
 
@@ -1702,7 +1710,7 @@ window.Stats={vr,sync,archive,afterPoint,openNuevo,calc,pdfMatch,pdfHist,recNow,
 <script src="inicio.js"></script>
 <script>
 // Versión publicada. Al subir un cambio se incrementa acá y en version.json.
-const VER='16';
+const VER='17';
 // Al abrir la app o volver a ella, se fija si hay una versión nueva y recarga (el partido queda guardado).
 function checkUpdate(){
   if(location.protocol!=='https:'||document.visibilityState!=='visible')return;
