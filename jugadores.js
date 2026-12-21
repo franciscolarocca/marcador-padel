@@ -56,10 +56,15 @@ function slim(r){
   const t0=r.t0||((r.log||[])[0]||{}).t||Date.now();let pt=t0;const c=r.cfg;
   return{v:1,id:r.id,t0,t1:r.t1||0,c:{pl:c.players,pi:c.pids||null,co:c.col||null,a:c.adv,b:c.best,m:c.mini?1:0,d:c.dec,s:c.single?1:0},
     s:r.sets,g:r.g,p:r.p,tb:r.tb||0,w:r.win==null?-1:r.win,
+    // Pausas (reloj parado): el total y cuánto hubo antes de cada punto, para que las duraciones den igual en el otro teléfono.
+    // f: terminado sin ganador, r: ganado por abandono.
+    pz:r.pz||0,z:(r.log||[]).map((e,i)=>e.z?[i,e.z]:null).filter(Boolean),f:r.fin?1:0,r:r.ret?1:0,
     L:(r.log||[]).map(e=>{const dt=Math.max(0,Math.round(((e.t||pt)-pt)/1000));pt+=dt*1000;const o=e.o||[0,0];
       const a=[e.w,e.s,e.k||0,o[0],o[1],e.d||0,TBC[e.tb]||0,e.n,e.g[0],e.g[1],e.p[0],e.p[1],dt];if(e.x||e.a)a.push(e.x||0);if(e.a)a.push(e.f||0);return a})};
 }
-const n01=v=>v===1?1:0,int=v=>Math.max(0,Math.min(999,v|0));
+const n01=v=>v===1?1:0,int=v=>Math.max(0,Math.min(999,v|0)),
+  // Segundos entre puntos: hasta 10 días (antes se cortaba en 999 s y, después de una pausa larga, todos los puntos siguientes quedaban corridos).
+  seg=v=>Math.max(0,Math.min(864000,Math.round(+v||0))),ms=v=>Math.max(0,Math.min(864e6,Math.round(+v||0)));
 function fat(o){
   if(!o||o.v!==1||!Array.isArray(o.L)||!o.id)throw new Error('formato');
   const c=o.c||{},pl=[0,1].map(t=>[0,1].map(k=>String(((c.pl||[])[t]||[])[k]||'').slice(0,18)));
@@ -67,11 +72,12 @@ function fat(o){
   const col=Array.isArray(c.co)&&c.co.every(v=>/^#[0-9a-f]{6}$/i.test(v))?c.co.slice(0,2):null;
   let pt=+o.t0||Date.now();
   const sets=(o.s||[]).map(x=>({g:[int(x.g&&x.g[0]),int(x.g&&x.g[1])],t:x.t?[int(x.t[0]),int(x.t[1])]:null,w:n01(x.w),sup:!!x.sup}));
-  return{id:String(o.id).slice(0,24),t0:+o.t0||Date.now(),t1:+o.t1||null,
+  const Z=new Map((Array.isArray(o.z)?o.z:[]).filter(x=>Array.isArray(x)).map(x=>[x[0]|0,ms(x[1])]));
+  return{id:String(o.id).slice(0,24),t0:+o.t0||Date.now(),t1:+o.t1||null,...(o.pz?{pz:ms(o.pz)}:{}),...(o.f===1?{fin:1}:{}),...(o.r===1&&(o.w===0||o.w===1)?{ret:1}:{}),
     cfg:{single:c.s===1,names:[0,1].map(t=>pl[t].filter(Boolean).join(' / ')||(c.s===1?'Jugador ':'Pareja ')+(t+1)),players:pl,pids:pi,col,adv:['star','oro','ilim'].includes(c.a)?c.a:'star',best:c.b===5?5:3,mini:!!c.m,dec:['set','largo','tbd','super'].includes(c.d)?c.d:'set'},
     sets,g:[int((o.g||[])[0]),int((o.g||[])[1])],p:[int((o.p||[])[0]),int((o.p||[])[1])],tb:TBR[TBC[o.tb]||0]||null,win:o.w===0||o.w===1?o.w:null,
-    log:o.L.map(a=>{pt+=int(a[12])*1000;const e={w:n01(a[0]),s:n01(a[1]),k:n01(a[2]),o:[int(a[3]),int(a[4])],d:n01(a[5]),tb:TBR[a[6]]||0,n:int(a[7]),g:[int(a[8]),int(a[9])],p:[int(a[10]),int(a[11])],t:pt};
-      if(typeof a[13]==='string'&&/^[we][01]$/.test(a[13]))e.x=a[13];if(a.length>14){e.a=1;e.f=Math.min(2,int(a[14]))}return e})};
+    log:o.L.map((a,i)=>{pt+=seg(a[12])*1000;const e={w:n01(a[0]),s:n01(a[1]),k:n01(a[2]),o:[int(a[3]),int(a[4])],d:n01(a[5]),tb:TBR[a[6]]||0,n:int(a[7]),g:[int(a[8]),int(a[9])],p:[int(a[10]),int(a[11])],t:pt};
+      if(typeof a[13]==='string'&&/^[we][01]$/.test(a[13]))e.x=a[13];if(a.length>14){e.a=1;e.f=Math.min(2,int(a[14]))}if(Z.get(i))e.z=Z.get(i);return e})};
 }
 const b64={enc(u){let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')},
   dec(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}};
@@ -83,7 +89,7 @@ async function pipe(u,T){return new Uint8Array(await new Response(new Blob([u]).
 const XF=['w0','w1','e0','e1'],zz=v=>v>=0?2*v:-2*v-1,unz=v=>v&1?-(v+1)/2:v/2;
 function packX(o){
   const S=o.s.map(x=>[x.g[0],x.g[1],x.t?x.t[0]:-1,x.t?x.t[1]:-1,x.w,x.sup?1:0]),c=o.c;
-  const H=JSON.stringify([o.id,o.t0,o.t1?o.t1-o.t0:0,c.pl,c.pi,c.co,c.a,c.b,c.m,c.d,S,o.g,o.p,TBC[o.tb]||0,o.w]);
+  const H=JSON.stringify([o.id,o.t0,o.t1?o.t1-o.t0:0,c.pl,c.pi,c.co,c.a,c.b,c.m,c.d,S,o.g,o.p,TBC[o.tb]||0,o.w,o.pz||0,o.z||[],o.f||0,o.r||0,c.s||0]);
   const b=[],vi=v=>{v=Math.max(0,Math.round(v));while(v>127){b.push(v&127|128);v=Math.floor(v/128)}b.push(v)};
   const L=o.L;vi(L.length);
   const fl=a=>a[0]|a[1]<<1|a[2]<<2|a[5]<<3|a[6]<<4|(XF.indexOf(a[13])+1)<<7|(a.length>14?Math.min(2,a[14])+1:0)<<10;
@@ -103,8 +109,8 @@ function unpackX(u){
   [3,4,7,8,9].forEach(k=>L.forEach((a,j)=>{a[k]=unz(rv())+(j?L[j-1][k]:0)}));
   [10,11].forEach((k,t)=>L.forEach((a,j)=>{a[k]=unz(rv())+(j?L[j-1][k]+(L[j-1][0]===t?1:0):0)}));
   L.forEach((a,j)=>{a[12]=rv();const x=FL[j]>>7&7,f=FL[j]>>10&3;if(x||f)a.push(XF[x-1]||0);if(f)a.push(f-1)});
-  const[id,t0,dt1,pl,pi,co,ca,cb,cm,cd,S,g,p,tb,w]=H;
-  return{v:1,id,t0,t1:dt1?t0+dt1:0,c:{pl,pi,co,a:ca,b:cb,m:cm,d:cd},s:(S||[]).map(x=>({g:[x[0],x[1]],t:x[2]>=0?[x[2],x[3]]:null,w:x[4],sup:!!x[5]})),g,p,tb:TBR[tb]||0,w,L};
+  const[id,t0,dt1,pl,pi,co,ca,cb,cm,cd,S,g,p,tb,w,pz,z,f,r,cs]=H;
+  return{v:1,id,t0,t1:dt1?t0+dt1:0,c:{pl,pi,co,a:ca,b:cb,m:cm,d:cd,s:cs||0},s:(S||[]).map(x=>({g:[x[0],x[1]],t:x[2]>=0?[x[2],x[3]]:null,w:x[4],sup:!!x[5]})),g,p,tb:TBR[tb]||0,w,pz:pz||0,z:z||[],f:f||0,r:r||0,L};
 }
 async function encode(r){
   const o=slim(r);
