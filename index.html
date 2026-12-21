@@ -445,10 +445,19 @@ function point(i){
   // Con anotador: f = 0 primer saque adentro, 1 segundo saque, 2 doble falta.
   if(S.cfg.det){e.a=1;e.f=dobleF?2:S.flt?1:0}dobleF=false;
   // z: tiempo en pausa (reloj parado) desde el punto anterior; no cuenta en las duraciones.
-  {const zz=(S.pz||0)-(S.pzp||0);if(zz>0)e.z=zz;S.pzp=S.pz||0}
-  {const u=LOG[S.nl||0];if(u&&undoT&&e.t-undoT<5000&&u.w===i&&u.n===e.n&&u.g+''===e.g+''&&u.p+''===e.p+''&&u.tb===e.tb){e.t=u.t;if(u.z)e.z=u.z;else delete e.z;undoT=Date.now()}else undoT=0}
-  H.push(snap());S.ex=false;S.chg=false;S.flt=0;if(!S.t0)S.t0=Date.now();
-  LOG.length=Math.min(LOG.length,S.nl||0);LOG.push(e);S.nl=LOG.length;
+  // La foto para Deshacer se saca antes de tocar nada (antes se sacaba con la pausa ya descontada y, al deshacer,
+  // la pausa de ese punto se perdía: el punto que se anotaba después la contaba como juego).
+  H.push(snap());
+  const pz0=S.pzp||0;
+  {const zz=(S.pz||0)-pz0;if(zz>0)e.z=zz;S.pzp=S.pz||0}
+  // Rehacer: u es el punto que se deshizo en esta misma posición. Si se deshicieron varios y se vuelven a anotar
+  // igual, cada uno recupera su hora y su pausa; la pausa que vino después de ese punto queda para el siguiente.
+  const u=LOG[S.nl||0],re=!!(u&&undoT&&e.t-undoT<5000&&u.w===i&&u.n===e.n&&u.g+''===e.g+''&&u.p+''===e.p+''&&u.tb===e.tb);
+  if(re){e.t=u.t;if(u.z)e.z=u.z;else delete e.z;S.pzp=Math.min(S.pz||0,pz0+(u.z||0));undoT=Date.now()}else undoT=0;
+  // El reloj arranca con el primer punto; si ese punto se rehízo, arranca a su hora original y no después.
+  S.ex=false;S.chg=false;S.flt=0;if(!S.t0)S.t0=e.t;
+  // Al rehacer se guardan los otros puntos deshechos (los que siguen), por si también se vuelven a anotar.
+  if(re)LOG[S.nl||0]=e;else{LOG.length=Math.min(LOG.length,S.nl||0);LOG.push(e)}S.nl=(S.nl||0)+1;
   const pv={g:S.g[0]+S.g[1],s:S.sets.length};
   score(i);
   try{navigator.vibrate&&navigator.vibrate(S.win!==null?[60,60,160]:15)}catch(e){}
@@ -886,8 +895,11 @@ function resume(r){
   ['names','players','pids','col','adv','best','mini','dec','single'].forEach(k=>{if(rc[k]!==undefined)c[k]=rc[k]});
   const L=JSON.parse(JSON.stringify(r.log||[]));
   S=fresh(c);S.id=r.id;S.t0=r.t0||(L[0]&&L[0].t)||Date.now();H=[];norm();
+  // Cada foto para Deshacer lleva la pausa ya contada hasta ese punto (antes iba en 0 y, al deshacer un punto
+  // de un partido retomado, el punto siguiente se llevaba todas las pausas del partido).
+  let cz=0;
   L.forEach((e,i)=>{
-    S.nl=i;H.push(snap());S.chg=false;S.flt=0;
+    S.nl=i;S.pz=S.pzp=cz;H.push(snap());S.chg=false;S.flt=0;cz+=e.z||0;
     S.srv=e.s;S.ps[e.s]=solo(S.cfg)?0:e.k||0;
     const ns=S.sets.length;score(e.w);
     if(S.cfg.lado==='set')S.chg=S.win===null&&S.sets.length>ns;
