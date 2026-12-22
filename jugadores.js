@@ -71,7 +71,7 @@ function slim(r){
     s:r.sets,g:r.g,p:r.p,tb:r.tb||0,w:r.win==null?-1:r.win,
     // Pausas (reloj parado): el total y cuánto hubo antes de cada punto, para que las duraciones den igual en el otro teléfono.
     // f: terminado sin ganador, r: ganado por abandono.
-    pz:r.pz||0,z:(r.log||[]).map((e,i)=>e.z?[i,e.z]:null).filter(Boolean),f:r.fin?1:0,r:r.ret?1:0,
+    pz:r.pz||0,z:(r.log||[]).map((e,i)=>e.z?[i,e.z]:null).filter(Boolean),f:r.fin?1:0,r:r.ret?1:0,mn:r.man||0,
     L:(r.log||[]).map(e=>{const dt=Math.max(0,Math.round(((e.t||pt)-pt)/1000));pt+=dt*1000;const o=e.o||[0,0];
       const a=[e.w,e.s,e.k||0,o[0],o[1],e.d||0,TBC[e.tb]||0,e.n,e.g[0],e.g[1],e.p[0],e.p[1],dt];if(e.x||e.a)a.push(e.x||0);if(e.a)a.push(e.f||0);return a})};
 }
@@ -86,7 +86,7 @@ function fat(o){
   let pt=+o.t0||Date.now();
   const sets=(o.s||[]).map(x=>({g:[int(x.g&&x.g[0]),int(x.g&&x.g[1])],t:x.t?[int(x.t[0]),int(x.t[1])]:null,w:n01(x.w),sup:!!x.sup}));
   const Z=new Map((Array.isArray(o.z)?o.z:[]).filter(x=>Array.isArray(x)).map(x=>[x[0]|0,ms(x[1])]));
-  return{id:String(o.id).slice(0,24),t0:+o.t0||Date.now(),t1:+o.t1||null,...(o.pz?{pz:ms(o.pz)}:{}),...(o.f===1?{fin:1}:{}),...(o.r===1&&(o.w===0||o.w===1)?{ret:1}:{}),
+  return{id:String(o.id).slice(0,24),t0:+o.t0||Date.now(),t1:+o.t1||null,...(o.pz?{pz:ms(o.pz)}:{}),...(o.f===1?{fin:1}:{}),...(o.r===1&&(o.w===0||o.w===1)?{ret:1}:{}),...([1,2,3].includes(o.mn)?{man:o.mn}:{}),
     cfg:{single:c.s===1,names:[0,1].map(t=>pl[t].filter(Boolean).join(' / ')||(c.s===1?'Jugador ':'Pareja ')+(t+1)),players:pl,pids:pi,col,adv:['star','oro','ilim'].includes(c.a)?c.a:'star',best:c.b===5?5:3,mini:!!c.m,dec:['set','largo','tbd','super'].includes(c.d)?c.d:'set'},
     sets,g:[int((o.g||[])[0]),int((o.g||[])[1])],p:[int((o.p||[])[0]),int((o.p||[])[1])],tb:TBR[TBC[o.tb]||0]||null,win:o.w===0||o.w===1?o.w:null,
     log:o.L.map((a,i)=>{pt+=seg(a[12])*1000;const e={w:n01(a[0]),s:n01(a[1]),k:n01(a[2]),o:[int(a[3]),int(a[4])],d:n01(a[5]),tb:TBR[a[6]]||0,n:int(a[7]),g:[int(a[8]),int(a[9])],p:[int(a[10]),int(a[11])],t:pt};
@@ -102,7 +102,7 @@ async function pipe(u,T){return new Uint8Array(await new Response(new Blob([u]).
 const XF=['w0','w1','e0','e1'],zz=v=>v>=0?2*v:-2*v-1,unz=v=>v&1?-(v+1)/2:v/2;
 function packX(o){
   const S=o.s.map(x=>[x.g[0],x.g[1],x.t?x.t[0]:-1,x.t?x.t[1]:-1,x.w,x.sup?1:0]),c=o.c;
-  const H=JSON.stringify([o.id,o.t0,o.t1?o.t1-o.t0:0,c.pl,c.pi,c.co,c.a,c.b,c.m,c.d,S,o.g,o.p,TBC[o.tb]||0,o.w,o.pz||0,o.z||[],o.f||0,o.r||0,c.s||0]);
+  const H=JSON.stringify([o.id,o.t0,o.t1?o.t1-o.t0:0,c.pl,c.pi,c.co,c.a,c.b,c.m,c.d,S,o.g,o.p,TBC[o.tb]||0,o.w,o.pz||0,o.z||[],o.f||0,o.r||0,c.s||0,o.mn||0]);
   const b=[],vi=v=>{v=Math.max(0,Math.round(v));while(v>127){b.push(v&127|128);v=Math.floor(v/128)}b.push(v)};
   const L=o.L;vi(L.length);
   const fl=a=>a[0]|a[1]<<1|a[2]<<2|a[5]<<3|a[6]<<4|(XF.indexOf(a[13])+1)<<7|(a.length>14?Math.min(2,a[14])+1:0)<<10;
@@ -122,8 +122,8 @@ function unpackX(u){
   [3,4,7,8,9].forEach(k=>L.forEach((a,j)=>{a[k]=unz(rv())+(j?L[j-1][k]:0)}));
   [10,11].forEach((k,t)=>L.forEach((a,j)=>{a[k]=unz(rv())+(j?L[j-1][k]+(L[j-1][0]===t?1:0):0)}));
   L.forEach((a,j)=>{a[12]=rv();const x=FL[j]>>7&7,f=FL[j]>>10&3;if(x||f)a.push(XF[x-1]||0);if(f)a.push(f-1)});
-  const[id,t0,dt1,pl,pi,co,ca,cb,cm,cd,S,g,p,tb,w,pz,z,f,r,cs]=H;
-  return{v:1,id,t0,t1:dt1?t0+dt1:0,c:{pl,pi,co,a:ca,b:cb,m:cm,d:cd,s:cs||0},s:(S||[]).map(x=>({g:[x[0],x[1]],t:x[2]>=0?[x[2],x[3]]:null,w:x[4],sup:!!x[5]})),g,p,tb:TBR[tb]||0,w,pz:pz||0,z:z||[],f:f||0,r:r||0,L};
+  const[id,t0,dt1,pl,pi,co,ca,cb,cm,cd,S,g,p,tb,w,pz,z,f,r,cs,mn]=H;
+  return{v:1,id,t0,t1:dt1?t0+dt1:0,c:{pl,pi,co,a:ca,b:cb,m:cm,d:cd,s:cs||0},s:(S||[]).map(x=>({g:[x[0],x[1]],t:x[2]>=0?[x[2],x[3]]:null,w:x[4],sup:!!x[5]})),g,p,tb:TBR[tb]||0,w,pz:pz||0,z:z||[],f:f||0,r:r||0,mn:mn||0,L};
 }
 async function encode(r){
   const o=slim(r);
@@ -178,7 +178,7 @@ const IC={back:'<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="tru
   pass:'<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="14" y="3" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="3" y="14" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M14 14h3v3h-3zM18 18h3v3h-3zM18 14h3M14 18v3" fill="none" stroke="currentColor" stroke-width="2"/></svg>'};
 const hoja=(id,t,acts)=>`<div class="sheet" id="${id}" hidden><div class="aj x" role="dialog" aria-labelledby="${id}T"><div class="ajHead"><div class="ht"><button class="ib" data-back aria-label="Volver">${IC.back}</button><h2 id="${id}T">${t}</h2></div>${acts||''}</div><div class="ajBody" id="${id}B"></div></div></div>`;
 document.head.insertAdjacentHTML('beforeend',`<style>
-#jgSheet,#pfSheet,#amSheet,#meSheet,#qrSheet,#scSheet,#imSheet{background:none;padding:0!important}
+#jgSheet,#pfSheet,#amSheet,#meSheet,#qrSheet,#scSheet,#imSheet,#plSheet{background:none;padding:0!important}
 .pfRow{display:flex!important;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.pfRow .b{min-height:42px;border-radius:999px;padding:0 16px}
 #sheet .card>#jgOpen{border:0;border-radius:999px;min-height:46px;padding:0 16px;background:var(--chip);color:var(--ink);font-weight:700;line-height:1.15}#sheet .card>#jgOpen:active{background:var(--edge)}
 .jgp{gap:10px!important}.jgp>*+*{border-top:0!important;padding-top:0!important}
@@ -237,7 +237,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .icc{display:flex;flex-wrap:wrap;gap:8px}.icc button{width:32px;height:32px;border-radius:50%;border:2px solid var(--edge);cursor:pointer;padding:0}
 .icc button.on{outline:3px solid var(--ink);outline-offset:2px}
 /* Pantallas grandes (compu, tablet acostada): ancho cómodo y botones de tamaño normal */
-#pfSheet .ajHead,#pfSheet .ajBody,#amSheet .ajHead,#amSheet .ajBody,#jgSheet .ajHead,#jgSheet .ajBody,#imSheet .ajHead,#imSheet .ajBody,#qrSheet .ajHead,#qrSheet .ajBody,#scSheet .ajHead,#scSheet .ajBody{max-width:680px}
+#pfSheet .ajHead,#pfSheet .ajBody,#amSheet .ajHead,#amSheet .ajBody,#jgSheet .ajHead,#jgSheet .ajBody,#imSheet .ajHead,#imSheet .ajBody,#qrSheet .ajHead,#qrSheet .ajBody,#scSheet .ajHead,#scSheet .ajBody,#plSheet .ajHead,#plSheet .ajBody{max-width:680px}
 #meSheet .ajHead,#meSheet .ajBody{max-width:1040px}
 #jgSheet .sg2{grid-template-columns:1fr}
 @media(min-width:760px) and (orientation:landscape){#jgSheet .ajHead,#jgSheet .ajBody{max-width:1040px}#jgSheet .sg2{grid-template-columns:1fr 1fr}}
@@ -247,9 +247,9 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 #pfSheet .grp.end .b,#meSheet .grp.end .b,#imSheet .grp.end .b{min-height:50px}
 @media(min-width:760px){#jgSheet .grp.end,#imSheet .grp.end{justify-items:center}#jgSheet .grp.end .b,#imSheet .grp.end .b{width:100%;max-width:420px}}
 </style>`);
-document.body.insertAdjacentHTML('beforeend',hoja('jgSheet','¿Quién juega?')+hoja('pfSheet','Mi perfil')+hoja('amSheet','Amigos')+hoja('meSheet','Mis estadísticas')+hoja('qrSheet','Pasar a los jugadores')+hoja('scSheet','Escanear código')+hoja('imSheet','Recibir partido')+
+document.body.insertAdjacentHTML('beforeend',hoja('jgSheet','¿Quién juega?')+hoja('pfSheet','Mi perfil')+hoja('amSheet','Amigos')+hoja('meSheet','Mis estadísticas')+hoja('qrSheet','Pasar a los jugadores')+hoja('scSheet','Escanear código')+hoja('imSheet','Recibir partido')+hoja('plSheet','Importar planilla')+
   '<input type="file" id="rxFile" accept=".txt,text/plain" hidden>');
-const SH=['jgSheet','pfSheet','amSheet','meSheet','qrSheet','scSheet','imSheet'];
+const SH=['jgSheet','pfSheet','amSheet','meSheet','qrSheet','scSheet','imSheet','plSheet'];
 // Cada hoja recuerda desde dónde se abrió, para volver ahí con la flecha.
 const prev={};
 function abrir(id,body){
@@ -553,7 +553,7 @@ function openImport(r){
 }
 function drawImport(ya){
   const r=imR,p=me(),pl=r.cfg.players;
-  abrir('imSheet',`<div class="card hit" style="cursor:default"><span class="hd">${esc(ST().fecha(r.t0))}${r.win==null?'<em>Sin terminar</em>':''}${ya?'<em class="rc">Ya lo tenías</em>':''}</span>${[0,1].map(t=>`<span class="hr ${r.win===t?'w':''}"><i class="dot t${t}"></i><span>${esc(r.cfg.names[t])}</span>${r.sets.map(x=>`<b>${x.sup?x.t[t]:x.g[t]}</b>`).join('')}</span>`).join('')}</div>
+  abrir('imSheet',`<div class="card hit" style="cursor:default"><span class="hd">${esc(ST().fechaR(r))}${r.win==null?'<em>Sin terminar</em>':''}${ya?'<em class="rc">Ya lo tenías</em>':''}</span>${[0,1].map(t=>`<span class="hr ${r.win===t?'w':''}"><i class="dot t${t}"></i><span>${esc(r.cfg.names[t])}</span>${r.sets.map(x=>`<b>${x.sup?x.t[t]:x.g[t]}</b>`).join('')}</span>`).join('')}</div>
     <section class="grp"><h3>¿Cuál sos vos?</h3><div class="card"><div class="who4">${[0,1].map(t=>[0,1].map(k=>`<button data-t="${t}" data-k="${k}" class="${Array.isArray(imSel)&&imSel[0]===t&&imSel[1]===k?'on':''}" ${pl[t][k]?'':'disabled'}>${esc(pl[t][k]||'Sin nombre')}<small>Pareja ${t+1}</small></button>`).join('')).join('')}<button class="no ${imSel==='no'?'on':''}" data-no>No jugué, lo guardo igual</button></div>
     ${p?'':'<p class="hint">Todavía no pusiste tu nombre: queda el del lugar que elijas, y desde ahí se arma tu perfil.</p>'}</div></section>
     <section class="grp end"><button class="b y" id="imOk">Guardar en mi historial</button></section>`);
@@ -698,7 +698,7 @@ function statsDe(am){
   if(A.marks)h+=`<section class="grp"><h3>Con anotador</h3><div class="card pc"><div class="pr"><b>${A.win}</b><span>Winners</span></div><div class="pr"><b>${A.ue}</b><span>Errores no forzados</span></div><p class="hint">De ${A.marks} partido${A.marks===1?'':'s'} con la opción “Hay un anotador”.</p></div></section>`;
   h+='</div>';
   h+=tabla(A.comp,'Con cada compañero')+tabla(A.riv,'Contra cada rival');
-  h+=`<section class="grp"><h3>${T('Mis partidos','Sus partidos')} (${L.length})</h3><div class="hl">${L.map(({r,t},i)=>`<button class="hit" data-i="${i}"><span class="hd">${esc(ST().fecha(r.t0))}${r.win==null?'<em>Sin terminar</em>':r.win===t?'<em class="rc">Ganado</em>':'<em>Perdido</em>'}</span>${[t,1-t].map(q=>`<span class="hr ${r.win===q?'w':''}"><span>${esc(r.cfg.names[q])}</span>${r.sets.map(x=>`<b>${x.sup?x.t[q]:x.g[q]}</b>`).join('')}</span>`).join('')}</button>`).join('')}</div></section>`;
+  h+=`<section class="grp"><h3>${T('Mis partidos','Sus partidos')} (${L.length})</h3><div class="hl">${L.map(({r,t},i)=>`<button class="hit" data-i="${i}"><span class="hd">${esc(ST().fechaR(r))}${r.win==null?'<em>Sin terminar</em>':r.win===t?'<em class="rc">Ganado</em>':'<em>Perdido</em>'}</span>${[t,1-t].map(q=>`<span class="hr ${r.win===q?'w':''}"><span>${esc(r.cfg.names[q])}</span>${r.sets.map(x=>`<b>${x.sup?x.t[q]:x.g[q]}</b>`).join('')}</span>`).join('')}</button>`).join('')}</div></section>`;
   h+=`<section class="grp end">${am?'':'<div class="two"><button class="b" id="meScan">Escanear un partido</button><button class="b" id="meFile">Abrir archivo</button></div>'}<p class="hint">Se cuentan los partidos de este teléfono donde ${T('estás vos','jugó '+esc(p.name))}. Ganados y perdidos, solo los terminados.</p></section>`;
   abrir('meSheet',h);meL=L;
 }
@@ -737,6 +737,10 @@ function resumen(){const p=me(),L=p?misPartidos():[],A=sumar(L);let racha=0;for(
   let mejor=0,c=0;for(const g of A.res){c=g?c+1:0;if(c>mejor)mejor=c}
   const comp=Object.values(A.comp).sort((a,b)=>b.pj-a.pj||b.pg-a.pg)[0]||null;
   return{p,amigos:amigos().length,pj:A.pj,pg:A.pg,res:A.res,racha,rs,mejor,sets:A.sets,comp}}
+// Importar planilla: se carga recién cuando se usa (planilla.js).
+let plP=null;
+function planilla(){(plP||(plP=new Promise((ok,ko)=>{const s=document.createElement('script');s.src='planilla.js';s.onload=ok;s.onerror=()=>{plP=null;ko()};document.head.appendChild(s)})))
+  .then(()=>window.Planilla.open(),()=>toast('No se pudo abrir. Probá con internet.'))}
 function avaDe(id){if(!id)return null;const p=me();if(p&&p.id===id)return avaP(p);const a=amigos().find(x=>x.id===id);return a?avaP(a):null}
-window.Jug={resumen,copia:respaldoOut,recuperar:pedirArchivo,avaDe,ava:avaP,yo:r=>quienSoy(r,me()),afterNew:()=>{if(me()||amigos().length)openJug()},openJug,openMe,openPerfil,openAmigos,openAmigo,openPass,encode,decode,leer,trozos,parte,_slim:slim,_fat:fat};
+window.Jug={resumen,planilla,abrir,me,setMe,amigos,appNueva,copia:respaldoOut,recuperar:pedirArchivo,avaDe,ava:avaP,yo:r=>quienSoy(r,me()),afterNew:()=>{if(me()||amigos().length)openJug()},openJug,openMe,openPerfil,openAmigos,openAmigo,openPass,encode,decode,leer,trozos,parte,_slim:slim,_fat:fat};
 })();

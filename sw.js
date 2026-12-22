@@ -1,5 +1,5 @@
-const CACHE = 'marcador-0.2.7.19';
-const ASSETS = ['./', 'index.html', 'manifest.webmanifest', 'NoSleep.min.js', 'fonts.css', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'jugadores.js', 'inicio.js', 'qr.js'];
+const CACHE = 'marcador-0.2.7.20';
+const ASSETS = ['./', 'index.html', 'manifest.webmanifest', 'NoSleep.min.js', 'fonts.css', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'jugadores.js', 'inicio.js', 'qr.js', 'planilla.js'];
 
 self.addEventListener('install', e => {
   // cache: 'reload' = bajar de nuevo, sin usar la copia del navegador (si no, podía guardar un archivo viejo con la versión nueva).
