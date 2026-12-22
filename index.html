@@ -1136,7 +1136,11 @@ function hist(){try{const a=JSON.parse(localStorage.getItem(HK));return Array.is
 let hc=null;
 const histR=()=>hc||(hc=hist());
 addEventListener('storage',e=>{if(!e.key||e.key===HK){hc=null;synced=null}});
-function putHist(a){a=a.slice(0,MAXH);hc=null;synced=null;for(;;){try{localStorage.setItem(HK,JSON.stringify(a));return true}catch(e){if(a.length<=1)return false;a.pop()}}}
+// Los partidos de planilla (man) no tienen puntos y casi no ocupan: tienen su propio tope y no le sacan lugar a los jugados.
+// Si no entra todo, se saca el partido con puntos más viejo. Con todo=true (importar) no se borra nada: guarda todo o nada.
+const MAXP=3000;
+function putHist(a,todo){let j=0,m=0;a=a.filter(r=>r.man?m++<MAXP:j++<MAXH);
+  for(;;){try{localStorage.setItem(HK,JSON.stringify(a));hc=null;synced=null;return true}catch(e){if(todo||a.length<=1)return false;let k=a.length-1;while(k>0&&!(a[k].log||[]).length)k--;a.splice(k||a.length-1,1)}}}
 function recNow(){
   const S=M().S,c=S.cfg,L=M().L,last=L.length?L[L.length-1].t:null;
   return{id:S.id,t0:S.t0||(L[0]&&L[0].t)||Date.now(),t1:S.win!==null?(S.t1||last||Date.now()):last,
@@ -1209,6 +1213,8 @@ function calc0(r,only){
       gr=gr[0]===w?[w,gr[1]+1]:[w,1];s.gs[w]=Math.max(s.gs[w],gr[1]);
     }
   });
+  // Partido de planilla con los sets anotados: los juegos salen del resultado.
+  if(!L.length&&r.man)r.sets.forEach(x=>{if(!x.sup){s.gw[0]+=x.g[0];s.gw[1]+=x.g[1]}});
   if(L.length)s.dur=only==null?(r.t1&&r.t0?durR(r):L[L.length-1].t-L[0].t):((setDurs(r).find(x=>x.n===only)||{}).ms||0);
   return s;
 }
@@ -1239,6 +1245,8 @@ const durTxt=ms=>{if(ms>0&&ms<30000)return'menos de 1 min';const m=Math.round((m
 // Formateadores de fecha armados una sola vez (crearlos en cada fila hacía lento el historial largo). Mismo texto que antes.
 const DF={y:new Intl.DateTimeFormat('es-AR',{weekday:'short',day:'numeric',month:'short',year:'numeric'}),n:new Intl.DateTimeFormat('es-AR',{weekday:'short',day:'numeric',month:'short'}),h:new Intl.DateTimeFormat('es-AR',{hour:'2-digit',minute:'2-digit'})};
 const fecha=t=>{const d=new Date(t);return(d.getFullYear()!==new Date().getFullYear()?DF.y:DF.n).format(d)+' · '+DF.h.format(d)};
+// Fecha de un partido. Los de planilla (man): 1 = con hora, 2 = solo el día, 3 = sin fecha.
+const fechaR=r=>r.man===3?'Sin fecha':r.man===2?(new Date(r.t0).getFullYear()!==new Date().getFullYear()?DF.y:DF.n).format(new Date(r.t0)):fecha(r.t0);
 const setV=(s,t)=>s.sup?s.t[t]:s.g[t];
 const scoreTxt=(r,sep)=>r.sets.map(s=>s.sup?`${s.t[0]}-${s.t[1]}`:`${s.g[0]}-${s.g[1]}`+(s.t&&!s.sup?`(${Math.min(s.t[0],s.t[1])})`:'')).concat((r.win==null||r.ret)&&(r.g[0]+r.g[1]||r.tb)?[(r.tb&&r.tb!=='tb7'?`${r.p[0]}-${r.p[1]}`:`${r.g[0]}-${r.g[1]}`)]:[]).join(sep||'  ');
 const rulesTxt=r=>{const c=r.cfg,u=c.best===5?'quinto':'tercer';return`Al mejor de ${c.best===5?5:3}${c.mini?' · mini sets':''} · ${c.adv==='oro'?'punto de oro':c.adv==='star'?'star point':'ventajas sin límite'} · ${u} set: ${({set:'normal',largo:'sin tie-break',tbd:'tie-break a 7',super:'súper tie-break'})[c.dec]||'normal'}`};
@@ -1390,11 +1398,12 @@ function drawStats(){
   const r=cur,s=calc(r,curSet),n=r.cfg.names,isLive=!fromHist&&r.win==null,usados=[...new Set((r.log||[]).map(e=>e.n))];
   const cur1=(r.win==null||r.ret)&&(r.g[0]+r.g[1]||!r.sets.length||r.tb);
   let h=`<div class="card sum2"><div class="snm">${[0,1].map(t=>`<div class="sn t${t} ${r.win===t?'w':''}">${esc(n[t])}${r.win===t?' <span aria-label="ganador">🏆</span>':''}</div>`).join('')}
-    <p class="meta">${fecha(r.t0)}${s.dur||r.t1?' · '+durTxt(calc(r).dur):''} · ${r.win!=null?(r.ret?'terminado por abandono':'terminado'):r.fin?'finalizado sin ganador':isLive?'en juego':'sin terminar'}<br>${esc(rulesTxt(r))}</p></div>
+    <p class="meta">${fechaR(r)}${s.dur||r.t1?' · '+durTxt(calc(r).dur):''} · ${r.win!=null?(r.ret?'terminado por abandono':'terminado'):r.fin?'finalizado sin ganador':isLive?'en juego':'sin terminar'}${r.man?'':'<br>'+esc(rulesTxt(r))}</p></div>
     <div class="sbx">${[0,1].map(t=>`<div>${r.sets.map(x=>`<b class="${x.w===t?'w':''}">${setV(x,t)}</b>`).join('')}${cur1?`<b class="cur">${r.tb&&r.tb!=='tb7'?r.p[t]:r.g[t]}</b>`:''}</div>`).join('')}</div></div>`;
-  h+=`<div class="tabs" id="stTabs">${[['res','Resumen'],['evo','Evolución'],['jug','Jugadores'],['pap','Punto a punto'],['dur','Duración']].map(([k,l])=>`<button data-t="${k}" class="${curTab===k?'on':''}">${l}</button>`).join('')}</div>`;
+  if(!r.man)h+=`<div class="tabs" id="stTabs">${[['res','Resumen'],['evo','Evolución'],['jug','Jugadores'],['pap','Punto a punto'],['dur','Duración']].map(([k,l])=>`<button data-t="${k}" class="${curTab===k?'on':''}">${l}</button>`).join('')}</div>`;
   if(usados.length>1)h+=`<div class="tabs sm" id="stSeg"><button data-v="" class="${curSet==null?'on':''}">Partido</button>${usados.slice(0,5).map(k=>`<button data-v="${k}" class="${curSet===k?'on':''}">Set ${k+1}</button>`).join('')}</div>`;
-  if(!s.n)h+=`<p class="hint">Todavía no hay puntos anotados. Las estadísticas se arman solas a medida que se juega.</p>`;
+  if(r.man)h+=`<p class="hint">Este partido vino de una planilla: suma en ganados y perdidos, pero no tiene estadísticas de puntos.</p>`;
+  else if(!s.n)h+=`<p class="hint">Todavía no hay puntos anotados. Las estadísticas se arman solas a medida que se juega.</p>`;
   else h+=curTab==='evo'?tabEvo(r,s):curTab==='jug'?tabJug(r,s):curTab==='pap'?tabPap(r):curTab==='dur'?tabDur(r):tabRes(r,s);
   if(fromHist&&r.win==null&&!r.fin){const v=M().S&&M().S.id===r.id;h+=`<section class="grp"><div class="card"><button class="b y wide" id="stSeguir">${IC.play} ${v?'Volver a este partido':'Seguir este partido'}</button><p class="hint">${v?'Es el partido que está en juego ahora.':'Vuelve a la cancha con el marcador, el saque y los jugadores donde quedaron. El reloj sigue desde donde se paró.'+(M().S&&M().S.win===null&&M().L.length?' El partido de ahora queda guardado como sin terminar.':'')}</p></div></section>`}
   if(fromHist)h+=`<section class="grp end"><button class="b danger" id="stDel">Borrar este partido</button></section>`;
@@ -1418,15 +1427,16 @@ function drawHist(){
   const a=histR().slice();
   verVistos(a.map(r=>r.id));
   const cp=n=>`<section class="grp"><h3>Copia de seguridad</h3><div class="card">${n?`<div class="two"><button class="b y" id="hiCopia">Hacer una copia</button><button class="b" id="hiRest">Recuperar una copia</button></div>`:`<button class="b" id="hiRest">Recuperar una copia</button>`}
-    <p class="hint">${n?'La copia es un archivo con todos los partidos (y tu perfil y tus amigos, si tenés). Guardalo en Drive, en el mail o mandátelo por WhatsApp. Si cambiás de teléfono o se borra la app, lo abrís con el Marcador y vuelve todo, sin repetir partidos.':'Si tenés una copia guardada (un archivo .txt del Marcador), abrila acá y vuelven todos los partidos.'}</p></div></section>`;
+    <p class="hint">${n?'La copia es un archivo con todos los partidos (y tu perfil y tus amigos, si tenés). Guardalo en Drive, en el mail o mandátelo por WhatsApp. Si cambiás de teléfono o se borra la app, lo abrís con el Marcador y vuelve todo, sin repetir partidos.':'Si tenés una copia guardada (un archivo .txt del Marcador), abrila acá y vuelven todos los partidos.'}</p></div></section>
+  <section class="grp"><h3>Partidos de antes</h3><div class="card"><button class="b" id="hiPlan">Importar planilla</button><p class="hint">Si tenés anotado en Excel o Google Sheets quién ganó y quién perdió, cargalo acá y suma en tus números.</p></div></section>`;
   if(!a.length){$('hiBody').innerHTML='<p class="hint">Todavía no hay partidos guardados. Cada partido que termines (o que dejes por la mitad al tocar Nuevo partido) aparece acá, con sus estadísticas.</p>'+cp(0);return}
   const done=a.filter(r=>r.win!=null),agg={};
   done.forEach(r=>{const c=calc(r);[0,1].forEach(t=>[0,1].forEach(k=>{const v=((r.cfg.players[t]||[])[k]||'').trim();if(!v)return;const o=agg[v.toLowerCase()]||(agg[v.toLowerCase()]={v,pj:0,pg:0,pt:0,pa:0});o.pj++;if(r.win===t)o.pg++;o.pt+=c.pts[t];o.pa+=c.n}))});
   const rk=Object.values(agg).sort((x,y)=>y.pg-x.pg||pct(y.pg,y.pj)-pct(x.pg,x.pj)||y.pj-x.pj);
   const S0=M().S,liveId=S0&&S0.win===null&&M().L.length?S0.id:null;
   a.forEach((r,i)=>{if(r.id===liveId&&r.win==null)a[i]=recNow()});
-  $('hiBody').innerHTML=`<section class="grp"><h3>Partidos (${a.length})</h3><div class="hl">${a.map((r,i)=>`<div class="hiw${r.win==null&&!r.fin?' sg':''}"><button class="hit" data-i="${i}"><span class="hd">${fecha(r.t0)}${r.t1?' · '+durTxt(durR(r)):''}${r.win==null?(r.id===liveId?'<em class="vv">En juego</em>':r.fin?'<em class="fn">Finalizado</em>':'<em>Sin terminar</em>'):r.ret?'<em class="fn">Por abandono</em>':''}${r.imp?'<em class="rc">Recibido</em>':''}</span>${[0,1].map(t=>`<span class="hr ${r.win===t?'w':''}"><i class="dot t${t}"></i><span>${esc(r.cfg.names[t])}</span>${r.sets.map(x=>`<b>${setV(x,t)}</b>`).join('')}${(r.win==null&&!r.fin)||((r.fin||r.ret)&&r.g[0]+r.g[1])?`<b class="c">${r.g[t]}</b>`:''}</span>`).join('')}</button>${r.win==null&&!r.fin?`<button class="b y hiSeg" data-i="${i}" aria-label="Seguir este partido">${IC.play}<span>${r.id===liveId?'Volver':'Seguir'}</span></button>`:''}</div>`).join('')}</div></section>
-  ${rk.length?`<section class="grp"><h3>Jugadores</h3><div class="card tw"><table class="pt"><thead><tr><th>Jugador</th><th>Jugados</th><th>Ganados</th><th>% victorias</th><th>% puntos</th></tr></thead><tbody>${rk.map(o=>`<tr><td>${esc(o.v)}</td><td>${o.pj}</td><td>${o.pg}</td><td>${pct(o.pg,o.pj)}%</td><td>${pct(o.pt,o.pa)}%</td></tr>`).join('')}</tbody></table><p class="hint">Cuenta los partidos terminados, por nombre de jugador.</p></div></section>`:''}
+  $('hiBody').innerHTML=`<section class="grp"><h3>Partidos (${a.length})</h3><div class="hl">${a.map((r,i)=>`<div class="hiw${r.win==null&&!r.fin?' sg':''}"><button class="hit" data-i="${i}"><span class="hd">${fechaR(r)}${r.t1?' · '+durTxt(durR(r)):''}${r.win==null?(r.id===liveId?'<em class="vv">En juego</em>':r.fin?'<em class="fn">Finalizado</em>':'<em>Sin terminar</em>'):r.ret?'<em class="fn">Por abandono</em>':''}${r.imp?'<em class="rc">Recibido</em>':''}${r.man?'<em class="fn">Planilla</em>':''}</span>${[0,1].map(t=>`<span class="hr ${r.win===t?'w':''}"><i class="dot t${t}"></i><span>${esc(r.cfg.names[t])}</span>${r.sets.map(x=>`<b>${setV(x,t)}</b>`).join('')}${r.man&&!r.sets.length&&r.win===t?'<b role="img" aria-label="ganador">🏆</b>':''}${(r.win==null&&!r.fin)||((r.fin||r.ret)&&r.g[0]+r.g[1])?`<b class="c">${r.g[t]}</b>`:''}</span>`).join('')}</button>${r.win==null&&!r.fin?`<button class="b y hiSeg" data-i="${i}" aria-label="Seguir este partido">${IC.play}<span>${r.id===liveId?'Volver':'Seguir'}</span></button>`:''}</div>`).join('')}</div></section>
+  ${rk.length?`<section class="grp"><h3>Jugadores</h3><div class="card tw"><table class="pt"><thead><tr><th>Jugador</th><th>Jugados</th><th>Ganados</th><th>% victorias</th><th>% puntos</th></tr></thead><tbody>${rk.map(o=>`<tr><td>${esc(o.v)}</td><td>${o.pj}</td><td>${o.pg}</td><td>${pct(o.pg,o.pj)}%</td><td>${o.pa?pct(o.pt,o.pa)+'%':'–'}</td></tr>`).join('')}</tbody></table><p class="hint">Cuenta los partidos terminados, por nombre de jugador.</p></div></section>`:''}
   ${cp(a.length)}
   <section class="grp end"><button class="b danger" id="hiDel">Borrar todo el historial</button></section>`;
 }
@@ -1452,6 +1462,7 @@ $('hiBody').addEventListener('click',e=>{
   if(b.classList.contains('hit')){const r=histR()[+b.dataset.i];if(r)openStats(r,true);return}
   if(b.classList.contains('hiSeg')){const r=histR()[+b.dataset.i];if(r)M().resume(r);return}
   if(b.id==='hiCopia'){if(window.Jug)Jug.copia();return}
+  if(b.id==='hiPlan'){if(window.Jug)Jug.planilla();return}
   if(b.id==='hiRest'){if(window.Jug)Jug.recuperar();return}
   if(b.id==='hiDel'&&confirm2(b,'all','¿Borrar todo? Toca otra vez')){putHist([]);drawHist();toast('Historial borrado')}
 });
@@ -1487,7 +1498,7 @@ qn.addEventListener('click',e=>{
 // ---------- Resumen en texto ----------
 function resumen(r){
   const s=calc(r),n=r.cfg.names,R=rows(s,r);
-  return[`🎾 ${n[0]} vs ${n[1]}`,`${scoreTxt(r,' · ')}${r.win!=null?` — ganan ${n[r.win]}`:''}`,`${fecha(r.t0)}${s.dur?' · '+durTxt(s.dur):''}`,'']
+  return[`🎾 ${n[0]} vs ${n[1]}`,`${scoreTxt(r,' · ')}${r.win!=null?` — ganan ${n[r.win]}`:''}`,`${fechaR(r)}${s.dur?' · '+durTxt(s.dur):''}`,'']
     .concat(R.map(x=>`${x.lab}: ${x.v[0]}${x.sub[0]&&x.v[0]!==x.sub[0]?' ('+x.sub[0]+')':''} - ${x.v[1]}${x.sub[1]&&x.v[1]!==x.sub[1]?' ('+x.sub[1]+')':''}`)).join('\n');
 }
 function copyTxt(t){
@@ -1547,8 +1558,8 @@ function pdfMatch(r){
   const s=calc(r),n=r.cfg.names,R=s.n?rows(s,r):[],L=40,Rr=555.28,Wd=Rr-L;
   const D=paged((D,np)=>{
     let y=0;const need=h=>{if(y+h>800){np();y=50}};
-    pdfFrame(D,'Informe del partido','Marcador de pádel',[fecha(r.t0),(s.dur?'Duración '+durTxt(s.dur)+' · ':'')+(r.win!=null?'Terminado':'Sin terminar')]);
-    y=106;D.text(L,y,'Reglas: '+rulesTxt(r),{size:9,color:PC.mute,max:Wd});y+=22;
+    pdfFrame(D,'Informe del partido','Marcador de pádel',[fechaR(r),(s.dur?'Duración '+durTxt(s.dur)+' · ':'')+(r.win!=null?'Terminado':'Sin terminar')]);
+    y=106;D.text(L,y,r.man?'Partido cargado desde una planilla':'Reglas: '+rulesTxt(r),{size:9,color:PC.mute,max:Wd});y+=22;
     // Resultado
     const ns=r.sets.length+(r.win==null&&(r.g[0]+r.g[1]||r.tb)?1:0),cw=38,sx=Rr-ns*cw;
     D.text(L,y,'RESULTADO',{size:9,bold:1,color:PC.mute});
@@ -1631,7 +1642,7 @@ function pdfHist(a){
     const head=()=>{[['Fecha',L],['Pareja 1',L+110],['Resultado',L+330],['Pareja 2',L+345],['Duración',Rr]].forEach(([t,x],i)=>D.text(x,y,t.toUpperCase(),{size:8,bold:1,color:PC.mute,align:i===2||i===4?'right':'left'}));y+=8};
     head();
     a.forEach(r=>{if(y+26>800){np();y=50;head()}D.line(L,y,Rr,y,PC.edge,.5);y+=16;
-      D.text(L,y,fecha(r.t0),{size:8.5,color:PC.mute,max:104});
+      D.text(L,y,fechaR(r),{size:8.5,color:PC.mute,max:104});
       D.text(L+110,y,r.cfg.names[0],{size:10,bold:r.win===0,color:r.win===1?PC.mute:PC.ink,max:120});
       D.text(L+330,y,scoreTxt(r,' '),{size:10,bold:1,align:'right',max:95});
       D.text(L+345,y,r.cfg.names[1],{size:10,bold:r.win===1,color:r.win===0?PC.mute:PC.ink,max:120});
@@ -1641,7 +1652,7 @@ function pdfHist(a){
     if(rk.length){y+=24;need(60);D.text(L,y,'JUGADORES',{size:9,bold:1,color:PC.mute});y+=8;D.line(L,y,Rr,y,PC.edge,.6);y+=16;
       const cs=[['Jugador',L],['Jugados',L+290],['Ganados',L+360],['% victorias',L+440],['% puntos',Rr]];
       cs.forEach(([t,x],i)=>D.text(x,y,t,{size:8,bold:1,color:PC.mute,align:i?'right':'left'}));y+=8;
-      rk.forEach(o=>{need(22);D.line(L,y,Rr,y,PC.edge,.5);y+=15;D.text(L,y,o.v,{size:10,max:240});[o.pj,o.pg,pct(o.pg,o.pj)+'%',pct(o.pt,o.pa)+'%'].forEach((v,i)=>D.text(cs[i+1][1],y,String(v),{size:10,align:'right',bold:i===1}));y+=7});
+      rk.forEach(o=>{need(22);D.line(L,y,Rr,y,PC.edge,.5);y+=15;D.text(L,y,o.v,{size:10,max:240});[o.pj,o.pg,pct(o.pg,o.pj)+'%',o.pa?pct(o.pt,o.pa)+'%':'–'].forEach((v,i)=>D.text(cs[i+1][1],y,String(v),{size:10,align:'right',bold:i===1}));y+=7});
     }
   });
   return D.out('Historial de partidos');
@@ -1702,7 +1713,7 @@ $('enSheet').addEventListener('click',e=>{if(e.target.id==='enSheet')$('enSheet'
 $('nmSheet').addEventListener('click',e=>{if(e.target.id==='nmSheet')$('nmSheet').hidden=true});
 $('newm').onclick=openNuevo;$('dNew').onclick=openNuevo;
 
-window.Stats={sinVer,vr,sync,archive,afterPoint,openNuevo,calc,pdfMatch,pdfHist,recNow,hist,histR,putHist,openStats,openHist,get cur(){return cur},fecha,scoreTxt};
+window.Stats={sinVer,vr,sync,archive,afterPoint,openNuevo,calc,pdfMatch,pdfHist,recNow,hist,histR,putHist,openStats,openHist,verVistos,get cur(){return cur},fecha,fechaR,scoreTxt};
 }
 </script>
 
@@ -1710,7 +1721,7 @@ window.Stats={sinVer,vr,sync,archive,afterPoint,openNuevo,calc,pdfMatch,pdfHist,
 <script src="inicio.js"></script>
 <script>
 // Versión publicada. Al subir un cambio se incrementa acá y en version.json.
-const VER='19';
+const VER='20';
 // Al abrir la app o volver a ella, se fija si hay una versión nueva y recarga (el partido queda guardado).
 function checkUpdate(){
   if(location.protocol!=='https:'||document.visibilityState!=='visible')return;

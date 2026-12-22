@@ -23,12 +23,20 @@ Marcador para anotar partidos de pádel desde el teléfono, sin publicidad.
 - La app de Android 0.2.6 suma cámara (permiso al primer uso), elegir archivos, `Android.shareFile`, `Android.pendingImport` y abrir archivos de texto o links del marcador. Con la 0.2.5 se puede mostrar el QR, pero no escanear ni mandar archivos.
 - La app de Android 0.2.7: si al abrir no hay internet reintenta y recién después usa la copia que trae adentro; mientras está en esa copia se fija cada 20 s (y al volver a la app) si hay señal y vuelve sola a la página publicada, pasándole el partido y el historial jugados sin conexión. Antes quedaba en la copia vieja (por ejemplo 0.2.6.0) hasta cerrar la app. El `sw.js` además usa la copia guardada si GitHub contesta con error.
 
+## Importar planilla
+
+- Historial → *Importar planilla* carga partidos de antes desde un Excel (`.xlsx`), un CSV o celdas pegadas. Todo se lee en el dispositivo (`planilla.js`, sin librerías). Reconoce las columnas por el título y se pueden corregir en pantalla.
+- Alcanza con el ganador si son siempre las mismas dos parejas; si no, ganadores y perdedores, o las parejas y quién ganó. Fecha y sets son opcionales.
+- Esos partidos llevan `man` (1 con hora, 2 solo el día, 3 sin fecha) y el registro de puntos vacío: cuentan en ganados y perdidos, no en las estadísticas de puntos. Tienen su propio tope (3000) y cargar dos veces la misma planilla no los repite.
+- Prueba: `node test/planilla/planilla.test.js`.
+
 ## Estructura
 
 | Archivo | Qué es |
 |---|---|
 | `index.html` | El marcador (HTML + CSS + JS) |
 | `jugadores.js`, `qr.js` | Perfiles, amigos, pasar partidos por QR o archivo, Mis estadísticas |
+| `planilla.js` | Importar partidos de antes desde una planilla |
 | `sw.js`, `manifest.webmanifest` | Funciona sin conexión e instalable |
 | `fonts/`, `fonts.css` | Fuente Barlow incluida (sin depender de Google) |
 | `android/` | Código del APK (WebView + voz nativa + pantalla siempre encendida) |

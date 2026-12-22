@@ -153,7 +153,8 @@ const hist=()=>{try{return ST().histR?ST().histR():ST().hist()}catch(e){return[]
 const DIAS=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'],MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const hoy=()=>{const d=new Date();return`${DIAS[d.getDay()]} ${d.getDate()} de ${MESES[d.getMonth()]}`};
 function cuando(t){if(!t)return'';const d=new Date(t),a=new Date();a.setHours(0,0,0,0);const x=new Date(d);x.setHours(0,0,0,0);const n=Math.round((a-x)/864e5);
-  return n===0?'Hoy':n===1?'Ayer':n<7?DIAS[d.getDay()]:`${d.getDate()} ${MESES[d.getMonth()].slice(0,3)}`}
+  return n===0?'Hoy':n===1?'Ayer':n<7?DIAS[d.getDay()]:`${d.getDate()} ${MESES[d.getMonth()].slice(0,3)}${d.getFullYear()!==a.getFullYear()?' '+d.getFullYear():''}`}
+const cuandoR=r=>r.man===3?'Sin fecha':cuando(r.t0);
 const PAL=['#ff8a3d','#45d4ff'];
 // Íconos de una pareja: el de su perfil si es amigo o sos vos; si no, la inicial con el color de la pareja.
 function pareja(c,t){const pl=(c.players||[])[t]||[],ids=(c.pids||[])[t]||[],col=(c.col&&c.col[t])||PAL[t];
@@ -174,7 +175,7 @@ function draw(){
     st=`<div class="rg"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="${r}" stroke="var(--hl)" stroke-width="5" fill="none"/><circle cx="22" cy="22" r="${r}" stroke="var(--hw)" stroke-width="5" fill="none" stroke-linecap="round" stroke-dasharray="${(C*pc/100).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 22 22)"/></svg><b>${pc}%</b></div>`;
     const u5=R.res.slice(0,5).reverse(),rs=R.rs||0,sw=(R.sets||[0,0]);
     st=`<div class="hmStM">${st}<div class="t"><b>Ganaste ${R.pg} de ${R.pj}</b><div class="hmDots" aria-label="Últimos partidos">${'<i class="e"></i>'.repeat(5-u5.length)}${u5.map(g=>`<i class="${g?'':'l'}"></i>`).join('')}<small>Últimos 5</small></div></div></div>
-    <div class="hmStX"><span><b class="${rs>0?'w':'p'}">${rs>=2?'🔥':''}${Math.abs(rs)}${rs>0?'G':'P'}</b><small>RACHA</small></span><span><b>${sw[0]}-${sw[1]}</b><small>SETS</small></span>${R.mejor>=2?`<span class="hmStMx"><b>${R.mejor}</b><small>MEJOR RACHA</small></span>`:''}${R.comp?`<span class="hmStC"><b>${esc(R.comp.n)}</b><small>COMPAÑERO</small></span>`:''}</div>`}
+    <div class="hmStX"><span><b class="${rs>0?'w':'p'}">${rs>=2?'🔥':''}${Math.abs(rs)}${rs>0?'G':'P'}</b><small>RACHA</small></span>${sw[0]+sw[1]?`<span><b>${sw[0]}-${sw[1]}</b><small>SETS</small></span>`:''}${R.mejor>=2?`<span class="hmStMx"><b>${R.mejor}</b><small>MEJOR RACHA</small></span>`:''}${R.comp?`<span class="hmStC"><b>${esc(R.comp.n)}</b><small>COMPAÑERO</small></span>`:''}</div>`}
   const strip=`<div class="hmSt" role="group" aria-label="Tus números">${st}</div>`;
   // Partido a medias, o el último que se jugó
   let tk='';
@@ -183,8 +184,8 @@ function draw(){
     tk=`<div class="hmTk"><div class="l"><div class="hmLab"><i></i>PARTIDO A MEDIAS<span class="hmSn">${S.tb?'TIE-BREAK':'SET '+ns}</span></div>${[0,1].map(q=>`<div class="hmRow">${pareja(c,q)}<span class="nm">${esc(c.names[q])}</span>${S.srv===q?`<span class="hmSv" aria-label="saca">${ball(12)}</span>`:''}<span class="hmSc">${sets(S,q).map(v=>`<span class="ps">${v}</span>`).join('')}<span class="g">${S.g[q]}</span><span class="pt">${esc(pt[q])}</span></span></div>`).join('')}</div>
       <button class="r" data-a="seguir" aria-label="Seguir el partido"><span class="hc">${IC.play}</span><span class="hlb">SEGUIR</span></button></div>`}
   else{const r=H.find(x=>x.win!=null);
-    if(r){const y=J()&&J().yo(r),t=y?y[0]:null,lab=t==null?`ÚLTIMO PARTIDO · ${esc(cuando(r.t0)).toUpperCase()}`:r.win===t?'ÚLTIMO · GANASTE':'ÚLTIMO · PERDISTE';
-      tk=`<div class="hmTk"><div class="l"><div class="hmLab" style="color:${t!=null&&r.win!==t?'var(--hp)':'var(--hw)'}">${IC.trophy}${lab}</div>${[0,1].map(q=>`<div class="hmRow ${r.win===q?'':'lo'}">${pareja(r.cfg,q)}<span class="nm">${esc(r.cfg.names[q])}</span><span class="s">${sets(r,q).join(' ')}</span></div>`).join('')}</div>
+    if(r){const y=J()&&J().yo(r),t=y?y[0]:null,lab=t==null?`ÚLTIMO PARTIDO · ${esc(cuandoR(r)).toUpperCase()}`:r.win===t?'ÚLTIMO · GANASTE':'ÚLTIMO · PERDISTE';
+      tk=`<div class="hmTk"><div class="l"><div class="hmLab" style="color:${t!=null&&r.win!==t?'var(--hp)':'var(--hw)'}">${IC.trophy}${lab}</div>${[0,1].map(q=>`<div class="hmRow ${r.win===q?'':'lo'}">${pareja(r.cfg,q)}<span class="nm">${esc(r.cfg.names[q])}</span><span class="s">${sets(r,q).join(' ')||(r.win===q?'🏆':'')}</span></div>`).join('')}</div>
         <button class="r" data-a="ver" data-id="${esc(r.id)}" aria-label="Ver las estadísticas del último partido"><span class="hc hv">${IC.chart}</span><span class="hlb hv">VER</span></button></div>`}}
   // Accesos
   // En Historial, número solo si hay partidos nuevos sin ver (no el total).
@@ -193,7 +194,7 @@ function draw(){
   // Últimos partidos
   const fin=H.filter(x=>x.win!=null),skip=enJuego()?0:1,L=fin.slice(skip,skip+8);
   const re=L.length?`<div class="hmRe"><h3>ÚLTIMOS PARTIDOS<button data-a="hist">Historial ›</button></h3>${L.map(r=>{const y=J()&&J().yo(r),t=y?y[0]:null,g=t!=null?r.win===t:null;
-    return`<button class="hmRr" data-a="ver" data-id="${esc(r.id)}">${pareja(r.cfg,t==null?r.win:1-t)}<span><b>${t==null?esc(r.cfg.names[0])+' vs '+esc(r.cfg.names[1]):'vs '+esc(r.cfg.names[1-t])}</b><small>${esc(cuando(r.t0))}</small></span><span class="s ${g===true?'w':g===false?'p':''}">${(r.sets||[]).map(x=>{const v=x.sup?x.t:x.g,o=t==null?r.win:t;return`${v[o]}-${v[1-o]}`}).join(' ')}${g!=null?`<small>${g?'GANADO':'PERDIDO'}</small>`:''}</span></button>`}).join('')}${L.length<3?`<div class="hmRx">${ball(28)}<span>Cada partido que termines se suma acá, con tu racha y tus números.</span></div>`:''}</div>`:'';
+    return`<button class="hmRr" data-a="ver" data-id="${esc(r.id)}">${pareja(r.cfg,t==null?r.win:1-t)}<span><b>${t==null?esc(r.cfg.names[0])+' vs '+esc(r.cfg.names[1]):'vs '+esc(r.cfg.names[1-t])}</b><small>${esc(cuandoR(r))}${t==null&&!(r.sets||[]).length?' · ganó '+esc(r.cfg.names[r.win]):''}</small></span><span class="s ${g===true?'w':g===false?'p':''}">${(r.sets||[]).map(x=>{const v=x.sup?x.t:x.g,o=t==null?r.win:t;return`${v[o]}-${v[1-o]}`}).join(' ')}${g!=null?`<small>${g?'GANADO':'PERDIDO'}</small>`:''}</span></button>`}).join('')}${L.length<3?`<div class="hmRx">${ball(28)}<span>Cada partido que termines se suma acá, con tu racha y tus números.</span></div>`:''}</div>`:'';
   const hero=`<div class="hmHero"><svg class="ln" viewBox="0 0 200 400" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="#fff" stroke-opacity=".07" stroke-width="1.5"><rect x="10" y="10" width="180" height="380"/><path d="M10 200h180M10 71h180M10 329h180M100 71v258"/></g></svg><div class="rk">${racket()}</div><div class="bl">${ball(44)}</div>
     <div class="hmK">NUEVO PARTIDO</div><h2>A LA<br> CANCHA</h2><p>Elegí quién juega y el marcador hace el resto.</p>
     <div class="hmSeg" role="radiogroup" aria-label="Cómo se anota"><button role="radio" data-a="det0" class="${det?'':'on'}" aria-checked="${!det}">${IC.bolt}Rápido</button><button role="radio" data-a="det1" class="${det?'on':''}" aria-checked="${det}">${IC.pen}Con anotador</button></div>
