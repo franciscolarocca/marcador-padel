@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#04060b">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="fonts.css">
+<title>Privacidad · Marcador de pádel</title>
+<style>:root{color-scheme:dark;--bg:#04060b;--panel:#0d1220;--ink:#f4f7fb;--mute:#9fb3cf;--ball:#c8ff2e;--edge:#24324f}
+@media (prefers-color-scheme:light){:root{color-scheme:light;--bg:#eef2f7;--panel:#fff;--ink:#0b1a33;--mute:#4b5b73;--ball:#5a7a00;--edge:#cfd8e3}}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Barlow,system-ui,sans-serif}
+main{max-width:720px;margin:0 auto;padding:28px 20px 56px}
+h1{font:800 34px/1.1 "Barlow Condensed",Barlow,sans-serif;margin:0 0 6px}
+h2{font:700 22px/1.2 "Barlow Condensed",Barlow,sans-serif;margin:30px 0 8px;color:var(--ball)}
+p,li{color:var(--ink)}
+.meta{color:var(--mute);margin:0 0 22px}
+.card{background:var(--panel);border:1px solid var(--edge);border-radius:16px;padding:6px 18px}
+ul{padding-left:22px}
+a{color:var(--ball)}
+code{font-size:.92em}
+</style>
+</head>
+<body>
+<main>
+<h1>Política de privacidad</h1>
+<p class="meta">Marcador de pádel · Actualizada el 28 de diciembre de 2026</p>
+
+<div class="card">
+<p>El Marcador de pádel es una app gratis para anotar partidos. <b>No tiene servidores propios, no tiene cuentas, no muestra publicidad y no usa herramientas de medición ni de seguimiento.</b> No vendemos ni compartimos datos con nadie.</p>
+</div>
+
+<h2>Qué se guarda y dónde</h2>
+<p>Todo lo que cargás queda guardado <b>en tu propio dispositivo</b> (teléfono, tablet o compu): tus partidos, su punto a punto, tu perfil (nombre, apellido, apodo, ícono o foto) y tus amigos. Nada de eso sale del dispositivo salvo que vos lo mandes.</p>
+<p>Cuando pasás un partido, tu perfil o una copia del historial con un código QR, un archivo o un link, los datos van dentro del código o del archivo, de dispositivo a dispositivo. En los links, los datos van después del signo <code>#</code>, una parte que el navegador nunca manda a ningún servidor.</p>
+
+<h2>Sincronizar con Google (opcional)</h2>
+<p>Si elegís <b>Conectar con Google</b>, la app usa tu cuenta de Google para guardar tus datos en <b>tu propio Google Drive</b>, y así tenerlos iguales en todos tus dispositivos. La app habla directamente con Google desde tu dispositivo, sin pasar por ningún servidor nuestro.</p>
+<p>Los permisos que pide son estos:</p>
+<ul>
+<li><b>Ver, editar, crear y borrar solo los archivos de Drive que crea esta app</b> (<code>drive.file</code>). La app no puede ver ni tocar ningún otro archivo de tu Drive.</li>
+<li><b>Tu dirección de correo</b> (<code>openid</code> y <code>email</code>), solo para mostrarte con qué cuenta estás conectado.</li>
+</ul>
+<p>En tu Drive, la app crea una carpeta visible llamada <b>Marcador de pádel</b> con dos archivos:</p>
+<ul>
+<li><b>Mis datos del marcador.json</b>: tu perfil, tus amigos y tus partidos. Es privado: solo vos lo ves.</li>
+<li><b>Mi carnet (lo ven mis amigos).json</b>: tu nombre, apellido, apodo, ícono o foto, y los partidos de los últimos 60 días que jugaste con otros jugadores que tienen perfil. Este archivo queda <b>compartido por link, solo para leer</b>, para que los amigos que tienen tu link de amigo vean tu foto al día y reciban los partidos que jugaron con vos. Cualquiera que tenga ese link puede leerlo.</li>
+</ul>
+<p>Para leer el carnet de tus amigos, la app usa una clave pública de Google que solo permite leer archivos compartidos por link.</p>
+<p>El permiso de Google queda guardado solo en tu dispositivo. Si sincronizás, Google guarda tus archivos según su propia <a href="https://policies.google.com/privacy?hl=es">política de privacidad</a>.</p>
+
+<h2>Uso limitado de los datos de Google</h2>
+<p>El uso y la transferencia de la información recibida de las APIs de Google cumplen con la <a href="https://developers.google.com/terms/api-services-user-data-policy">Política de Datos del Usuario de los Servicios de API de Google</a>, incluidos los requisitos de uso limitado. Los datos de Google se usan solo para sincronizar tu marcador entre tus dispositivos y compartir tu carnet con tus amigos. No se usan para publicidad, no se venden y ninguna persona los lee.</p>
+
+<h2>Cómo borrar tus datos o dejar de sincronizar</h2>
+<ul>
+<li><b>Dejar de sincronizar:</b> en la app, entrá a Mi perfil → Sincronizar con Google → Desconectar. Tus datos siguen en el dispositivo.</li>
+<li><b>Quitar el permiso de Google:</b> en <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>, elegí Marcador de pádel y quitale el acceso.</li>
+<li><b>Borrar lo que hay en Drive:</b> borrá la carpeta Marcador de pádel de tu Drive. Si seguís conectado, la app la vuelve a crear con lo que tenga el dispositivo, así que primero desconectá.</li>
+<li><b>Borrar lo que hay en el dispositivo:</b> en Historial podés borrar partidos, y en Amigos podés quitar amigos. Desinstalar la app o borrar los datos del sitio en el navegador borra todo.</li>
+</ul>
+
+<h2>Permisos del teléfono</h2>
+<p>La app de Android usa la cámara solo para leer códigos QR, en el momento en que los escaneás. Las imágenes no se guardan ni se mandan a ningún lado.</p>
+
+<h2>Menores</h2>
+<p>La app no pide edad ni junta datos a propósito sobre nadie. Si un menor usa la sincronización con Google, rigen las reglas de su cuenta de Google.</p>
+
+<h2>Cambios y contacto</h2>
+<p>Si esta política cambia, se actualiza en esta página con la fecha nueva. Para cualquier consulta, escribí al correo de asistencia que aparece en la pantalla de permiso de Google, o abrí un aviso en <a href="https://github.com/franciscolarocca/marcador-padel/issues">github.com/franciscolarocca/marcador-padel</a>.</p>
+
+<p class="meta"><a href="./">Volver al Marcador</a></p>
+</main>
+</body>
+</html>
