@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<meta name="robots" content="noindex"/>
+<title>Prueba con el reloj</title>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0 auto;max-width:520px;background:#04060b;color:#f4f7fb;font:17px/1.45 -apple-system,system-ui,sans-serif;padding:calc(16px + env(safe-area-inset-top,0px)) 16px calc(24px + env(safe-area-inset-bottom,0px));-webkit-text-size-adjust:100%}
+h1{font-size:24px;line-height:1.2;margin:0 0 4px}h2{font-size:19px;margin:28px 0 8px}p{margin:0 0 12px}.m{color:#9fb3cf}
+#cancha{display:block;width:100%;max-width:340px;margin:16px auto;border-radius:16px}
+button,select{font:600 17px/1.2 -apple-system,system-ui,sans-serif;min-height:52px;border-radius:14px;border:1px solid #24324f;background:#0d1220;color:#f4f7fb;padding:10px 14px;width:100%;touch-action:manipulation}
+#empezar{background:#c8ff2e;color:#0b1a00;border:0;font-size:19px}
+.fila{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+#estado{border-radius:14px;padding:12px 14px;margin:12px 0;background:#0d1220;border:1px solid #24324f}
+#estado.ok{border-color:#c8ff2e}#estado.mal{border-color:#ff8a3d}
+ol{padding-left:24px;margin:0}li{margin-bottom:8px}
+#registro{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.5 ui-monospace,Menlo,monospace;background:#0d1220;border-radius:14px;padding:12px;max-height:260px;overflow:auto;margin:0 0 10px;-webkit-user-select:text;user-select:text}
+</style>
+</head>
+<body>
+<h1>Prueba con el Apple Watch</h1>
+<p class="m">Es una página aparte. No toca el marcador ni tus partidos.</p>
+<button id="empezar" type="button">Empezar la prueba</button>
+<div id="estado" role="status">Todavía no empezó.</div>
+<canvas id="cancha" width="512" height="512" role="img" aria-label="Cancha con el tanteo"></canvas>
+<div class="fila"><button id="bEllos" type="button">Punto de ellos</button><button id="bNos" type="button">Punto nuestro</button></div>
+<div class="fila"><button id="bDes" type="button">Deshacer</button><button id="bCero" type="button">Empezar de cero</button></div>
+<label class="m" for="modo">En 40 iguales</label>
+<select id="modo"><option value="oro">Punto de oro</option><option value="ventaja">Ventaja</option></select>
+<h2>En el reloj</h2>
+<ol>
+<li>Abrí la app <b>Ahora suena</b>. Donde va el nombre de la canción tiene que aparecer el tanteo.</li>
+<li><b>Siguiente</b> suma un punto nuestro.</li>
+<li><b>Anterior</b> suma un punto de ellos.</li>
+<li><b>Pausa</b> deshace el último punto.</li>
+</ol>
+<h2>Registro</h2>
+<p class="m">Al terminar, copialo y pegalo en el chat: dice qué botones llegaron desde el reloj.</p>
+<pre id="registro"></pre>
+<button id="copiar" type="button">Copiar registro</button>
+<script>
+//<![CDATA[
+const $ = id => document.getElementById(id), CLAVE = 'marcador-prueba-reloj';
+const CERO = { p: [0, 0], g: [0, 0], s: [0, 0], sets: [], fin: false };
+let E = { h: [], act: CERO, modo: 'oro', log: [] }, audio = null;
+try { const g = JSON.parse(localStorage.getItem(CLAVE)); if (g && g.act) E = g; } catch (e) {}
+const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(E)); } catch (e) {} };
+
+// Tanteo. 0 = nosotros, 1 = ellos
+const tie = a => a.g[0] === 6 && a.g[1] === 6;
+function sumar(a, q) {
+  a = JSON.parse(JSON.stringify(a));
+  const o = 1 - q, tb = tie(a);
+  a.p[q]++;
+  const gana = tb ? a.p[q] >= 7 && a.p[q] - a.p[o] >= 2
+    : a.p[q] >= 4 && (a.p[q] - a.p[o] >= 2 || (E.modo === 'oro' && a.p[o] === 3));
+  if (!gana) return a;
+  a.p = [0, 0]; a.g[q]++;
+  if (tb || (a.g[q] >= 6 && a.g[q] - a.g[o] >= 2)) {
+    a.sets.push(a.g.join('-')); a.g = [0, 0]; a.s[q]++;
+    if (a.s[q] === 2) a.fin = true;
+  }
+  return a;
+}
+function puntos(a) {
+  if (tie(a)) return a.p.map(String);
+  const [x, y] = a.p;
+  if (x >= 3 && y >= 3) return x === y ? ['40', '40'] : x > y ? ['AD', '40'] : ['40', 'AD'];
+  return [x, y].map(n => ['0', '15', '30', '40'][n]);
+}
+const titulo = a => a.fin ? (a.s[0] > a.s[1] ? 'Ganamos ' : 'Perdimos ') + a.sets.join(' ') : puntos(a).join(' – ');
+const detalle = a => a.fin ? 'Partido terminado' : (tie(a) ? 'Tie-break · ' : '') + 'Games ' + a.g.join('-') + ' · Sets ' + a.s.join('-');
+
+function anotar(t) {
+  const h = new Date().toTimeString().slice(0, 8);
+  E.log.push(h + (document.hidden ? ' [bloqueado o en segundo plano] ' : ' [página a la vista] ') + t);
+  E.log = E.log.slice(-200); guardar();
+  $('registro').textContent = E.log.join('\n'); $('registro').scrollTop = 1e6;
+}
+function estado(t, c) { $('estado').textContent = t; $('estado').className = c || ''; }
+
+function dibujar() {
+  const c = $('cancha'), x = c.getContext('2d'), a = E.act, p = puntos(a);
+  x.fillStyle = '#0f4fa8'; x.fillRect(0, 0, 512, 512);
+  x.strokeStyle = '#e9f0fa'; x.lineWidth = 5; x.strokeRect(50, 30, 412, 452);
+  x.beginPath(); x.moveTo(50, 90); x.lineTo(462, 90); x.moveTo(50, 422); x.lineTo(462, 422);
+  x.moveTo(256, 90); x.lineTo(256, 112); x.moveTo(256, 400); x.lineTo(256, 422); x.stroke();
+  x.fillStyle = '#04060b'; x.fillRect(30, 226, 452, 60);
+  x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff';
+  const f = (t, y, n) => { x.font = '800 ' + n + 'px -apple-system,system-ui,sans-serif'; x.fillText(t, 256, y, 400); };
+  f('ELLOS', 62, 30); f('NOSOTROS', 452, 30);
+  if (a.fin) { f(a.s[1] > a.s[0] ? 'GANARON' : '', 160, 70); f(a.s[0] > a.s[1] ? 'GANAMOS' : '', 350, 70); }
+  else { f(p[1], 162, 120); x.fillStyle = '#c8ff2e'; f(p[0], 348, 120); }
+  x.fillStyle = '#fff'; f(a.fin ? a.sets.join('  ') : (tie(a) ? 'TB  ' : '') + 'G ' + a.g.join('-') + '   S ' + a.s.join('-'), 257, 38);
+  c.setAttribute('aria-label', 'Nosotros y ellos: ' + titulo(a) + '. ' + detalle(a));
+}
+function mostrar() {
+  dibujar();
+  if (!audio || !('mediaSession' in navigator)) return;
+  try {
+    navigator.mediaSession.metadata = new MediaMetadata({ title: titulo(E.act), artist: detalle(E.act), album: 'Marcador de pádel',
+      artwork: [{ src: $('cancha').toDataURL('image/png'), sizes: '512x512', type: 'image/png' }] });
+  } catch (e) { anotar('Error al mandar el tanteo: ' + e.message); }
+}
+
+function punto(q, de) {
+  if (E.act.fin) return anotar(de + ': partido terminado, no suma');
+  E.h.push(E.act); E.act = sumar(E.act, q);
+  anotar(de + ': punto ' + (q ? 'de ellos' : 'nuestro') + ' → ' + titulo(E.act) + ' (' + detalle(E.act) + ')'); mostrar();
+}
+function deshacer(de) {
+  if (!E.h.length) { anotar(de + ': nada para deshacer'); return mostrar(); }
+  E.act = E.h.pop(); anotar(de + ': deshacer → ' + titulo(E.act) + ' (' + detalle(E.act) + ')'); mostrar();
+}
+
+// Tono grave casi inaudible en bucle: el iPhone solo muestra los controles si algo está sonando.
+function sonido() {
+  const r = 8000, n = r * 30, b = new ArrayBuffer(44 + n * 2), v = new DataView(b);
+  const t = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  t(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); t(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, r, true); v.setUint32(28, r * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); t(36, 'data'); v.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.round(60 * Math.sin(2 * Math.PI * 40 * i / r)), true);
+  return URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
+}
+// Se registran en cada 'playing': iOS ignora los que se ponen antes de que suene algo.
+// Los de adelantar y atrasar van en null: si no, iOS muestra ±10 segundos en vez de anterior y siguiente.
+function controles() {
+  const m = navigator.mediaSession; if (!m) return;
+  const pon = (n, f) => { try { m.setActionHandler(n, f); } catch (e) {} };
+  const medio = n => () => {
+    if (audio.paused) { anotar('Control ' + n + ': vuelve a sonar'); sonar(); return; }
+    deshacer('Control ' + n); m.playbackState = 'playing';
+  };
+  for (const n of ['seekforward', 'seekbackward', 'seekto']) pon(n, null);
+  pon('nexttrack', () => punto(0, 'Control siguiente')); pon('previoustrack', () => punto(1, 'Control anterior'));
+  pon('pause', medio('pausa')); pon('play', medio('play'));
+  m.playbackState = 'playing';
+}
+function sonar() {
+  return audio.play().catch(e => { anotar('No pudo sonar: ' + e.name); estado('Se cortó. Tocá "Seguir la prueba".', 'mal'); $('empezar').hidden = false; });
+}
+$('empezar').addEventListener('click', () => {
+  if (!audio) {
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+    audio = new Audio(sonido()); audio.loop = true;
+    audio.addEventListener('playing', () => {
+      controles(); mostrar(); anotar('Sonando');
+      estado('Andando. Ya podés bloquear el iPhone y usar el reloj.', 'ok'); $('empezar').hidden = true;
+    });
+    audio.addEventListener('pause', () => {
+      anotar('Se cortó el sonido');
+      estado('Se cortó. Tocá "Seguir la prueba".', 'mal'); $('empezar').textContent = 'Seguir la prueba'; $('empezar').hidden = false;
+    });
+    anotar('Empieza. ' + navigator.userAgent + (navigator.mediaSession ? '' : ' SIN CONTROLES DE MÚSICA'));
+  }
+  sonar();
+});
+$('bNos').addEventListener('click', () => punto(0, 'Pantalla'));
+$('bEllos').addEventListener('click', () => punto(1, 'Pantalla'));
+$('bDes').addEventListener('click', () => deshacer('Pantalla'));
+$('bCero').addEventListener('click', () => { E.h = []; E.act = CERO; E.log = []; anotar('De cero'); mostrar(); });
+$('modo').value = E.modo;
+$('modo').addEventListener('change', () => { E.modo = $('modo').value; guardar(); });
+$('copiar').addEventListener('click', async () => {
+  let ok = true;
+  try { await navigator.clipboard.writeText(E.log.join('\n')); } catch (e) { ok = false; getSelection().selectAllChildren($('registro')); }
+  $('copiar').textContent = ok ? 'Copiado' : 'Mantené apretado el texto y copialo';
+  setTimeout(() => { $('copiar').textContent = 'Copiar registro'; }, 2500);
+});
+document.addEventListener('visibilitychange', () => { if (audio) anotar(document.hidden ? 'La página dejó de verse' : 'La página volvió a verse'); });
+$('registro').textContent = E.log.join('\n');
+mostrar();
+//]]>
+</script>
+</body>
+</html>
