@@ -12,7 +12,9 @@ body{margin:0 auto;max-width:520px;background:#04060b;color:#f4f7fb;font:17px/1.
 h1{font-size:24px;line-height:1.2;margin:0 0 4px}h2{font-size:19px;margin:28px 0 8px}p{margin:0 0 12px}.m{color:#9fb3cf}
 #cancha{display:block;width:100%;max-width:340px;margin:16px auto;border-radius:16px}
 button,select{font:600 17px/1.2 -apple-system,system-ui,sans-serif;min-height:52px;border-radius:14px;border:1px solid #24324f;background:#0d1220;color:#f4f7fb;padding:10px 14px;width:100%;touch-action:manipulation}
-#empezar{background:#c8ff2e;color:#0b1a00;border:0;font-size:19px}
+.pr{border:1px solid #24324f;border-radius:16px;padding:12px;margin-bottom:12px}.pr p{margin:0 0 10px}.pr.on{border-color:#c8ff2e}
+.go{background:#c8ff2e;color:#0b1a00;border:0;margin-bottom:10px}.vio{margin:0}.vio button[aria-pressed=true]{background:#1d5fae;border-color:#45d4ff}
+audio{width:100%;margin-top:4px}
 .fila{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
 #estado{border-radius:14px;padding:12px 14px;margin:12px 0;background:#0d1220;border:1px solid #24324f}
 #estado.ok{border-color:#c8ff2e}#estado.mal{border-color:#ff8a3d}
@@ -23,7 +25,9 @@ ol{padding-left:24px;margin:0}li{margin-bottom:8px}
 <body>
 <h1>Prueba con el Apple Watch</h1>
 <p class="m">Es una página aparte. No toca el marcador ni tus partidos.</p>
-<button id="empezar" type="button">Empezar la prueba</button>
+<p>Son tres pruebas cortas. En cada una: tocá el botón, bloqueá el iPhone, volvé a encender la pantalla y mirá también el reloj. Después volvé acá y marcá dónde lo viste.</p>
+<div id="pruebas"></div>
+<div id="caja"></div>
 <div id="estado" role="status">Todavía no empezó.</div>
 <canvas id="cancha" width="512" height="512" role="img" aria-label="Cancha con el tanteo"></canvas>
 <div class="fila"><button id="bEllos" type="button">Punto de ellos</button><button id="bNos" type="button">Punto nuestro</button></div>
@@ -32,7 +36,8 @@ ol{padding-left:24px;margin:0}li{margin-bottom:8px}
 <select id="modo"><option value="oro">Punto de oro</option><option value="ventaja">Ventaja</option></select>
 <h2>En el reloj</h2>
 <ol>
-<li>Abrí la app <b>Ahora suena</b>. Donde va el nombre de la canción tiene que aparecer el tanteo.</li>
+<li>Abrí la app <b>Ahora Suena</b>. Si aparece el dibujo de un reloj, tocá la flecha <b>&lt;</b> de arriba a la izquierda y elegí tu iPhone.</li>
+<li>En las pruebas 2 y 3, donde va el nombre de la canción tiene que aparecer el tanteo.</li>
 <li><b>Siguiente</b> suma un punto nuestro.</li>
 <li><b>Anterior</b> suma un punto de ellos.</li>
 <li><b>Pausa</b> deshace el último punto.</li>
@@ -45,7 +50,8 @@ ol{padding-left:24px;margin:0}li{margin-bottom:8px}
 //<![CDATA[
 const $ = id => document.getElementById(id), CLAVE = 'marcador-prueba-reloj';
 const CERO = { p: [0, 0], g: [0, 0], s: [0, 0], sets: [], fin: false };
-let E = { h: [], act: CERO, modo: 'oro', log: [] }, audio = null;
+let E = { h: [], act: CERO, modo: 'oro', log: [] }, audio = null, prueba = 0;
+const PRUEBAS = [0, 'Música que se escucha, sin tanteo', 'Música que se escucha, con el tanteo', 'Sonido casi inaudible, con el tanteo y la cancha'];
 try { const g = JSON.parse(localStorage.getItem(CLAVE)); if (g && g.act) E = g; } catch (e) {}
 const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(E)); } catch (e) {} };
 
@@ -99,10 +105,10 @@ function dibujar() {
 }
 function mostrar() {
   dibujar();
-  if (!audio || !('mediaSession' in navigator)) return;
+  if (!audio || prueba === 1 || !('mediaSession' in navigator)) return;
   try {
     navigator.mediaSession.metadata = new MediaMetadata({ title: titulo(E.act), artist: detalle(E.act), album: 'Marcador de pádel',
-      artwork: [{ src: $('cancha').toDataURL('image/png'), sizes: '512x512', type: 'image/png' }] });
+      artwork: prueba === 3 ? [{ src: $('cancha').toDataURL('image/png'), sizes: '512x512', type: 'image/png' }] : [] });
   } catch (e) { anotar('Error al mandar el tanteo: ' + e.message); }
 }
 
@@ -116,15 +122,16 @@ function deshacer(de) {
   E.act = E.h.pop(); anotar(de + ': deshacer → ' + titulo(E.act) + ' (' + detalle(E.act) + ')'); mostrar();
 }
 
-// Tono grave casi inaudible en bucle: el iPhone solo muestra los controles si algo está sonando.
-function sonido() {
+// En bucle: el iPhone solo muestra los controles si algo está sonando. Pruebas 1 y 2: notas suaves. Prueba 3: tono grave casi inaudible.
+function sonido(seOye) {
   const r = 8000, n = r * 30, b = new ArrayBuffer(44 + n * 2), v = new DataView(b);
   const t = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
   t(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); t(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
   v.setUint32(24, r, true); v.setUint32(28, r * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); t(36, 'data'); v.setUint32(40, n * 2, true);
-  for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.round(60 * Math.sin(2 * Math.PI * 40 * i / r)), true);
+  for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, seOye ? nota(i, r) : Math.round(60 * Math.sin(2 * Math.PI * 40 * i / r)), true);
   return URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
 }
+const nota = (i, r) => { const k = Math.floor(i / r), t = i / r - k; return Math.round(6000 * Math.min(1, t * 50) * Math.exp(-3 * t) * Math.sin(2 * Math.PI * [262, 330, 392, 523, 392, 330][k % 6] * t)); };
 // Se registran en cada 'playing': iOS ignora los que se ponen antes de que suene algo.
 // Los de adelantar y atrasar van en null: si no, iOS muestra ±10 segundos en vez de anterior y siguiente.
 function controles() {
@@ -140,24 +147,45 @@ function controles() {
   m.playbackState = 'playing';
 }
 function sonar() {
-  return audio.play().catch(e => { anotar('No pudo sonar: ' + e.name); estado('Se cortó. Tocá "Seguir la prueba".', 'mal'); $('empezar').hidden = false; });
+  return audio.play().catch(e => { anotar('No pudo sonar: ' + e.name); estado('No pudo sonar. Tocá otra vez el botón de la prueba.', 'mal'); });
 }
-$('empezar').addEventListener('click', () => {
-  if (!audio) {
-    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
-    audio = new Audio(sonido()); audio.loop = true;
-    audio.addEventListener('playing', () => {
-      controles(); mostrar(); anotar('Sonando');
-      estado('Andando. Ya podés bloquear el iPhone y usar el reloj.', 'ok'); $('empezar').hidden = true;
-    });
-    audio.addEventListener('pause', () => {
-      anotar('Se cortó el sonido');
-      estado('Se cortó. Tocá "Seguir la prueba".', 'mal'); $('empezar').textContent = 'Seguir la prueba'; $('empezar').hidden = false;
-    });
-    anotar('Empieza. ' + navigator.userAgent + (navigator.mediaSession ? '' : ' SIN CONTROLES DE MÚSICA'));
-  }
+function apagar() {
+  if (!audio) return;
+  const v = audio; audio = null; v.pause(); v.remove(); URL.revokeObjectURL(v.src);
+  const m = navigator.mediaSession; if (!m) return;
+  for (const n of ['nexttrack', 'previoustrack', 'pause', 'play']) try { m.setActionHandler(n, null); } catch (e) {}
+  m.metadata = null; m.playbackState = 'none';
+}
+function empezar(n) {
+  apagar(); prueba = n;
+  try { if (navigator.audioSession) navigator.audioSession.type = n === 3 ? 'playback' : 'auto'; } catch (e) {}
+  const v = audio = document.createElement('audio');
+  v.controls = true; v.loop = true; v.src = sonido(n < 3); $('caja').appendChild(v);
+  v.addEventListener('playing', () => {
+    if (v !== audio) return;
+    if (n > 1) { controles(); mostrar(); }
+    anotar('Prueba ' + n + ': sonando'); estado('Prueba ' + n + ' andando. Bloqueá el iPhone y mirá el reloj.', 'ok');
+  });
+  v.addEventListener('pause', () => {
+    if (v !== audio) return;
+    anotar('Prueba ' + n + ': se cortó el sonido'); estado('Se cortó el sonido. Tocá otra vez el botón de la prueba ' + n + '.', 'mal');
+  });
+  document.querySelectorAll('.pr').forEach((d, i) => d.classList.toggle('on', i === n - 1));
+  anotar('EMPIEZA PRUEBA ' + n + ' (' + PRUEBAS[n] + '). ' + navigator.userAgent + (navigator.mediaSession ? '' : ' SIN CONTROLES DE MÚSICA'));
   sonar();
-});
+}
+for (let n = 1; n <= 3; n++) {
+  const nuevo = (t, c, txt) => { const e = document.createElement(t); e.className = c; e.textContent = txt; return e; };
+  const d = nuevo('div', 'pr', ''), go = nuevo('button', 'go', 'Empezar prueba ' + n), f = nuevo('div', 'fila vio', '');
+  go.addEventListener('click', () => empezar(n));
+  for (const donde of ['iPhone bloqueado', 'reloj']) {
+    let v = 0; const b = nuevo('button', '', '');
+    const pinta = () => { b.textContent = (donde === 'reloj' ? 'En el reloj: ' : 'iPhone bloqueado: ') + ['sin marcar', 'se vio', 'no se vio'][v]; b.setAttribute('aria-pressed', v > 0); };
+    b.addEventListener('click', () => { v = v % 2 + 1; pinta(); anotar('RESULTADO prueba ' + n + ', ' + donde + ': ' + (v === 1 ? 'SE VIO' : 'NO SE VIO')); });
+    pinta(); f.appendChild(b);
+  }
+  d.append(nuevo('p', '', n + '. ' + PRUEBAS[n]), go, f); $('pruebas').appendChild(d);
+}
 $('bNos').addEventListener('click', () => punto(0, 'Pantalla'));
 $('bEllos').addEventListener('click', () => punto(1, 'Pantalla'));
 $('bDes').addEventListener('click', () => deshacer('Pantalla'));
